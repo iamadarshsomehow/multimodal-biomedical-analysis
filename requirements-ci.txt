@@ -1,0 +1,10 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+numpy
+opencv-python-headless
+pillow
+scipy
+scikit-image
+scikit-learn
+torch==2.14.*
+torchvision
+pytest
