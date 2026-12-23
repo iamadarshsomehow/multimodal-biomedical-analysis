@@ -49,6 +49,11 @@ ECG rows count beats. F and Q beats are not classes of the task and are left out
 
 The copy search compares 64x64 versions and reports pairs with a correlation of at least 0.99 (0.995 for CT).
 
+## What the pictures show
+
+Looking at samples showed that some ultrasound images contain burned-in measuring marks and Portuguese
+text. An AI could learn these instead of the tissue. They were left in, and this is a stated limit.
+
 ## Damage compared with the original MedMNIST-C code
 
 On 12 training images per set, damage without randomness differs from the original by at most
