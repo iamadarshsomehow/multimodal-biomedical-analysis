@@ -68,4 +68,7 @@ lungs together, with 95 % bootstrap intervals by patient, on clean images and at
 
 ## Changes after approval
 
-None.
+- **23 December 2026, before the test set was opened: more training data.** Outside ultrasound images
+  (Curated BUSI) and ECG recordings (MIT-BIH Supraventricular and St Petersburg INCART) may be added to
+  training. Reason: these two inputs had the weakest validation results. They are used only if they raise
+  balanced validation accuracy, averaged over the five AIs. Validation and test data do not change.
