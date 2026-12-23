@@ -1,6 +1,6 @@
 # Rules of the experiment
 
-**Status: DRAFT, waiting for approval.** Once approved, this page is committed before any AI is run on
+**Status: approved on 23 December 2026.** This page was committed before any AI was run on
 the test set. Any later change is listed at the bottom with its reason.
 
 ## The question
