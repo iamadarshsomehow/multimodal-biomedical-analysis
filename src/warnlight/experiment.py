@@ -23,17 +23,22 @@ def augrc_draws(score, wrong, weight, group, draws):
     ids, g = np.unique(group, return_inverse=True)
     order = np.argsort(-score, kind="stable")
     s, w, g = score[order], weight[order], g[order]
-    bad = w * np.asarray(wrong, float)[order]
     block = np.cumsum(np.r_[True, s[1:] != s[:-1]]) - 1  # equal scores are accepted together
-    last = np.r_[np.nonzero(np.diff(block))[0], len(s) - 1]
+    miss = np.nonzero(np.asarray(wrong)[order])[0]  # only mistakes add to the sum
+    where, bad, owner = block[miss], w[miss], g[miss]
+    by_group = np.argsort(g, kind="stable")
+    ends = np.r_[0, np.cumsum(np.bincount(g, minlength=len(ids)))]
     table = np.empty((len(ids), len(ids)))
-    for a in range(len(ids)):
-        total = np.cumsum(np.where(g == a, bad, 0.0))[last]
-        middle = (np.r_[0, total[:-1]] + total) / 2
-        table[a] = np.bincount(g, w * middle[block], len(ids))
+    for h in range(len(ids)):
+        rows = by_group[ends[h] : ends[h + 1]]
+        total = np.r_[0, np.cumsum(w[rows])]
+        before = total[np.searchsorted(block[rows], where, "left")]
+        upto = total[np.searchsorted(block[rows], where, "right")]
+        later = total[-1] - (before + upto) / 2  # weight of group h trusted less than each mistake
+        table[:, h] = np.bincount(owner, bad * later, len(ids))
     size = np.bincount(g, w, len(ids))
     draws = np.asarray(draws, float)
-    return np.einsum("ka,ab,kb->k", draws, table, draws) / (draws @ size) ** 2
+    return ((draws @ table) * draws).sum(1) / (draws @ size) ** 2
 
 
 def verdict(low, high):
