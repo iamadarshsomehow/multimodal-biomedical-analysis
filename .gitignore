@@ -13,3 +13,6 @@ __pycache__/
 # Source documents, not ours to publish yet
 *DOC-20261223-WA0000.pdf
 *letsseeit.pdf
+
+# Trained models: too large for git, backed up on the laptop
+/models/

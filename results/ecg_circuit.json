@@ -1,0 +1,74 @@
+{
+ "status": "simulated, not built",
+ "gain": 1100.0,
+ "low_corner_hz": 0.4258,
+ "high_corner_hz": 44.02569,
+ "at_50_hz_relative_to_10_hz": 0.6038,
+ "fault_current_ua": 9.16667,
+ "converters": {
+  "uno": {
+   "step_uv": 2.92969,
+   "low_mv": -1.5,
+   "high_mv": 1.5
+  },
+  "esp32": {
+   "step_uv": 0.73242,
+   "low_mv": -1.36364,
+   "high_mv": 0.72727
+  }
+ },
+ "records": {
+  "119": {
+   "part": "training",
+   "beats": 1987,
+   "before": {
+    "found": 1987,
+    "missed": 0,
+    "false": 1
+   },
+   "uno": {
+    "detection": {
+     "found": 1987,
+     "missed": 0,
+     "false": 1
+    },
+    "clipped_share": 0.03632
+   },
+   "esp32": {
+    "detection": {
+     "found": 1987,
+     "missed": 0,
+     "false": 5
+    },
+    "clipped_share": 0.0568
+   },
+   "delay_ms": 2.77778
+  },
+  "223": {
+   "part": "validation",
+   "beats": 2605,
+   "before": {
+    "found": 2595,
+    "missed": 10,
+    "false": 0
+   },
+   "uno": {
+    "detection": {
+     "found": 2596,
+     "missed": 9,
+     "false": 0
+    },
+    "clipped_share": 0.02084
+   },
+   "esp32": {
+    "detection": {
+     "found": 2605,
+     "missed": 0,
+     "false": 0
+    },
+    "clipped_share": 0.04877
+   },
+   "delay_ms": 2.77778
+  }
+ }
+}
