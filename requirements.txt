@@ -1,0 +1,27 @@
+# CPU-only PyTorch builds (no NVIDIA GPU needed)
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Images
+numpy
+opencv-python
+matplotlib
+pillow
+scikit-image
+pydicom
+SimpleITK
+
+# ECG and data
+scipy
+pandas
+wfdb
+medmnist
+
+# Machine learning
+torch==2.14.*  # MONAI 1.6.2 fails to import on 2.16
+torchvision
+monai
+scikit-learn
+
+# Tools
+pytest
+jupyterlab

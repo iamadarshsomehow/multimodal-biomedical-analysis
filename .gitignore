@@ -1,0 +1,15 @@
+# Environment and caches
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data and trained models stay local
+/data/
+*.pt
+*.pth
+*.ckpt
+
+# Source documents, not ours to publish yet
+*DOC-20261223-WA0000.pdf
+*letsseeit.pdf
