@@ -1,0 +1,113 @@
+"""ECG damage has the requested strength; quality measures and beat windows behave."""
+import numpy as np
+import pytest
+
+from warnlight import ecg
+
+FS = ecg.FS
+SECONDS = 120
+
+
+@pytest.fixture(scope="module")
+def record():
+    """Two minutes of ECG-like signal in mV: a 1 mV narrow spike every 0.8 s plus a T-wave bump."""
+    t = np.arange(SECONDS * FS) / FS
+    beats = np.arange(int(0.5 * FS), len(t) - FS, int(0.8 * FS))
+    sig = np.zeros_like(t)
+    for b in beats:
+        sig += np.exp(-((t - t[b]) ** 2) / (2 * 0.01**2)) + 0.2 * np.exp(-((t - t[b] - 0.25) ** 2) / (2 * 0.04**2))
+    return sig + np.random.default_rng(0).normal(0, 0.005, len(t)), beats
+
+
+@pytest.fixture(scope="module")
+def noises():
+    rng = np.random.default_rng(1)
+    n = SECONDS * FS
+    drift = np.cumsum(rng.normal(0, 0.01, n))
+    return {"baseline_wander": drift - drift.mean(), "muscle": rng.normal(0, 0.1, n), "electrode_motion": rng.normal(0, 0.3, n)}
+
+
+def test_beat_groups_follow_the_aami_standard():
+    assert [ecg.beat_group(s) for s in "NLRej"] == ["N"] * 5
+    assert [ecg.beat_group(s) for s in "AaJS"] == ["S"] * 4
+    assert [ecg.beat_group(s) for s in "VE"] == ["V"] * 2
+    assert ecg.beat_group("F") == "F" and ecg.beat_group("/") == "Q"
+    assert ecg.beat_group("+") is None
+
+
+def test_records_are_separate_and_the_shared_patient_is_not_trained_on():
+    train, valid, test = map(set, (ecg.TRAIN, ecg.VALID, ecg.TEST))
+    assert not (train & valid or train & test or valid & test)
+    assert len(test) == 22 and 202 in test
+    assert 201 not in train | valid  # same man as record 202
+    assert len(train | valid) == 21
+
+
+def test_signal_power_matches_a_known_spike(record):
+    sig, beats = record
+    # peak-to-peak close to 1 mV, so power is close to 1 / 8
+    assert ecg.signal_power(sig, beats) == pytest.approx(1 / 8, rel=0.06)
+
+
+@pytest.mark.parametrize("snr", [24, 12, 0])
+def test_added_noise_has_the_requested_snr(record, noises, snr):
+    sig, beats = record
+    scaled = ecg.scale_noise(sig, beats, noises["muscle"], snr)
+    got = 10 * np.log10(ecg.signal_power(sig, beats) / ecg.noise_power(scaled))
+    assert got == pytest.approx(snr, abs=0.01)
+
+
+@pytest.mark.parametrize("kind", ecg.ECG_KINDS)
+def test_damage_levels(record, noises, kind):
+    sig, beats = record
+    np.testing.assert_array_equal(ecg.damage_ecg(sig, beats, kind, 0, noises, seed=0), sig)
+    errors = [np.sqrt(np.mean((ecg.damage_ecg(sig, beats, kind, s, noises, seed=0) - sig) ** 2)) for s in range(1, 6)]
+    assert errors[0] > 0
+    assert all(b > a for a, b in zip(errors, errors[1:])), errors
+
+
+def test_dropout_flattens_the_requested_share(record, noises):
+    sig, beats = record
+    out = ecg.damage_ecg(sig, beats, "dropout", 5, noises, seed=0)
+    assert np.mean(np.diff(out) == 0) == pytest.approx(0.5, abs=0.02)
+
+
+def test_coarse_adc_uses_few_levels(record, noises):
+    sig, beats = record
+    out = ecg.damage_ecg(sig, beats, "coarse_adc", 5, noises, seed=0)
+    assert len(np.unique(out)) <= 2**4
+
+
+def test_filter_removes_drift_and_hum_but_keeps_beats(record):
+    sig, beats = record
+    t = np.arange(len(sig)) / FS
+    dirty = sig + 1.0 * np.sin(2 * np.pi * 0.1 * t) + 0.5 * np.sin(2 * np.pi * 60 * t)
+    clean, out = ecg.filter_ecg(sig), ecg.filter_ecg(dirty)
+    middle = slice(10 * FS, -10 * FS)
+    assert np.sqrt(np.mean((out - clean)[middle] ** 2)) < 0.08
+    assert clean[beats[20]] > 0.5
+
+
+def test_windows_are_centred_and_handle_the_record_edges(record):
+    sig, beats = record
+    w = ecg.beat_windows(sig, np.r_[beats[:3], len(sig) - 5])
+    assert w.shape == (4, ecg.WINDOW) and np.isfinite(w).all()
+    centre = ecg.WINDOW // 2  # neighbouring beats are as tall, so look only near the middle
+    assert abs(int(w[1][centre - 30 : centre + 30].argmax()) - 30) <= 1
+
+
+def test_flat_window_does_not_break():
+    assert np.isfinite(ecg.beat_windows(np.zeros(3600), [1800])).all()
+    assert np.isfinite(ecg.ecg_quality(np.zeros(7200), [3600])).all()
+
+
+@pytest.mark.parametrize("kind,name,sign", [
+    ("baseline_wander", "drift", 1), ("muscle", "high_frequency", 1),
+    ("mains_hum", "high_frequency", 1), ("muscle", "spikiness", -1), ("dropout", "flat", 1),
+])
+def test_quality_responds_to_the_matching_fault(record, noises, kind, name, sign):
+    sig, beats = record
+    i = ecg.ECG_MEASURES.index(name)
+    before = ecg.ecg_quality(sig, beats)[:, i].mean()
+    after = ecg.ecg_quality(ecg.damage_ecg(sig, beats, kind, 5, noises, seed=0), beats)[:, i].mean()
+    assert sign * (after - before) > 0

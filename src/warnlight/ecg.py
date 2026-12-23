@@ -1,0 +1,128 @@
+"""MIT-BIH heartbeats: patient groups, filtering, damage, beat windows and quality measures.
+
+Signals are lead MLII in millivolts at 360 samples per second.
+"""
+import numpy as np
+from scipy.signal import butter, sosfiltfilt
+
+FS = 360
+WINDOW = 540  # 3 s around the beat after halving the rate to 180 Hz, so neighbouring beats are visible
+QUALITY_SECONDS = 10
+
+# Inter-patient split of de Chazal et al. (2004). Record 201 is left out of training because it is
+# the same man as test record 202 (stated in the PhysioNet documentation).
+VALID = (114, 122, 205, 220, 223)
+TRAIN = (101, 106, 108, 109, 112, 115, 116, 118, 119, 124, 203, 207, 208, 209, 215, 230)
+TEST = (100, 103, 105, 111, 113, 117, 121, 123, 200, 202, 210, 212, 213, 214, 219, 221, 222, 228, 231, 232, 233, 234)
+
+# ANSI/AAMI EC57 beat groups
+_GROUPS = {"N": "NLRej", "S": "AaJS", "V": "VE", "F": "F", "Q": "/fQ"}
+
+SNR_DB = (24, 18, 12, 6, 0)
+DROPOUT_SHARE = (0.05, 0.10, 0.20, 0.30, 0.50)
+ADC_BITS = (8, 7, 6, 5, 4)
+RECORDED_NOISE = {"baseline_wander": "bw", "muscle": "ma", "electrode_motion": "em"}  # NSTDB record names
+ECG_KINDS = ("baseline_wander", "muscle", "electrode_motion", "mains_hum", "dropout", "coarse_adc")
+ECG_MEASURES = ("drift", "high_frequency", "spikiness", "flat")
+
+
+def beat_group(symbol):
+    """AAMI group of an annotation symbol, or None if it does not mark a beat."""
+    return next((g for g, symbols in _GROUPS.items() if symbol in symbols), None)
+
+
+def _trimmed_mean(x, share=0.05):
+    x = np.sort(x)
+    k = int(share * len(x))
+    return x[k : len(x) - k].mean()
+
+
+def signal_power(sig, beats):
+    """Power used by PhysioNet's nst tool: (typical QRS height)^2 / 8, height taken within 50 ms of the beat."""
+    half = int(0.05 * FS)
+    beats = np.asarray(beats)
+    beats = beats[(beats >= half) & (beats < len(sig) - half)]
+    around = sig[beats[:, None] + np.arange(-half, half + 1)]
+    return _trimmed_mean(np.ptp(around, axis=1)) ** 2 / 8
+
+
+def noise_power(noise):
+    """Square of the typical RMS over one-second pieces, each measured about its own mean."""
+    pieces = noise[: len(noise) // FS * FS].reshape(-1, FS)
+    return _trimmed_mean(pieces.std(axis=1)) ** 2
+
+
+def scale_noise(sig, beats, noise, snr_db):
+    """Noise rescaled so that signal_power / noise_power equals the requested ratio in decibels."""
+    return noise * np.sqrt(signal_power(sig, beats) / (noise_power(noise) * 10 ** (snr_db / 10)))
+
+
+def _dropout(sig, share, rng):
+    """Hold the signal flat in one-second gaps that together cover the requested share."""
+    out = sig.copy()
+    seconds = len(sig) // FS
+    for s in rng.choice(seconds, int(round(share * seconds)), replace=False):
+        out[s * FS : (s + 1) * FS] = sig[s * FS]
+    return out
+
+
+def damage_ecg(sig, beats, kind, level, noises, seed):
+    """Damage a whole record. Level 0 returns it unchanged; levels run from 1 to 5."""
+    if level == 0:
+        return sig.copy()
+    i = level - 1
+    rng = np.random.default_rng([seed, ECG_KINDS.index(kind), level])
+    if kind in RECORDED_NOISE:
+        return sig + scale_noise(sig, beats, noises[kind][: len(sig)], SNR_DB[i])
+    if kind == "mains_hum":
+        hum = np.sin(2 * np.pi * 50 * np.arange(len(sig)) / FS + rng.uniform(0, 2 * np.pi))
+        return sig + scale_noise(sig, beats, hum, SNR_DB[i])
+    if kind == "dropout":
+        return _dropout(sig, DROPOUT_SHARE[i], rng)
+    if kind == "coarse_adc":
+        step = 10.0 / 2 ** ADC_BITS[i]  # converter range of -5 to +5 mV
+        return np.clip(np.floor(sig / step) * step + step / 2, -5 + step / 2, 5 - step / 2)
+    raise ValueError(kind)
+
+
+def filter_ecg(sig):
+    """Standard 0.5-40 Hz monitoring filter, applied forwards and backwards so beats do not shift."""
+    return sosfiltfilt(butter(2, (0.5, 40), "bandpass", fs=FS, output="sos"), sig)
+
+
+def beat_windows(sig, beats):
+    """Three-second windows centred on each beat, at 180 Hz, each scaled to zero mean and unit spread."""
+    pad = WINDOW
+    big = np.pad(sig, pad, mode="edge")
+    rows = np.asarray(beats)[:, None] + pad + 2 * (np.arange(WINDOW) - WINDOW // 2)
+    w = big[rows]
+    return ((w - w.mean(1, keepdims=True)) / (w.std(1, keepdims=True) + 1e-3)).astype(np.float32)
+
+
+def ecg_quality(sig, beats):
+    """Quality of the 10 s around each beat, measured before filtering; one row per beat.
+
+    drift           share of 0-40 Hz power that lies below 1 Hz
+    high_frequency  share of power above 5 Hz that lies above 40 Hz
+    spikiness       kurtosis: high when flat stretches separate sharp beats, low when noise fills them
+    flat            share of samples identical to the one before
+    """
+    n = QUALITY_SECONDS * FS
+    big = np.pad(sig, n // 2, mode="reflect")
+    out = np.empty((len(beats), len(ECG_MEASURES)))
+    freq = np.fft.rfftfreq(n, 1 / FS)
+    taper = np.hanning(n)
+    for start in range(0, len(beats), 512):  # small batches keep memory low
+        rows = np.asarray(beats[start : start + 512])[:, None] + np.arange(n)
+        x = big[rows]
+        flat = np.mean(np.diff(x, axis=1) == 0, axis=1)
+        x = x - x.mean(1, keepdims=True)
+        var = np.mean(x**2, axis=1)
+        power = np.abs(np.fft.rfft(x * taper, axis=1)) ** 2
+        low, wide = power[:, freq < 1].sum(1), power[:, freq <= 40].sum(1)
+        high, above5 = power[:, freq > 40].sum(1), power[:, freq > 5].sum(1)
+        tiny = 1e-9
+        out[start : start + 512] = np.stack(
+            [low / (wide + tiny), high / (above5 + tiny), np.mean(x**4, axis=1) / (var**2 + tiny), flat], axis=1
+        )
+    return out
