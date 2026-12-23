@@ -64,8 +64,15 @@ def drop_copies(images, part):
 ECG_CLASSES = ("N", "S", "V")
 
 
-def load_part(work, name, part):
-    """Model-ready inputs, class numbers and patient (None where the dataset gives no patients)."""
+def load_part(work, name, part, extra=False):
+    """Model-ready inputs, class numbers and patient (None where the dataset gives no patients).
+
+    extra=True adds the outside data in extra_NAME.npz to the training part, and only there.
+    """
+    if extra and part == "train":
+        x, y, _ = load_part(work, name, part)
+        more = np.load(f"{work}/extra_{name}.npz")
+        return np.concatenate([x, more["x"]]), np.concatenate([y, more["y"]]), None
     z = np.load(f"{work}/{name}.npz")
     if name != "ecg":
         use = z["part"] == part

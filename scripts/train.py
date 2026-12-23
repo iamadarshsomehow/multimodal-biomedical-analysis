@@ -1,6 +1,7 @@
 """Train one AI on clean training data and save it with its validation scores (runs on Colab).
 
-Usage: python scripts/train.py NAME SEED [--pilot]     NAME is xray, ct, ultrasound or ecg
+Usage: python scripts/train.py NAME SEED [--pilot] [--extra]     NAME is xray, ct, ultrasound or ecg
+--extra adds outside training data (see scripts/prepare_extra.py) and writes NAMEplus_SEED files.
 The test set is never opened here. Seeds 0-4 are the final models; the pilot uses seed 99.
 """
 import json
@@ -25,9 +26,11 @@ SETTINGS = {
 }
 
 
-def main(name, seed, pilot):
-    s = SETTINGS[name]
-    x, y, _ = load_part(WORK, name, "train")
+def main(name, seed, pilot, extra):
+    s = dict(SETTINGS[name])
+    if extra and name == "ecg":
+        s["epochs"] = 8  # about four times as many beats, so fewer passes still means more training
+    x, y, _ = load_part(WORK, name, "train", extra)
     xv, yv, _ = load_part(WORK, name, "valid")
     curve, start = [], time.time()
 
@@ -42,6 +45,7 @@ def main(name, seed, pilot):
         print(name, seed, row, flush=True)
 
     net = models.fit(x=x, y=y, seed=seed, after_epoch=check, **s)
+    name = f"{name}plus" if extra else name
     tag = f"{name}_pilot" if pilot else f"{name}_{seed}"
     out = WORK / "models"
     out.mkdir(exist_ok=True)
@@ -51,4 +55,4 @@ def main(name, seed, pilot):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], int(sys.argv[2]), "--pilot" in sys.argv)
+    main(sys.argv[1], int(sys.argv[2]), "--pilot" in sys.argv, "--extra" in sys.argv)

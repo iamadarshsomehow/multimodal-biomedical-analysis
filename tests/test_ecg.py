@@ -131,3 +131,19 @@ def test_beat_matching_uses_each_beat_once_within_150_ms():
     real, found = np.array([1000, 2000, 3000]), np.array([1010, 1040, 2100, 3050])
     # 1010 matches 1000; 1040 is extra; 2100 is 278 ms away, so 2000 is missed; 3050 matches 3000
     assert ecg.match_beats(real, found) == {"found": 2, "missed": 1, "false": 2}
+
+
+@pytest.mark.parametrize("rate", [128, 257])
+def test_change_rate_keeps_beats_on_their_peaks(rate):
+    t = np.arange(20 * rate) / rate
+    beats = np.arange(rate, 18 * rate, rate)
+    sig = sum(np.exp(-((t - t[b]) ** 2) / (2 * 0.02**2)) for b in beats)
+    new, moved = ecg.change_rate(sig, beats, rate)
+    assert len(new) == pytest.approx(20 * FS, abs=2)
+    assert all(abs(new[m - 60 : m + 60].argmax() - 60) <= 2 for m in moved)
+
+
+def test_thin_out_limits_normal_beats_only():
+    group = np.array(["N"] * 1000 + ["S"] * 30 + ["V"] * 40 + ["F"] * 5)
+    kept = group[ecg.thin_out(group, 200, seed=0)]
+    assert {g: int((kept == g).sum()) for g in "NSVF"} == {"N": 200, "S": 30, "V": 40, "F": 0}

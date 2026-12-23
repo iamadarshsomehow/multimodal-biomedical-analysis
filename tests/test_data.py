@@ -63,3 +63,14 @@ def test_load_part_gives_filtered_beats_without_rare_groups(tmp_path):
     assert x.shape == (5 * (len(beats) - 1), ecg.WINDOW)
     assert np.bincount(y).tolist() == [5 * (len(beats) - 3), 5, 5]
     assert sorted(set(patient)) == sorted(ecg.VALID)
+
+
+def test_extra_data_is_added_to_training_only(tmp_path):
+    x, y = np.zeros((4, 8, 8), np.uint8), np.array([0, 1, 0, 1])
+    np.savez(tmp_path / "xray.npz", images=x, labels=y, part=np.array(["train", "train", "valid", "test"]))
+    np.savez(tmp_path / "extra_xray.npz", x=np.ones((3, 8, 8), np.uint8), y=np.array([1, 1, 1]))
+    assert len(data.load_part(tmp_path, "xray", "train")[0]) == 2
+    more, label, _ = data.load_part(tmp_path, "xray", "train", extra=True)
+    assert len(more) == 5 and label.tolist() == [0, 1, 1, 1, 1]
+    assert len(data.load_part(tmp_path, "xray", "valid", extra=True)[0]) == 1
+    assert len(data.load_part(tmp_path, "xray", "test", extra=True)[0]) == 1

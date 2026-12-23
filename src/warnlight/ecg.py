@@ -185,3 +185,23 @@ def match_beats(real, found, tolerance=0.150):
         else:
             i += 1
     return {"found": hits, "missed": len(real) - hits, "false": len(found) - hits}
+
+
+def change_rate(sig, beats, rate):
+    """Resample a recording to 360 samples per second and move its beat marks along."""
+    from math import gcd
+
+    from scipy.signal import resample_poly
+
+    g = gcd(FS, rate)
+    level = np.median(sig)  # taken out first so the ends do not ring
+    new = resample_poly(sig - level, FS // g, rate // g) + level
+    return new, np.minimum(np.rint(np.asarray(beats) * FS / rate).astype(int), len(new) - 1)
+
+
+def thin_out(group, most_normal, seed):
+    """Positions of all S and V beats and at most this many random N beats."""
+    normal = np.nonzero(group == "N")[0]
+    if len(normal) > most_normal:
+        normal = np.random.default_rng(seed).choice(normal, most_normal, replace=False)
+    return np.sort(np.r_[normal, np.nonzero((group == "S") | (group == "V"))[0]])
