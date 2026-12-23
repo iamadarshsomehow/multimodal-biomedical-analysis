@@ -47,3 +47,36 @@ def find_copies(a, b=None, threshold=0.99):
             if b is not None or start + i < j:
                 pairs.append((int(start + i), int(j), float(s[i, j])))
     return pairs
+
+
+def drop_copies(images, part):
+    """Mark repeated images as "copy" so they are not used. The copy kept is the one in the test set,
+    then validation, then training; within one part it is the first."""
+    rank = {"test": 0, "valid": 1, "train": 2}
+    out = np.array(part, dtype="U5")
+    for i, j, _ in find_copies(images):
+        if "copy" in (out[i], out[j]):
+            continue
+        out[i if rank[out[i]] > rank[out[j]] else j] = "copy"
+    return out
+
+
+ECG_CLASSES = ("N", "S", "V")
+
+
+def load_part(work, name, part):
+    """Model-ready inputs, class numbers and patient (None where the dataset gives no patients)."""
+    z = np.load(f"{work}/{name}.npz")
+    if name != "ecg":
+        use = z["part"] == part
+        return z["images"][use], z["labels"][use], z["patient"][use] if "patient" in z.files else None
+    from . import ecg
+
+    xs, ys, who = [], [], []
+    for r in {"train": ecg.TRAIN, "valid": ecg.VALID, "test": ecg.TEST}[part]:
+        group = z[f"group_{r}"]
+        use = np.isin(group, ECG_CLASSES)  # F and Q beats are not classes of this task
+        xs.append(ecg.beat_windows(ecg.filter_ecg(z[f"sig_{r}"]), z[f"beat_{r}"][use]))
+        ys.append(np.array([ECG_CLASSES.index(g) for g in group[use]]))
+        who.append(np.full(use.sum(), r))
+    return np.concatenate(xs), np.concatenate(ys), np.concatenate(who)

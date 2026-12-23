@@ -126,3 +126,62 @@ def ecg_quality(sig, beats):
             [low / (wide + tiny), high / (above5 + tiny), np.mean(x**4, axis=1) / (var**2 + tiny), flat], axis=1
         )
     return out
+
+
+def detect_beats(sig):
+    """Heartbeat positions, after Pan and Tompkins (1985): band-pass, slope, square, smooth, then two
+    running thresholds and a second look when a beat seems to be missing."""
+    from scipy.signal import find_peaks
+
+    band = sosfiltfilt(butter(2, (5, 15), "bandpass", fs=FS, output="sos"), sig)
+    slope = np.convolve(band, np.array([2, 1, 0, -1, -2]) * FS / 8, mode="same")
+    width = int(0.15 * FS)
+    energy = np.convolve(slope**2, np.ones(width) / width, mode="same")
+    peaks, _ = find_peaks(energy, distance=int(0.2 * FS))  # beats cannot be closer than 200 ms
+    if len(peaks) == 0:
+        return np.array([], int)
+    height = energy[peaks]
+    start = height[peaks < 2 * FS]
+    beat_level = start.max() if len(start) else height.max()
+    noise_level = 0.5 * np.median(height)
+    beats, gaps, skipped = [], [], []
+    for p, h in zip(peaks, height):
+        limit = noise_level + 0.25 * (beat_level - noise_level)
+        if beats and gaps and skipped and p - beats[-1] > 1.66 * np.mean(gaps[-8:]):
+            best = max(skipped, key=lambda q: q[1])  # second look, with half the limit
+            if best[1] > 0.5 * limit:
+                gaps.append(best[0] - beats[-1])
+                beats.append(best[0])
+                beat_level = 0.25 * best[1] + 0.75 * beat_level
+                skipped = [q for q in skipped if q[0] > best[0]]
+        is_beat = h > limit
+        if is_beat and beats and p - beats[-1] < 0.36 * FS:
+            # soon after a beat, a much gentler slope is a T wave
+            steep = lambda c: np.abs(slope[max(c - width // 2, 0) : c + width // 2]).max()
+            is_beat = steep(p) > 0.5 * steep(beats[-1])
+        if is_beat:
+            if beats:
+                gaps.append(p - beats[-1])
+            beats.append(p)
+            beat_level = 0.125 * h + 0.875 * beat_level
+            skipped = []
+        else:
+            noise_level = 0.125 * h + 0.875 * noise_level
+            skipped.append((p, h))
+    half = width // 2
+    return np.array([max(b - half, 0) + np.abs(band[max(b - half, 0) : b + half + 1]).argmax() for b in beats])
+
+
+def match_beats(real, found, tolerance=0.150):
+    """Pair detected beats with real ones, each used once, within 150 ms."""
+    i = j = hits = 0
+    real, found = np.sort(real), np.sort(found)
+    while i < len(real) and j < len(found):
+        gap = found[j] - real[i]
+        if abs(gap) <= tolerance * FS:
+            hits, i, j = hits + 1, i + 1, j + 1
+        elif gap < 0:
+            j += 1
+        else:
+            i += 1
+    return {"found": hits, "missed": len(real) - hits, "false": len(found) - hits}

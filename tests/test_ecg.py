@@ -111,3 +111,23 @@ def test_quality_responds_to_the_matching_fault(record, noises, kind, name, sign
     before = ecg.ecg_quality(sig, beats)[:, i].mean()
     after = ecg.ecg_quality(ecg.damage_ecg(sig, beats, kind, 5, noises, seed=0), beats)[:, i].mean()
     assert sign * (after - before) > 0
+
+
+def test_beat_detector_finds_every_beat_and_nothing_else(record):
+    sig, beats = record
+    found = ecg.detect_beats(sig)
+    assert ecg.match_beats(beats, found) == {"found": len(beats), "missed": 0, "false": 0}
+
+
+def test_beat_detector_copes_with_drift_noise_and_upside_down_beats(record):
+    sig, beats = record
+    t = np.arange(len(sig)) / FS
+    dirty = -sig + np.sin(2 * np.pi * 0.2 * t) + np.random.default_rng(3).normal(0, 0.05, len(sig))
+    r = ecg.match_beats(beats, ecg.detect_beats(dirty))
+    assert r["missed"] + r["false"] <= 0.02 * len(beats)
+
+
+def test_beat_matching_uses_each_beat_once_within_150_ms():
+    real, found = np.array([1000, 2000, 3000]), np.array([1010, 1040, 2100, 3050])
+    # 1010 matches 1000; 1040 is extra; 2100 is 278 ms away, so 2000 is missed; 3050 matches 3000
+    assert ecg.match_beats(real, found) == {"found": 2, "missed": 1, "false": 2}

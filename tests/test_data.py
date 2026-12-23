@@ -35,3 +35,31 @@ def test_find_copies_sees_exact_and_slightly_changed_copies_only():
     pairs = data.find_copies(pictures, other)
     assert [(i, j) for i, j, _ in pairs] == [(3, 0), (7, 1)]
     assert data.find_copies(pictures) == []
+
+
+def test_drop_copies_removes_the_training_copy_and_keeps_test_and_validation():
+    rng = np.random.default_rng(0)
+    from scipy.ndimage import gaussian_filter
+    x = np.stack([gaussian_filter(rng.normal(size=(224, 224)), 6) for _ in range(7)])
+    x = ((x - x.min()) / np.ptp(x) * 255).astype(np.uint8)
+    x[4] = x[1]  # validation image also in training
+    x[6] = x[5]  # the same test image twice
+    part = np.array(["train", "train", "train", "valid", "valid", "test", "test"])
+    kept = data.drop_copies(x, part)
+    assert kept.tolist() == ["train", "copy", "train", "valid", "valid", "test", "copy"]
+    assert part[1] == "train"  # the input is not changed
+
+
+def test_load_part_gives_filtered_beats_without_rare_groups(tmp_path):
+    from warnlight import ecg
+    t = np.arange(20 * ecg.FS) / ecg.FS
+    beats = np.arange(ecg.FS, 18 * ecg.FS, ecg.FS)
+    group = np.array(["N"] * len(beats)); group[3], group[5], group[7] = "S", "V", "F"
+    arrays = {}
+    for r in ecg.VALID:
+        arrays |= {f"sig_{r}": np.sin(t).astype(np.float32), f"beat_{r}": beats, f"group_{r}": group}
+    np.savez(tmp_path / "ecg.npz", **arrays)
+    x, y, patient = data.load_part(tmp_path, "ecg", "valid")
+    assert x.shape == (5 * (len(beats) - 1), ecg.WINDOW)
+    assert np.bincount(y).tolist() == [5 * (len(beats) - 3), 5, 5]
+    assert sorted(set(patient)) == sorted(ecg.VALID)
