@@ -1,0 +1,129 @@
+"""Round two: a small trial on one's own damaged inputs, and whether its advice holds on new patients.
+
+Rules in docs/protocol_2.md. Only recipe B (the gate) is used. Error bars cover new patients and new training runs.
+"""
+import numpy as np
+from scipy.stats import t as student
+
+from . import scores
+from .experiment import DRAWS, MARGIN, augrc_draws, mix_weights, verdict
+
+TESTS = 6
+LEVEL = 1 - 0.05 / TESTS
+PIXEL_NOISE = ("gaussian_noise", "speckle_noise", "impulse_noise", "shot_noise")
+
+
+def kinds(d):
+    return list(dict.fromkeys(str(c).split(":")[0] for c in d["conditions"] if str(c) != "clean"))
+
+
+def pairs(d, part="test"):
+    """Calibrated confidence, gated score and mistakes [condition, input] for every training run."""
+    logits, measures, labels = (d["logits"], d["quality"], d["labels"]) if part == "test" else (d["learn_logits"], d["learn_quality"], d["learn_labels"])
+    quality = scores.QualityScore(d["quality_reference"])
+    q, qr = quality(measures), quality(d["quality_reference"])
+    out = []
+    for i in range(logits.shape[1]):
+        valid = d["valid_logits"][i].astype(float)
+        t = scores.fit_temperature(valid, d["valid_labels"])
+        c, cv = scores.softmax(logits[:, i].astype(float) / t).max(-1), scores.softmax(valid / t).max(-1)
+        out.append((c, scores.gate(c, q, cv, qr), logits[:, i].argmax(-1) != labels))
+    return out
+
+
+def mix(d, kind, n):
+    """Rows and weights: clean and damaged half and half. kind is one damage type, or None for all of them.
+    With no damaged condition at all, every input counts once."""
+    names = [str(c) for c in d["conditions"]]
+    use = [j for j, c in enumerate(names) if kind is None or c == "clean" or c.split(":")[0] == kind]
+    damaged = 0.5 if any(names[j] != "clean" for j in use) else 0.0
+    return use, mix_weights([names[j] for j in use], n, damaged).ravel()
+
+
+def augrcs(d, runs, kind, part="test"):
+    """AUGRC of confidence and of the gated score, one row per training run."""
+    use, w = mix(d, kind, len(d["labels"] if part == "test" else d["learn_labels"]))
+    return np.array([[scores.augrc(s[use].ravel(), wrong[use].ravel(), w) for s in (c, g)] for c, g, wrong in runs])
+
+
+def augrc_boot(d, runs, kind, counts):
+    """The same for bootstrap draws of patients, averaged over the runs: [draw, confidence or gated]."""
+    use, w = mix(d, kind, len(d["labels"]))
+    group = np.tile(d["group"], len(use))
+    return np.mean([np.stack([augrc_draws(s[use].ravel(), wrong[use].ravel(), w, group, counts) for s in (c, g)], 1) for c, g, wrong in runs], axis=0)
+
+
+def patient_draws(d, draws, seed):
+    n = len(np.unique(d["group"]))
+    return np.random.default_rng(seed).multinomial(n, np.ones(n) / n, draws)
+
+
+def leave_one_out(values):
+    """Means over the runs with each run left out in turn."""
+    values = np.asarray(values, float)
+    return (values.sum(0) - values) / (len(values) - 1)
+
+
+def run_variance(left_out):
+    n = len(left_out)
+    return (n - 1) / n * ((left_out - np.mean(left_out, axis=0)) ** 2).sum(0)
+
+
+def bar(estimate, draws, left_out, level=LEVEL):
+    """Estimate plus and minus t times the total error: patients (bootstrap) and training runs (leave one out)."""
+    reach = student.ppf((1 + level) / 2, len(left_out) - 1) * np.sqrt(np.var(draws, ddof=1) + run_variance(left_out))
+    return float(estimate - reach), float(estimate + reach)
+
+
+def effect(d, kind=None, level=LEVEL, draws=DRAWS, seed=0):
+    """Tests 1 to 5: AUGRC with the quality gate minus AUGRC of confidence, with the verdict of round one."""
+    runs = pairs(d)
+    a = augrcs(d, runs, kind)
+    boot = augrc_boot(d, runs, kind, patient_draws(d, draws, seed))
+    change, base = a[:, 1] - a[:, 0], a[:, 0].mean()
+    low, high = bar(change.mean(), boot[:, 1] - boot[:, 0], leave_one_out(change), level)
+    return {"difference": float(change.mean()), "low": low, "high": high, "confidence": float(base), "relative": float(change.mean() / base), "relative_low": low / base, "relative_high": high / base,
+            "verdict": verdict(low, high, MARGIN * base), "by_run": change.tolist(), "runs": len(change), "groups": len(np.unique(d["group"]))}
+
+
+def log_changes(d, part="test"):
+    runs = pairs(d, part)
+    return {k: float(np.log(np.divide(*augrcs(d, runs, k, part).mean(0)[::-1]))) for k in kinds(d)}
+
+
+def calls(d):
+    """The trial's advice for every damage type, from damaged validation inputs only."""
+    return {k: {"log_change": v, "use": v < 0} for k, v in log_changes(d, "learn").items()}
+
+
+def noise_rule(version, names):
+    """The rival without a trial: use the check for pixel noise, and only on networks that never saw noise."""
+    return {k: version == "clean" and k in PIXEL_NOISE for k in names}
+
+
+def compare_rules(boxes, a, b, level=LEVEL, draws=DRAWS, seed=0):
+    """Test 6: average log change in AUGRC earned by rule a minus rule b. Below zero, rule a is better.
+
+    boxes is {(input, version): data}; a and b are {(input, version): {damage type: use or not}}. Types count
+    equally within a box, and boxes count equally. Both versions of an input share their patients and seeds."""
+    total, spread, fewest = 0.0, 0.0, None
+    for name in dict.fromkeys(n for n, _ in boxes):
+        point, boot, left = 0.0, 0.0, 0.0
+        for key in [k for k in boxes if k[0] == name]:
+            d, runs = boxes[key], pairs(boxes[key])
+            counts, names = patient_draws(d, draws, seed), kinds(d)
+            for k in names:
+                sign = (int(a[key][k]) - int(b[key][k])) / len(names) / len(boxes)
+                if sign == 0:
+                    left = left + np.zeros(len(runs))
+                    continue
+                x, y = augrcs(d, runs, k), augrc_boot(d, runs, k, counts)
+                point += sign * np.log(x[:, 1].mean() / x[:, 0].mean())
+                boot = boot + sign * np.log(y[:, 1] / y[:, 0])
+                out = leave_one_out(x)
+                left = left + sign * np.log(out[:, 1] / out[:, 0])
+            fewest = len(runs) if fewest is None else min(fewest, len(runs))
+        total += point
+        spread += (np.var(boot, ddof=1) if np.ndim(boot) else 0.0) + run_variance(left)
+    reach = student.ppf((1 + level) / 2, fewest - 1) * np.sqrt(spread)
+    return {"difference": float(total), "low": float(total - reach), "high": float(total + reach), "better": bool(total + reach < 0)}
