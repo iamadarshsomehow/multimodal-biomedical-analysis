@@ -1,24 +1,36 @@
 # A warning light for medical AI
 
-**When should you not believe a medical AI?** A medical AI can be wrong and still sound sure, for example when the picture
-it gets is noisy. This project tests a simple idea on X-ray, CT, ultrasound and ECG: switch on a warning light when the
-AI is unsure **or** when its input is of poor quality. The inputs are public, and we damaged them on purpose. The rules
-were fixed before the test data were opened, and the result is reported whichever way it falls.
+[![check](https://github.com/iamadarshsomehow/multimodal-biomedical-analysis/actions/workflows/check.yml/badge.svg)](https://github.com/iamadarshsomehow/multimodal-biomedical-analysis/actions/workflows/check.yml)
+![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
+![Status: draft](https://img.shields.io/badge/status-draft%2C%20not%20peer%20reviewed-orange)
+
+**When should you not believe a medical AI?** An AI can be wrong and still sound sure, for example when its picture is
+noisy. We tested a simple idea on X-ray, CT, ultrasound and ECG: switch on a warning light when the AI is unsure **or**
+when its input is of poor quality.
 
 > **Not for clinical use.** This is research and teaching software, not a medical device. Never use it to diagnose or
 > treat anyone, and never enter a real patient's data.
 
+**Read:** [short paper](paper/short.pdf) (7 pages) · [long manuscript](paper/manuscript.pdf) (56 pages) · [rules fixed before the test](docs/protocol.md) · [model card](docs/model_card.md) · [data report](docs/data_report.md)
+
 ## The result
 
-**In short:** the quality check helped on X-ray and CT, made no useful difference or harmed on ultrasound, and harmed on
-ECG. The gains came only from pixel noise, which our AIs had never seen in training. These verdicts hold for the five AIs we
-tested per input. With only five training runs, none is certain for a newly trained AI. So test a quality check for each
-AI; do not assume that it helps. A second round with noise training and new data has its rules fixed
-([protocol_2.md](docs/protocol_2.md)).
+| Input | Did the quality check help the five AIs we tested? |
+|---|---|
+| X-ray | **Yes**, but only against pixel noise |
+| CT | **Yes**, but only against pixel noise |
+| Ultrasound | **No** useful difference, or harm, depending on the recipe |
+| ECG | **No**, it made the light worse |
 
-![Main result](paper/figures/main_result.png)
+![Change in the risk of a missed mistake for each input](paper/figures/main_result.png)
 
-### The numbers
+- **It is no safety feature to add blindly.** Test it for each AI and each kind of input.
+- **Not certain for a new AI.** With only five training runs, no result is certain for a newly trained AI.
+- **Our AIs never practised on noise.** The gains might vanish for AIs that did. Round two tests this.
+
+<details>
+<summary><b>All numbers</b>, with an explanation of the columns</summary>
 
 We compare two ways to add the quality check with a light that uses only how sure the AI is:
 
@@ -26,13 +38,11 @@ We compare two ways to add the quality check with a light that uses only how sur
 - **Recipe B, gate:** the same, but quality counts only when it is among the worst 5 % of clean inputs.
 
 The first table shows how each recipe changes the risk of a mistake that slips through without a warning. The measure is called
-AUGRC, and **lower is better**: -20 means a fifth less than with the AI's sureness alone. The interval shows how
-uncertain the change is. "Helps" or "harms" needs the whole interval on one side of zero, and "no useful difference"
-means that the whole interval is within 10 % of zero.
+AUGRC, and **lower is better**: -20 means a fifth less than with the AI's sureness alone. "Helps" or "harms" needs the
+whole interval on one side of zero, and "no useful difference" means that the whole interval is within 10 % of zero.
 
-The second table shows the light in use. Its limit was set to switch on for 10 % of clean validation inputs.
-"Confidence" is how sure the AI is. The lights do not come on equally often, so a light that catches more
-mistakes may also give more false alarms. The last column is the fair comparison: mistakes caught when every light flags
+The second table shows the light in use, with its limit set to switch on for 10 % of clean validation inputs. The lights do
+not come on equally often. The last column is therefore the fair comparison: mistakes caught when every light flags
 exactly 20 % of the inputs.
 
 <!-- results: written by scripts/build.py -->
@@ -65,10 +75,39 @@ exactly 20 % of the inputs.
 
 <!-- end of results -->
 
-Papers (drafts): [short paper](paper/short.pdf) · [long manuscript](paper/manuscript.pdf)
+</details>
 
-Details: [rules fixed in advance](docs/protocol.md) · [model card](docs/model_card.md) · [data report](docs/data_report.md) · [ECG circuit](docs/ecg_circuit.md) ·
-[plan](docs/plan.md)
+## How it works
+
+```mermaid
+flowchart LR
+  I[Clean or damaged input] --> A[AI: answer and confidence]
+  I --> Q[Input quality, without the answer]
+  A --> W[Warning score]
+  Q --> W
+  W --> L{Light}
+  L -- off --> S[Answer is shown]
+  L -- on --> D[Answer is withheld, a doctor reads the input]
+```
+
+1. We trained five AIs for each input on public data.
+2. We damaged the test inputs on purpose, in up to 13 ways and at five strengths.
+3. We counted which light catches more of the AI's mistakes. The rules were fixed before the test data were opened, and the
+   result is reported whichever way it falls.
+
+![X-ray, ultrasound and ECG examples with growing damage](paper/figures/gallery.png)
+
+Examples from the training data of [Kermany et al.](https://doi.org/10.1016/j.cell.2018.02.010),
+[BUS-BRA](https://doi.org/10.1002/mp.16812) and the [MIT-BIH Arrhythmia Database](https://doi.org/10.13026/C2F305).
+
+## Where the project stands
+
+| Part | State |
+|---|---|
+| Round one: test, papers and demo app | Done, as drafts |
+| Round two: AIs trained with noise, four new datasets | [Rules](docs/protocol_2.md) fixed and time-stamped before the data were downloaded. No results yet |
+| ECG hardware | [Designed and simulated](docs/ecg_circuit.md), not built |
+| Test with doctors | Not done |
 
 ## What you can do with this repository
 
@@ -95,7 +134,7 @@ python -m venv .venv
 | `requirements.txt` | Other systems, or newer versions. Numbers may then differ in the last digits |
 | `requirements-ci.txt` | Only the automatic tests on GitHub |
 
-## Level 1: rebuild the results on a laptop
+### Level 1: rebuild the results on a laptop
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/build.py --check
@@ -105,7 +144,7 @@ This repeats the analysis of the saved predictions, which takes several minutes,
 `results/results.json`. It stops if anything differs and never changes that file. Then it rebuilds the tables, figures and
 papers. The papers need LaTeX (for example MiKTeX); without it, everything else is still built.
 
-## Level 2: repeat the study from the public data
+### Level 2: repeat the study from the public data
 
 **This is incomplete.** The scripts below cover the main steps on a Google Colab machine with a T4 GPU. They download about
 4 GB.
@@ -144,16 +183,18 @@ level 2, `python scripts/app_data.py FOLDER` makes them.
 | `tests/` | Automatic checks on made-up data |
 | `app/` | Demo app |
 | `results/` | Predictions, training record, data checks and `results.json` |
-| `docs/` | Rules, data report, circuit, plan and work logs |
+| `docs/` | Rules, data report, circuit, [plan](docs/plan.md) and work logs |
 | `paper/` | Short paper, long manuscript, figures and references |
 
 The results in the papers are looked up by name in `results.json`. The build stops at a number typed by hand, unless it is on
 the list in `paper/allowed_numbers.json`.
 
-## Credit
+## Licence and credit
 
-The project started from a teacher's plan for one system for X-ray, CT, ultrasound and ECG. Most of the code and the first
-drafts were written with an AI assistant (Claude, Anthropic); the authors take responsibility. Work by others is
-listed in [NOTICE.md](NOTICE.md), its licence text in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md), and the datasets
-and their terms in the [data report](docs/data_report.md). Our own code has no licence yet: both authors must agree on
-one first.
+- **Our own code** is under the [MIT licence](LICENSE).
+- **Not covered by it:** the papers, the datasets, the example inputs and predictions made from them, and work by others. These keep their
+  own terms: see [NOTICE.md](NOTICE.md), [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and the
+  [data report](docs/data_report.md).
+- **Origin:** the project started from a teacher's plan for one system for X-ray, CT, ultrasound and ECG.
+- **AI use:** most of the code and the first drafts were written with an AI assistant (Claude, Anthropic). The papers describe
+  how. The authors take responsibility.

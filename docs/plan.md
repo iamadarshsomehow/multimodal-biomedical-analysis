@@ -37,7 +37,7 @@ The fixed rules are in [protocol.md](protocol.md). What happened on each day is 
 - Public data and artificial damage only; no clinical validation; education and research only.
 
 ## Needed from the authors
-- Names, affiliations and order; contributions and funding statement; a licence both agree on; the teacher's approval of the
+- Names, affiliations and order; contributions and funding statement; the teacher's approval of the
   final text
 - A separate yes before the repository is made public, anything goes to Zenodo, or anyone is contacted
 

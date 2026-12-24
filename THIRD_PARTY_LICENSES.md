@@ -11,7 +11,7 @@
 
 `scripts/compare_medmnistc.py` compares our version with the original. Other credits are in [NOTICE.md](NOTICE.md).
 
-This licence covers the work named above. It does not cover the rest of this project, which has no licence yet.
+This licence covers the work named above. The rest of our code is under the [MIT licence](LICENSE).
 
 ## Apache License 2.0
 
