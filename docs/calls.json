@@ -1,0 +1,546 @@
+{
+ "protocol": "a7eb878578f8cde744ad755258bf5c15daad0ddad58e07182c2e51144363bc5e",
+ "log": "db9964a250c9dfb2a240f5ef4a78a872467e1ccbc651d75bd604824ad5637719",
+ "inputs": {
+  "xray": {
+   "entry_check": {
+    "commonest": 0.55,
+    "accuracy": {
+     "clean": 0.9230666666666667,
+     "noise": 0.924
+    },
+    "good_enough": {
+     "clean": true,
+     "noise": true
+    },
+    "noise": "gaussian_noise",
+    "lost": {
+     "clean": 0.27342222222222234,
+     "noise": 0.03373333333333339
+    },
+    "noise_training_works": true
+   },
+   "trial": {
+    "clean": {
+     "pixelate": {
+      "log_change": 0.16655210487426403,
+      "use": false
+     },
+     "jpeg": {
+      "log_change": 0.08969836934824056,
+      "use": false
+     },
+     "gaussian_noise": {
+      "log_change": 0.013916390236601711,
+      "use": false
+     },
+     "speckle_noise": {
+      "log_change": 0.021869547018267,
+      "use": false
+     },
+     "impulse_noise": {
+      "log_change": -0.04285495201818031,
+      "use": true
+     },
+     "shot_noise": {
+      "log_change": -0.023205467015148733,
+      "use": true
+     },
+     "gaussian_blur": {
+      "log_change": 0.6128195680686928,
+      "use": false
+     },
+     "brightness_up": {
+      "log_change": 0.32496155880081995,
+      "use": false
+     },
+     "brightness_down": {
+      "log_change": 0.32818666199712343,
+      "use": false
+     },
+     "contrast_up": {
+      "log_change": 0.3234061932923183,
+      "use": false
+     },
+     "contrast_down": {
+      "log_change": 0.41537933423739276,
+      "use": false
+     },
+     "gamma_up": {
+      "log_change": 0.11367305275444514,
+      "use": false
+     },
+     "gamma_down": {
+      "log_change": 0.3640259533186865,
+      "use": false
+     }
+    },
+    "noise": {
+     "pixelate": {
+      "log_change": 0.32452687847676726,
+      "use": false
+     },
+     "jpeg": {
+      "log_change": 0.26901426140773277,
+      "use": false
+     },
+     "gaussian_noise": {
+      "log_change": 0.5447571304816029,
+      "use": false
+     },
+     "speckle_noise": {
+      "log_change": 0.6007553841558683,
+      "use": false
+     },
+     "impulse_noise": {
+      "log_change": 0.3088569304513281,
+      "use": false
+     },
+     "shot_noise": {
+      "log_change": 0.5526977937821821,
+      "use": false
+     },
+     "gaussian_blur": {
+      "log_change": 0.7539254066343176,
+      "use": false
+     },
+     "brightness_up": {
+      "log_change": 0.352564662702464,
+      "use": false
+     },
+     "brightness_down": {
+      "log_change": 0.3553508670456981,
+      "use": false
+     },
+     "contrast_up": {
+      "log_change": 0.3412994029083516,
+      "use": false
+     },
+     "contrast_down": {
+      "log_change": 0.4508313511987792,
+      "use": false
+     },
+     "gamma_up": {
+      "log_change": 0.13243362418942922,
+      "use": false
+     },
+     "gamma_down": {
+      "log_change": 0.41930281447785683,
+      "use": false
+     }
+    }
+   },
+   "all_damage": {
+    "clean": 0.13538969564319456,
+    "noise": 0.5353320095733436
+   }
+  },
+  "ct": {
+   "entry_check": {
+    "commonest": 0.126,
+    "accuracy": {
+     "clean": 0.9885333333333334,
+     "noise": 0.9876
+    },
+    "good_enough": {
+     "clean": true,
+     "noise": true
+    },
+    "noise": "gaussian_noise",
+    "lost": {
+     "clean": 0.33128888888888897,
+     "noise": 0.0010000000000000009
+    },
+    "noise_training_works": true
+   },
+   "trial": {
+    "clean": {
+     "pixelate": {
+      "log_change": -0.14533720945615913,
+      "use": true
+     },
+     "jpeg": {
+      "log_change": -0.07554446718401196,
+      "use": true
+     },
+     "gaussian_noise": {
+      "log_change": -0.0003163239813026887,
+      "use": true
+     },
+     "speckle_noise": {
+      "log_change": 0.03446974224298929,
+      "use": false
+     },
+     "impulse_noise": {
+      "log_change": 0.1598118110688751,
+      "use": false
+     },
+     "shot_noise": {
+      "log_change": 0.050083502567686566,
+      "use": false
+     },
+     "gaussian_blur": {
+      "log_change": -0.012410790783766768,
+      "use": true
+     },
+     "brightness_up": {
+      "log_change": -0.09834961122142304,
+      "use": true
+     },
+     "brightness_down": {
+      "log_change": -0.006452884327350575,
+      "use": true
+     },
+     "contrast_up": {
+      "log_change": -0.13834301013766148,
+      "use": true
+     },
+     "contrast_down": {
+      "log_change": -0.007109836179688282,
+      "use": true
+     },
+     "gamma_up": {
+      "log_change": -0.041374804605391786,
+      "use": true
+     },
+     "gamma_down": {
+      "log_change": -0.005718239656230937,
+      "use": true
+     }
+    },
+    "noise": {
+     "pixelate": {
+      "log_change": -0.19194910485450414,
+      "use": true
+     },
+     "jpeg": {
+      "log_change": -0.11818238685767066,
+      "use": true
+     },
+     "gaussian_noise": {
+      "log_change": 1.1464274611972716,
+      "use": false
+     },
+     "speckle_noise": {
+      "log_change": 1.1272069192668914,
+      "use": false
+     },
+     "impulse_noise": {
+      "log_change": 1.097531459506988,
+      "use": false
+     },
+     "shot_noise": {
+      "log_change": 1.2041704433009748,
+      "use": false
+     },
+     "gaussian_blur": {
+      "log_change": -0.015656896545047785,
+      "use": true
+     },
+     "brightness_up": {
+      "log_change": -0.12697180918612322,
+      "use": true
+     },
+     "brightness_down": {
+      "log_change": -0.008910003280297321,
+      "use": true
+     },
+     "contrast_up": {
+      "log_change": -0.18813202399699144,
+      "use": true
+     },
+     "contrast_down": {
+      "log_change": -0.00979049207941301,
+      "use": true
+     },
+     "gamma_up": {
+      "log_change": -0.02477130416175536,
+      "use": true
+     },
+     "gamma_down": {
+      "log_change": -0.008858331999333747,
+      "use": true
+     }
+    }
+   },
+   "all_damage": {
+    "clean": 0.04026968769599586,
+    "noise": 0.6501195376938123
+   }
+  },
+  "ultrasound": {
+   "entry_check": {
+    "commonest": 0.346,
+    "accuracy": {
+     "clean": 0.9551,
+     "noise": 0.9564
+    },
+    "good_enough": {
+     "clean": true,
+     "noise": true
+    },
+    "noise": "speckle_noise",
+    "lost": {
+     "clean": 0.08723333333333327,
+     "noise": 0.006033333333333335
+    },
+    "noise_training_works": true
+   },
+   "trial": {
+    "clean": {
+     "pixelate": {
+      "log_change": 0.008546898317199923,
+      "use": false
+     },
+     "jpeg": {
+      "log_change": 0.014470807946770733,
+      "use": false
+     },
+     "speckle_noise": {
+      "log_change": 0.3348862962684822,
+      "use": false
+     },
+     "motion_blur": {
+      "log_change": 0.09611299067230578,
+      "use": false
+     },
+     "brightness_up": {
+      "log_change": 0.7246490153339692,
+      "use": false
+     },
+     "brightness_down": {
+      "log_change": 0.962364761777303,
+      "use": false
+     },
+     "contrast_down": {
+      "log_change": 0.6188535941055507,
+      "use": false
+     }
+    },
+    "noise": {
+     "pixelate": {
+      "log_change": 0.027178732143645305,
+      "use": false
+     },
+     "jpeg": {
+      "log_change": 0.02263526098398883,
+      "use": false
+     },
+     "speckle_noise": {
+      "log_change": 0.9629054483468128,
+      "use": false
+     },
+     "motion_blur": {
+      "log_change": 0.25093732555410203,
+      "use": false
+     },
+     "brightness_up": {
+      "log_change": 0.624856549578709,
+      "use": false
+     },
+     "brightness_down": {
+      "log_change": 0.8027304793208547,
+      "use": false
+     },
+     "contrast_down": {
+      "log_change": 0.5259833302834495,
+      "use": false
+     }
+    }
+   },
+   "all_damage": {
+    "clean": 0.36004891656921584,
+    "noise": 0.45920007922392453
+   }
+  },
+  "ecg": {
+   "entry_check": {
+    "commonest": 0.5738498789346247,
+    "accuracy": {
+     "clean": 0.852179176755448,
+     "noise": 0.8539346246973366
+    },
+    "good_enough": {
+     "clean": true,
+     "noise": true
+    },
+    "noise": "muscle",
+    "lost": {
+     "clean": 0.12167070217917686,
+     "noise": 0.08476594027441497
+    },
+    "noise_training_works": false
+   },
+   "trial": {
+    "clean": {
+     "baseline_wander": {
+      "log_change": -0.030652026049515755,
+      "use": true
+     },
+     "muscle": {
+      "log_change": -0.08887994821416556,
+      "use": true
+     },
+     "electrode_motion": {
+      "log_change": 0.003588779410659294,
+      "use": false
+     },
+     "mains_hum": {
+      "log_change": 0.3656187007652253,
+      "use": false
+     },
+     "dropout": {
+      "log_change": 0.022581596301153195,
+      "use": false
+     },
+     "coarse_adc": {
+      "log_change": 0.04516671661539087,
+      "use": false
+     }
+    },
+    "noise": {
+     "baseline_wander": {
+      "log_change": 0.03896621701651296,
+      "use": false
+     },
+     "muscle": {
+      "log_change": 0.02776874598383331,
+      "use": false
+     },
+     "electrode_motion": {
+      "log_change": 0.015049491651990779,
+      "use": false
+     },
+     "mains_hum": {
+      "log_change": 0.3918478806483765,
+      "use": false
+     },
+     "dropout": {
+      "log_change": 0.023879727457285047,
+      "use": false
+     },
+     "coarse_adc": {
+      "log_change": 0.0841031555576254,
+      "use": false
+     }
+    }
+   },
+   "all_damage": {
+    "clean": 0.07304847095000222,
+    "noise": 0.12427636292265025
+   }
+  }
+ },
+ "real_noise": {
+  "log_change_on_artificial_damage": 0.07304847095000222,
+  "expected_direction": "does not help"
+ },
+ "networks": {
+  "ecg_clean_0.pt": "1ec5aab58e15ed0c97c338ff2c40b4683821e32a0966cc060f85b5aa726be7a4",
+  "ecg_clean_1.pt": "5acb64fe28fff040ce26799aeeef61cef567c183346f5e5832c359d732e96cec",
+  "ecg_clean_2.pt": "5a7679e10228f9d324b650d556022766c72b17cf5bc99887a1452d2fceff0458",
+  "ecg_clean_3.pt": "e11985d408c6e57974838afb0515f8d1f602222a3695a500bc0ccd3aa7d30cd5",
+  "ecg_clean_4.pt": "009f390804aced54622597b69a86fb07953519d26e214b9cd39f960cdb3f3493",
+  "ecg_clean_5.pt": "2324aa4c68892db5bcf8fc6f3c48a9111a89b6ed1f2896f6858c9e418243c9ba",
+  "ecg_clean_6.pt": "0651feb7d511d202ac465e709e9a7473d1d7a823edc181b9a88331c01fe14b6a",
+  "ecg_clean_7.pt": "d012cc14f2d238039b5e212b861c71c708dc5c5cfe2d0a0d6141d7e4ec49e216",
+  "ecg_clean_8.pt": "db21941931e0ee571a42291be2999cd30265b4f2b24ef18299e8d62f56d9ac79",
+  "ecg_clean_9.pt": "9c3c0c669b9e79253f30203bf842433d74b284de13c59f01e93cc17c06c72795",
+  "ecg_noise_0.pt": "136c65891ada7503a84d3915cd9a10e245bfe1e357b8acad08273d67a3ba0531",
+  "ecg_noise_1.pt": "32f79badc8d79c256355fea7b8b8514c6005074181916ac0111570fae7597ce5",
+  "ecg_noise_2.pt": "7c567de1408e5a2d69b63f3f4f57ae0840b37bfb2d0ac1910898b2b25080611b",
+  "ecg_noise_3.pt": "1c13ac7b07ac7cec1145edfb0c8ccba9d2a75a106ede1eda8c29d8489a8328af",
+  "ecg_noise_4.pt": "ba05340c0d45bc269eeb1a64fab57167dde0fea9816a5d3fc7da8828296527b2",
+  "ecg_noise_5.pt": "3dfa319e9a9c4430e2ea58a0c42d0c9ee8e0eb60405bbd70587c7b813ae66f2d",
+  "ecg_noise_6.pt": "5059ffb0692a17e53540edaa3cf624d4239f50868bc1d8104d29f12625393db2",
+  "ecg_noise_7.pt": "38e588939967839466d810ec95e01c4b64fe830ef437e3945c201c4483b20655",
+  "ecg_noise_8.pt": "f24117bb92b598a32748b786eb407dd07c5da1813ad3aa74200119d4d5b37b24",
+  "ecg_noise_9.pt": "768d3da4896d3b7fc975665abeebde14bf294a251522af0a322825cb1a042dc8",
+  "ultrasound_clean_0.pt": "a0585a0d50e02fcfc493783e6dfbd37d7d078339ce5ff8372242c2029e1c7d92",
+  "ultrasound_clean_1.pt": "2968cba486ee1b3cdebf5c51a1a60d6ff152d70b420c367117385f1f374a4624",
+  "ultrasound_clean_2.pt": "23cabfad9147fb92570808ab4414c743b8ac3d3f60fae1401362c6e4a66b601c",
+  "ultrasound_clean_3.pt": "102edf383064351afbdd69de0c382a65c28006c6c0ffed8f7e3accdd5fba8b51",
+  "ultrasound_clean_4.pt": "44bb61aa2eb3207f27efa903d8a8182ddbf8cf8582862e75e308698bc4e0af2b",
+  "ultrasound_clean_5.pt": "ff24167c918fb0e74ec28d8922b2b35e51edd67f7ac9d4c40a41b6e62980ccc6",
+  "ultrasound_clean_6.pt": "95e4de7ec9d070fdeff50ad2aae03f79bfce6ead5d67c20e7037d4f8c828d5d7",
+  "ultrasound_clean_7.pt": "2422ad4edb502501b7b690df93b0e35add4c8a40ff84e38e6a30df904da47c69",
+  "ultrasound_clean_8.pt": "18f6d678d14523534c23542d45a4e19c1c89dff9b0c9a486c013e749b72346fb",
+  "ultrasound_clean_9.pt": "5c2957d625091778d694c6ff4ee750d17561c1ca6ee431bc64baa8dd0112fb3a",
+  "ultrasound_noise_0.pt": "050deb73bbf8d0a3d6cb26652f7e0575e6035c7cc7652a0c2c134391b80ff2ce",
+  "ultrasound_noise_1.pt": "8f553a2cb0014375f8990096b300ee2feefe38b42dd9a69e67f529a3878ad80e",
+  "ultrasound_noise_2.pt": "15452c2f8096730709f82d6606f9333848d97033e03896803e79152844d9283a",
+  "ultrasound_noise_3.pt": "4320941dd895b1c4707a95fbddd679552062db5864823ccdd550271587253031",
+  "ultrasound_noise_4.pt": "6c6f92edff1cd532b755e3e1a98ace850aafc9f288ba99c5beff59478d69bf59",
+  "ultrasound_noise_5.pt": "1b3b45a6f634e19e907fdf8b8dcad7f0e8817e4d7e6cd101eeff918df07543af",
+  "ultrasound_noise_6.pt": "11b80765cc06b3f033d93828acc9f82b0ae55ad0832b080b748a53cfe169258d",
+  "ultrasound_noise_7.pt": "9511889f1b1bd87f6601bf90e0976da24f96e57358b5037534c76c1a92df787e",
+  "ultrasound_noise_8.pt": "17f33dcef8fbeb25b75dc10841932aed20f2490fab1e6fe9642d9f9ae1e606d3",
+  "ultrasound_noise_9.pt": "8fe7ca50345a1e0ef4c4233d3f0b9160927a452e9b86d5036295966b202d0ead",
+  "ct_clean_0.pt": "c0f9c6eca0838df3ab13cd99a1d7ce5e72fd9cca3ed82106265b0c7c3115f2e6",
+  "ct_clean_1.pt": "40978aef271ea8e40c77a98cfd5ce303dff0f96cc76756052cabc051bc9fd7d6",
+  "ct_clean_10.pt": "e50962a1ad6b3cdba533719a295938c91041f8856df4dd2b98e737a1245ddf07",
+  "ct_clean_11.pt": "35914a9ea7130f801b7eb35a6ae63a3e349e39c0ea7fd7f997a9ec0736ea48d9",
+  "ct_clean_12.pt": "3555633ab193d763021dacb891e17b409430235fe99faa128f5022642be750b8",
+  "ct_clean_13.pt": "0d016f816cf48335b3f2e2dbbbb4f4c913940e9a76dc38d5f7095c3460c2f8bb",
+  "ct_clean_14.pt": "901aaf29c0f80892ee9922c094deee0bbda72a3d63bdc035a2ecc2c636b62cdf",
+  "ct_clean_2.pt": "3215d94ed8b542ff27b617e1daaeab941345078a88d8b9460905e95ddb16133e",
+  "ct_clean_3.pt": "a8e549f452d6ca7ab7e02a11bab7292b76d7c1b76952582a896b3f458b01b6a5",
+  "ct_clean_4.pt": "5fcb1b6f8363a26a7dfb0e8a16a656344cbb76ea964832ce27c747f58e92e297",
+  "ct_clean_5.pt": "4cc8a341417b749227d11a6919d0a9c52dba6e3e2831f94e241b140dfc527d6b",
+  "ct_clean_6.pt": "0470b2c5c56d08bc59c4e35e81ebcc73cde2e8f9fd820d17897bb4ebfa6c779c",
+  "ct_clean_7.pt": "c335a09c9c6efce4901470d682d28733bf4be88d11deb79db584ef892a919d33",
+  "ct_clean_8.pt": "09c4381ce73bd0e96f61c6c5b75522f38e93ffd8421bfe47f3bba7869a44ad70",
+  "ct_clean_9.pt": "75b99be807098fb7c2e666f495446273c7664b02945e45a608747ee71de4d59f",
+  "ct_noise_0.pt": "46c08c06f14f6c30ae2c120e8bbb5658da200cf4ede516603beb0db6cd0e02fa",
+  "ct_noise_1.pt": "673fd33cc16366d6da06912d8790913bc79c6c7d0dd19dfd68e0d2222334e7d0",
+  "ct_noise_10.pt": "76f501fba605883ba72e2209e45ad0e3438c2e04aa7d0c997e72e587ea6faf09",
+  "ct_noise_11.pt": "81bfe2d1084c17918829b78bcbf791c1522a283c4391b93a12325f051d2a6341",
+  "ct_noise_12.pt": "4dd4def90056e017e17755bb0c3eb8d13f3123b26f13c59b1949128771da0050",
+  "ct_noise_13.pt": "29fcc7bd7ed221cc6980219688a0efae7740faa899a39fe83558e91f0deb1eaf",
+  "ct_noise_14.pt": "acd9290aa275add509f2a17d86368f8ac767d9696a48cc6fb2333982e31365cb",
+  "ct_noise_2.pt": "dc231008f01e5e09c5887ad363504a2d0ff9236e570a2b8a90a81decf1531294",
+  "ct_noise_3.pt": "bdd42de00f2f112f768d3154d6da115352bbcaa2d995d4b01b8d0cf3ce09ae3d",
+  "ct_noise_4.pt": "440463cb9f6ddfc3b275ff6327bc35cdf5124fd8578c54f736dd272cca52249e",
+  "ct_noise_5.pt": "7e67e7a0f14d589e60bb5838b9eb10e7f7f4283d71f845af11f94689d37a13bf",
+  "ct_noise_6.pt": "3428c574491272a2b6372244b01e709fdc96b129c1d9914044a9b106c796b2e1",
+  "ct_noise_7.pt": "125390b180c861ffb711b90003740915ef7d8435cda4f448b8f3b1c6465fce89",
+  "ct_noise_8.pt": "5b90806963f4dd8b8cf1a23dd04a22f5ed350d5ae54599a5de08f8855dc8ea17",
+  "ct_noise_9.pt": "d76e3b2c5d07743275c02c9f80ceb7a002c02dccb5e0e520707847158b4ab20e",
+  "xray_clean_0.pt": "25103ff2c27f076d012bfd41eaff1fa8c24110f223b560972b20abcbfc60f631",
+  "xray_clean_1.pt": "ab654e19fac8b4d112ed63e6207c0e9b9d280bb4bbce4230fea995c0ea94e58d",
+  "xray_clean_10.pt": "b85536d66bc6c8a35f6cd86aa68bba10e1a43f0d3ede1fcbdad52780f60908a5",
+  "xray_clean_11.pt": "9a8e899d516e08a0226e7ba208273a28c5ae5af98f84a5bd4b9f090e45624115",
+  "xray_clean_12.pt": "ef92ce8cbda93c612ffe88f9b8b339248cd3d11a11be10550ae6b0dffc499595",
+  "xray_clean_13.pt": "acc631c92a17042de20772f2da3c7c2ef94395a72173e973a816d3f16cb01cee",
+  "xray_clean_14.pt": "ded64f41e2600987051ed0a39b3a51f453108af3e09ec4b0493846bb7d333d7a",
+  "xray_clean_2.pt": "cf5d569a0b33d333e18ff3a75a013d060d0d4e13655d94348808907839cedee0",
+  "xray_clean_3.pt": "11bd14c09da6c902029cdf8ea586f15cdcdf39c9f941c2905c3ab6519d72a5ac",
+  "xray_clean_4.pt": "5cf1a9108819938a6448cce56508f920749b143c6103c58658c7485322e3200e",
+  "xray_clean_5.pt": "b34248a7db721864a8579e0d6a3d8b7a6d699fbfbf7be444023430fabd04ccdb",
+  "xray_clean_6.pt": "378e595d26845fdb1a902dd0420bcb35066f9d221ad55c471b1fa05480a8e958",
+  "xray_clean_7.pt": "26d53007ca5ae9cde26720bb6d4e333972536bd1efa59efe03573d83b24aa0aa",
+  "xray_clean_8.pt": "7343764855e904df4ab80d1fcc32f1946749d4d9e0524afcce3a2eed52bdd642",
+  "xray_clean_9.pt": "7abc10355df0274243db3b1cab3df9ba368471c8938aafba239cbfd6808663e4",
+  "xray_noise_0.pt": "4cb5e19e2fb6644ac19bbccfed5406e3b6b03c41853cc827075d5e58fd29f044",
+  "xray_noise_1.pt": "ab31c278a81f72795c363fb991a109ee6e897d0cfe1be637422ab092c6dba492",
+  "xray_noise_10.pt": "525e178eeb53bbccca89f77e72bdfb37c1d3bcf1ff1a060100a3d96ab80cc303",
+  "xray_noise_11.pt": "81b06bacf61df1ec98433449bca132b1ae6e1872e3bcdb4cfe1691c1b65b9eec",
+  "xray_noise_12.pt": "1d381595072cc174e0238c3d6c87d8af5bbeb08e84cefb939c2667c4b98a2653",
+  "xray_noise_13.pt": "fb1da58c447a10aef97c154f30421838fe4c8e551a1528d92ba8acbc7226efc9",
+  "xray_noise_14.pt": "e5be6f340040f70621cc5629a9a3200beab6cbf5ce4b24615f4ef5263b795d07",
+  "xray_noise_2.pt": "8fd28ccab3f6e5325d9852af39fcb7cd47f132aaa8597c58d5104d00a83c071b",
+  "xray_noise_3.pt": "961939cb95694e481f5020d5d4bc5a82e6959f43d345c5a46f3b55f73986a18c",
+  "xray_noise_4.pt": "bdbc6cd4d8b908d7b9ba4c5e937bc00eb824bdf2c86a6f31baa92347e75223c9",
+  "xray_noise_5.pt": "ca1bb6e14ff005d6568ad135e0c1e69e47244af9e694c3228506da693e80876f",
+  "xray_noise_6.pt": "fa84896be75e3fd3f85ade1aee7cca72229af43f734e872ec8d2aae17c5ca8c8",
+  "xray_noise_7.pt": "0c26c71b459ee821fda067628fd4bfac1c802f9202584b9fe4e3dc5e873b7ced",
+  "xray_noise_8.pt": "a9187fe50870faf50ea1dc77ccea16751ce617a262c2a3be82bfa477906642aa",
+  "xray_noise_9.pt": "6792f2813658cc6bd8dd3672c9df8b19c2a40229b85098b13707b117b3831dc4"
+ },
+ "test_files": {
+  "ecg_test.npz": "805a7ff9d5187da7ce2e770a94052cb7ad5b10b69585c179f6f54f89e4318e2b",
+  "ultrasound_test.npz": "1fbd83ce84f14b1391a0f910857c2056e52e942b163e8c07bc4f028a0a51181b",
+  "ct_test.npz": "4fb47dacf5ca79f09eb9e94da1d0de2aab252df5ec2e6ed7d2737ec75f047a98",
+  "xray_test.npz": "84f040984e0d9477e707fd12ea4e4f7638b1a77df86ba2f8cbc18c28e35bc1e1"
+ }
+}
