@@ -1,4 +1,6 @@
 """The two kinds of AI used here, and one training loop for both."""
+from functools import lru_cache
+
 import numpy as np
 import torch
 from torch import nn
@@ -25,10 +27,10 @@ class _Block(nn.Module):
 class ECGNet(nn.Module):
     """Small 1-D CNN. The last layer keeps coarse timing, so early beats can be recognised."""
 
-    def __init__(self, classes):
+    def __init__(self, classes, leads=1):
         super().__init__()
         self.body = nn.Sequential(
-            nn.Conv1d(1, 32, 15, padding=7, bias=False), nn.BatchNorm1d(32), nn.ReLU(),
+            nn.Conv1d(leads, 32, 15, padding=7, bias=False), nn.BatchNorm1d(32), nn.ReLU(),
             _Block(32, 32), _Block(32, 64), _Block(64, 64), _Block(64, 96),
             nn.AdaptiveAvgPool1d(12), nn.Flatten(), nn.Dropout(0.3),
         )
@@ -38,9 +40,9 @@ class ECGNet(nn.Module):
         return self.head(self.body(x))
 
 
-def build(kind, classes, pretrained=True):
+def build(kind, classes, pretrained=True, leads=1):
     if kind == "ecg":
-        return ECGNet(classes)
+        return ECGNet(classes, leads)
     from torchvision.models import ResNet18_Weights, resnet18
 
     net = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1 if pretrained else None)
@@ -49,9 +51,10 @@ def build(kind, classes, pretrained=True):
 
 
 def to_input(x):
-    """Grey 8-bit images (N,H,W) become normalised 3-channel input; ECG windows (N,L) gain a channel."""
-    if x.ndim == 2:
-        return x[:, None].float()
+    """Grey 8-bit images (N,H,W) become normalised 3-channel input. ECG windows are (N,L), which gain a
+    channel, or (N,leads,L)."""
+    if x.is_floating_point():
+        return (x[:, None] if x.ndim == 2 else x).float()
     x = x[:, None].float() / 255
     mean, std = (torch.tensor(v, device=x.device).view(1, 3, 1, 1) for v in (_MEAN, _STD))
     return (x - mean) / std
@@ -72,6 +75,35 @@ def move(x, generator, flip, strength=1.0):
     return F.grid_sample(x, grid, padding_mode="border", align_corners=False)
 
 
+@lru_cache
+def _ecg_band(length, rate=180):
+    """Strength of the 0.5-40 Hz filter of ecg.py, applied forwards and backwards, at each frequency."""
+    from scipy.signal import butter, sosfreqz
+
+    f = np.fft.rfftfreq(length, 1 / rate)
+    return np.abs(sosfreqz(butter(2, (0.5, 40), "bandpass", fs=rate, output="sos"), f, fs=rate)[1]) ** 2
+
+
+def add_noise(x, strongest, generator):
+    """Gaussian noise for a random half of the inputs, each with its own strength between 0 and strongest.
+
+    Pictures (normalised, 3 equal channels): strength on the grey scale from 0 to 1, clipped to that range.
+    ECG: noise inside the filter band, in units of each lead's spread; each lead is then scaled again."""
+    draw = lambda f, *shape: f(*shape, generator=generator, device=x.device)
+    size = strongest * draw(torch.rand, len(x)) * (draw(torch.rand, len(x)) < 0.5)
+    size = size.view(-1, *[1] * (x.ndim - 1))
+    if x.ndim == 4:
+        mean, std = (torch.tensor(v, device=x.device).view(1, 3, 1, 1) for v in (_MEAN, _STD))
+        grey = x[:, :1] * std[:, :1] + mean[:, :1]
+        noisy = ((grey + size * draw(torch.randn, *grey.shape)).clamp(0, 1) - mean) / std
+    else:
+        band = torch.tensor(_ecg_band(x.shape[-1]), dtype=torch.float32, device=x.device)
+        noise = torch.fft.irfft(torch.fft.rfft(draw(torch.randn, *x.shape)) * band, n=x.shape[-1])
+        noisy = x + size * noise / noise.std(-1, keepdim=True) * x.std(-1, keepdim=True)
+        noisy = (noisy - noisy.mean(-1, keepdim=True)) / (noisy.std(-1, keepdim=True) + 1e-3)
+    return torch.where(size > 0, noisy, x)
+
+
 def class_weights(y, classes):
     """Rarer classes count more, by the square root of how rare they are; average weight is 1."""
     n = np.bincount(y, minlength=classes).astype(float)
@@ -79,11 +111,12 @@ def class_weights(y, classes):
     return w / (w[y].mean())
 
 
-def fit(kind, x, y, classes, epochs, seed, lr, batch, flip=False, weighted=False, pretrained=True, device="cuda", after_epoch=None):
-    """Train for a fixed number of epochs and return the final model (no picking of a best epoch)."""
+def fit(kind, x, y, classes, epochs, seed, lr, batch, flip=False, weighted=False, pretrained=True, noise=0.0, device="cuda", after_epoch=None):
+    """Train for a fixed number of epochs and return the final model (no picking of a best epoch).
+    noise is the strongest noise added in training (see add_noise)."""
     torch.manual_seed(seed)
     generator = torch.Generator(device=device).manual_seed(seed)
-    net = build(kind, classes, pretrained).to(device)
+    net = build(kind, classes, pretrained, leads=x.shape[1] if kind == "ecg" and x.ndim == 3 else 1).to(device)
     x, y_all = torch.as_tensor(x).to(device), torch.as_tensor(y, dtype=torch.long).to(device)
     weight = torch.tensor(class_weights(y, classes), dtype=torch.float32, device=device) if weighted else None
     optimiser = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-2)
@@ -99,6 +132,8 @@ def fit(kind, x, y, classes, epochs, seed, lr, batch, flip=False, weighted=False
             inputs = to_input(x[pick])
             if kind == "image":
                 inputs = move(inputs, generator, flip)
+            if noise:
+                inputs = add_noise(inputs, noise, generator)
             with torch.autocast(device, enabled=fast):
                 loss = F.cross_entropy(net(inputs), y_all[pick], weight=weight)
             optimiser.zero_grad(set_to_none=True)

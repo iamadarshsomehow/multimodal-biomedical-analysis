@@ -112,6 +112,18 @@ def beat_windows(sig, beats):
     return ((w - w.mean(1, keepdims=True)) / (w.std(1, keepdims=True) + 1e-3)).astype(np.float32)
 
 
+def power_measures(x):
+    """Drift, high frequency and spikiness of pieces of signal, one row each (see ecg_quality)."""
+    x = x - x.mean(1, keepdims=True)
+    var = np.mean(x**2, axis=1)
+    freq = np.fft.rfftfreq(x.shape[1], 1 / FS)
+    power = np.abs(np.fft.rfft(x * np.hanning(x.shape[1]), axis=1)) ** 2
+    low, wide = power[:, freq < 1].sum(1), power[:, freq <= 40].sum(1)
+    high, above5 = power[:, freq > 40].sum(1), power[:, freq > 5].sum(1)
+    tiny = 1e-9
+    return np.stack([low / (wide + tiny), high / (above5 + tiny), np.mean(x**4, axis=1) / (var**2 + tiny)], axis=1)
+
+
 def ecg_quality(sig, beats):
     """Quality of the 10 s around each beat, measured before filtering; one row per beat.
 
@@ -123,21 +135,11 @@ def ecg_quality(sig, beats):
     n = QUALITY_SECONDS * FS
     big = np.pad(sig, n // 2, mode="reflect")
     out = np.empty((len(beats), len(ECG_MEASURES)))
-    freq = np.fft.rfftfreq(n, 1 / FS)
-    taper = np.hanning(n)
     for start in range(0, len(beats), 512):  # small batches keep memory low
         rows = np.asarray(beats[start : start + 512])[:, None] + np.arange(n)
         x = big[rows]
         flat = np.mean(np.diff(x[:, n // 2 - WINDOW : n // 2 + WINDOW], axis=1) == 0, axis=1)
-        x = x - x.mean(1, keepdims=True)
-        var = np.mean(x**2, axis=1)
-        power = np.abs(np.fft.rfft(x * taper, axis=1)) ** 2
-        low, wide = power[:, freq < 1].sum(1), power[:, freq <= 40].sum(1)
-        high, above5 = power[:, freq > 40].sum(1), power[:, freq > 5].sum(1)
-        tiny = 1e-9
-        out[start : start + 512] = np.stack(
-            [low / (wide + tiny), high / (above5 + tiny), np.mean(x**4, axis=1) / (var**2 + tiny), flat], axis=1
-        )
+        out[start : start + 512] = np.column_stack([power_measures(x), flat])
     return out
 
 

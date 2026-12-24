@@ -2,3 +2,20 @@
 
 Every change after the time stamp of [protocol_2.md](protocol_2.md), with date and reason.
 
+## 24 December 2026, after reading only label tables and file lists
+
+The tables confirm what the rules assume: the X-ray set has the tag `fracture_visible`, the CT set has 1,228 scans, the
+ultrasound set has a published split, and no PTB-XL patient is in two folds. No rule changed. These details were left
+open and are fixed here, before any picture or signal was opened:
+
+- **ECG labels:** all diagnostic statements of a record count, whatever their stated likelihood, as in the published
+  benchmark. A record with NORM and an abnormal class is abnormal.
+- **ECG noise:** beats are found by the automatic detector in lead II, only to measure signal strength. Every lead gets
+  its own stretch of the noise recording. The noise strength is set for each lead from its own beats.
+- **ECG noise in training:** white noise passes the 0.5-40 Hz filter, is scaled to the lead's spread, and each lead is
+  then scaled again to mean 0 and spread 1.
+- **CT cut:** the square has the longer side of the organ's box in the axial plane and is filled with air outside the
+  scan. The heights are measured over the whole organ. The patient's right is on the left of the picture.
+- **Random damage:** test inputs use other random numbers than validation inputs.
+- **Networks** are stored with half the number of digits. The stored files are the networks that are tested.
+- **Familiarity:** distance to the 10th nearest of at most 20,000 training inputs.
