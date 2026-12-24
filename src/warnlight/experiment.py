@@ -272,3 +272,10 @@ def sure_mistakes(d, temperatures, sure=0.9):
             count[0] += int((scores.softmax(z[wrong] / t).max(-1) >= sure).sum())
             count[1] += int(wrong.sum())
     return {k: a / b for k, (a, b) in out.items()}
+
+
+def changes(result):
+    """Relative change in AUGRC of every score against calibrated confidence. quality_when_trained compares the
+    trained reference with quality to the one without."""
+    s = {k: v["augrc"] for k, v in result["scores"].items()}
+    return {k: v / s["calibrated"] - 1 for k, v in s.items()} | {"quality_when_trained": s["reference"] / s["reference_confidence"] - 1}

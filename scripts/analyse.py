@@ -65,6 +65,7 @@ def one(job):
     if leave_out:
         return r
     r["agreement"] = experiment.agreement(r)
+    r["change"] = experiment.changes(r)
     r["sure_mistakes"] = experiment.sure_mistakes(d, r["temperature"])
     r["familiarity_by_neighbours"] = familiarity_check(d)
     right = d["classical_logits"].argmax(1)
@@ -74,6 +75,8 @@ def one(job):
     if name == "ultrasound":
         clean = d["logits"][list(d["conditions"]).index("clean")].argmax(-1) == d["labels"]
         r["scanners"] = {str(s): {"images": int((d["device"] == s).sum()), "accuracy": float(clean[:, d["device"] == s].mean())} for s in np.unique(d["device"])}
+        large = [s["accuracy"] for s in r["scanners"].values() if s["images"] > 30]
+        r["scanner_range"] = {"low": min(large), "high": max(large)}
         r["outside"] = {n: outside(d, n) for n in ("busi", "breast") if f"{n}_labels" in d}
     if name == "ecg":
         clean = d["logits"][list(d["conditions"]).index("clean")].argmax(-1) == d["labels"]
@@ -81,6 +84,8 @@ def one(job):
         limit = scores.alarm_limit(q(d["quality_reference"]))
         low = q(d["quality"][list(d["conditions"]).index("clean")]) < limit
         r["patients"] = {str(p): {"beats": int((d["group"] == p).sum()), "accuracy": float(clean[:, d["group"] == p].mean()), "flagged_by_quality": float(low[d["group"] == p].mean())} for p in np.unique(d["group"])}
+        flagged = [p["flagged_by_quality"] for p in r["patients"].values()]
+        r["patient_range"] = {"low": min(flagged), "high": max(flagged)}
     return r
 
 

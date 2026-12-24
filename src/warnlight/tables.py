@@ -86,6 +86,11 @@ def outside(r):
     return head, rows
 
 
+def sure(r):
+    head = ["Mistakes made"] + [INPUTS[n] for n in used(r)]
+    return head, [[f"on {part} inputs"] + [f"{pct(r[n]['sure_mistakes'][part], 0)} %" for n in used(r)] for part in ("clean", "damaged")]
+
+
 def detector(r):
     d = r["ecg"]["detector"]
     head = ["Damage"] + [f"Level {i}" for i in range(1, 6)]

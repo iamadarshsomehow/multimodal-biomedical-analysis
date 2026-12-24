@@ -131,3 +131,11 @@ def test_share_of_mistakes_made_with_high_confidence():
     d = {"conditions": np.array(["clean", "x:1"]), "logits": logits, "labels": np.array([0, 0, 1, 0])}
     r = experiment.sure_mistakes(d, [1.0])
     assert r == {"clean": pytest.approx(1 / 2), "damaged": pytest.approx(2 / 3)}
+
+
+def test_changes_are_relative_to_confidence_alone():
+    s = lambda v: {"augrc": v}
+    r = {"scores": {"calibrated": s(0.02), "committee": s(0.018), "reference_confidence": s(0.03), "reference": s(0.024)}}
+    c = experiment.changes(r)
+    assert c["committee"] == pytest.approx(-0.10)
+    assert c["quality_when_trained"] == pytest.approx(-0.20)

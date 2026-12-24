@@ -3,7 +3,7 @@ import re
 
 import numpy as np
 
-LIMIT = 45_000_000  # bytes before compression
+LIMIT = 18_000_000  # bytes before compression
 
 
 def save(folder, name, arrays, limit=LIMIT):
