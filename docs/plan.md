@@ -2,30 +2,34 @@
 
 **Question:** when medical inputs are damaged, does checking input quality as well as the AI's confidence
 catch more of its mistakes, and does one recipe work for X-ray, CT, ultrasound and ECG? A "no" is published too.
-The fixed rules are in [protocol.md](protocol.md).
+The fixed rules are in [protocol.md](protocol.md). What happened on each day is in the work logs of
+[23 December](worklog_2026-12-23.md) and [24 December](worklog_2026-12-24.md).
 
-## Done
+## Round one: done
 - [x] Data prepared, split and checked for copies
 - [x] Damage, quality, scoring and analysis code
-- [x] Rules approved before opening the test set
 - [x] Training: 25 final classifiers (5 per input, plus the ultrasound and ECG versions with extra data) and 5 lung U-Nets
+- [x] Rules approved, then revised after an internal review (eight changes) and rehearsed on validation patients
+- [x] Added by that review: familiarity as a rival score, two more ways to combine scores, two references, two outside
+  ultrasound sets and a second error bar
+- [x] CT, X-ray and ultrasound damage compared with the original code
+- [x] Test set opened once, on 24 December 2026: damage tests for all four inputs and the lung outlines
+- [x] Analysis, tables, figures, data report and model card
+- [x] Demo app with four pages
 - [x] ECG circuit designed and simulated (not built)
+- [x] Complete drafts of the short paper and the long manuscript
 
-## Next, in this order
-1. [ ] Run the design review again (method, ECG, imaging and licences, code). No findings were reported before it was stopped.
-2. [ ] Decide the upgrades and log each one in protocol.md **before** opening the test set:
-   - nearest-neighbour rival score (`neighbours.py` is written, not yet used by `predict.py`)
-   - other ways to combine scores: mean of ranks, mean of z-scores
-   - upper reference trained on damaged validation data, leaving one damage type out
-   - outside ultrasound test on Curated BUSI, which was not used in the chosen models
-   - extra error-bar checks for ECG, which has only 22 test patients
-3. [ ] Check CT damage against the original code: `python scripts/compare_medmnistc.py ct`
-4. [ ] Run `choose_models.py`, then the damage tests with tags `xray`, `ct`, `ultrasound`, `ecgplus`; then `analyse.py`
-5. [ ] Run `outline.py test`. Recompute the brightness method's scores first: those in `lungs.json` came from an old faulty version
-6. [ ] Data report and figures
-7. [ ] Demo app: damage an input, see the warning light, draft report, doctor's approval
-8. [ ] Short paper, then long manuscript with the CLAIM 2024 checklist and the 11 objectives of the original draft
-9. [ ] Update README, final checks, both authors read and approve
+## Round one: still open
+- [ ] Both authors read and approve both papers
+- [ ] A way for others to get the trained models
+- [ ] The missing steps of the full rebuild (see "Level 2" in the [README](../README.md))
+
+## Round two
+- [x] Rules written, committed and time-stamped before any new data were downloaded: [protocol_2.md](protocol_2.md)
+- [ ] Prepare the four new datasets
+- [ ] Train the clean and the noise versions
+- [ ] Run the trial on validation data; commit and time-stamp its advice (`docs/calls.json`)
+- [ ] Open the new test inputs, run the six tests and add the results to the papers
 
 ## Must appear in the papers
 - Credit Steinmetz et al. 2026 first. Credit Sathvik et al. 2026, who already tested confidence with signal quality on ECG
@@ -33,8 +37,9 @@ The fixed rules are in [protocol.md](protocol.md).
 - Public data and artificial damage only; no clinical validation; education and research only.
 
 ## Needed from the authors
-- Names, affiliations and order; a licence both agree on; the teacher's approval of the final text
+- Names, affiliations and order; contributions and funding statement; a licence both agree on; the teacher's approval of the
+  final text
 - A separate yes before the repository is made public, anything goes to Zenodo, or anyone is contacted
 
-## Season 2
-Build the ECG circuit with a lower gain, use full CT scans, test naturally poor scans, study how doctors use the light.
+## Later
+Build the ECG circuit with a lower gain, test scans that are poor by nature, study how doctors use the light.

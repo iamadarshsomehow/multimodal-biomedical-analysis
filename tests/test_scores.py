@@ -78,13 +78,6 @@ def test_alarm_limit_flags_the_requested_share_of_clean_inputs():
     assert r == {"mistakes_caught": 0.5, "false_alarms": pytest.approx(1 / 3), "flagged": 0.4}
 
 
-def test_bootstrap_keeps_patients_whole():
-    patient = np.repeat(np.arange(30), 4)
-    for w in scores.bootstrap_weights(patient, 20, seed=0):
-        assert all(len(set(w[patient == p])) == 1 for p in range(30))
-        assert w.sum() == 120
-
-
 def test_ties_are_broken_by_confidence_even_when_the_two_reference_sets_differ_in_size():
     clean_c, clean_q = np.linspace(0.5, 1, 1000), np.linspace(-1, 0, 7)
     c = np.linspace(0.5, 1, 200)

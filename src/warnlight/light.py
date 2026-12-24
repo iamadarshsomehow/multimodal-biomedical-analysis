@@ -24,12 +24,12 @@ def quality_score(s):
 
 
 def judge(logits, measures, s):
+    """The AI's answer, whether the light is on, and which of the two checks would turn it on alone."""
     p = scores.softmax(np.asarray(logits, float) / s["temperature"])
     c, q = np.array([p.max()]), quality_score(s)(np.asarray(measures, float)[None])
-    clean_c, clean_q = np.array(s["clean_confidence"]), np.array(s["clean_quality"])
-    score = float(RULES[s["recipe"]](c, q, clean_c, clean_q)[0])
-    rank_c, rank_q = float(scores.rank(c, clean_c)[0]), float(scores.rank(q, clean_q)[0])
-    on = bool(score < s["limit"])
-    by_quality = s["recipe"] != "calibrated" and (rank_q / scores.GATE if s["recipe"] == "gated" else rank_q) < rank_c
-    return {"answer": int(p.argmax()), "confidence": float(p.max()), "light_on": on, "reason": ("quality" if by_quality else "confidence") if on else None,
-            "confidence_rank": rank_c, "quality_rank": rank_q}
+    clean_c, clean_q, rule = np.array(s["clean_confidence"]), np.array(s["clean_quality"]), RULES[s["recipe"]]
+    alone = {"confidence": rule(c, np.array([np.inf]), clean_c, clean_q)}  # as if quality were perfect
+    if s["recipe"] != "calibrated":
+        alone["quality"] = rule(c, q, np.zeros_like(clean_c), clean_q)  # as if confidence were the best possible
+    return {"answer": int(p.argmax()), "confidence": float(p.max()), "light_on": bool(rule(c, q, clean_c, clean_q)[0] < s["limit"]),
+            "reasons": [k for k, score in alone.items() if score[0] < s["limit"]], "confidence_rank": float(scores.rank(c, clean_c)[0])}

@@ -125,11 +125,3 @@ def alarm_report(score, wrong, limit, weight=None):
     on = np.asarray(score) < limit
     share = lambda group: float((w * (on & group)).sum() / (w * group).sum()) if (w * group).sum() > 0 else float("nan")
     return {"mistakes_caught": share(wrong), "false_alarms": share(~wrong), "flagged": share(np.ones_like(wrong))}
-
-
-def bootstrap_weights(group, repeats, seed):
-    """Yield row weights from drawing whole groups (patients or images) with replacement."""
-    ids, where = np.unique(group, return_inverse=True)
-    rng = np.random.default_rng(seed)
-    for _ in range(repeats):
-        yield np.bincount(rng.integers(0, len(ids), len(ids)), minlength=len(ids))[where]

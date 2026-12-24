@@ -23,8 +23,8 @@ CLASSES = {"xray": ("normal", "pneumonia"), "ct": ORGANS, "ultrasound": ("benign
 QUESTION = {"xray": "Is this child's chest X-ray normal, or does it show pneumonia?", "ct": "Which organ is in the middle of this CT slice?",
             "ultrasound": "Is this breast lump benign or malignant?", "ecg": "What kind of heartbeat is marked in the middle?"}
 SHORT = {"xray": "Chest X-ray", "ct": "CT slice", "ultrasound": "Ultrasound", "ecg": "ECG"}
-WORDS = {"gaussian_noise": "Grainy noise", "speckle_noise": "Speckle", "shot_noise": "Too little light (shot noise)", "impulse_noise": "Dead pixels", "gaussian_blur": "Blur",
-         "motion_blur": "Patient moved", "brightness_up": "Too bright", "brightness_down": "Too dark", "contrast_up": "Too much contrast", "contrast_down": "Washed out",
+WORDS = {"gaussian_noise": "Grainy noise", "speckle_noise": "Speckle", "shot_noise": "Low X-ray dose (shot noise)", "impulse_noise": "Black and white dots", "gaussian_blur": "Blur",
+         "motion_blur": "Probe or patient moved", "brightness_up": "Too bright", "brightness_down": "Too dark", "contrast_up": "Too much contrast", "contrast_down": "Washed out",
          "gamma_up": "Tone shift, darker", "gamma_down": "Tone shift, lighter", "pixelate": "Low resolution", "jpeg": "Squeezed file (JPEG)", "baseline_wander": "Breathing drift",
          "muscle": "Muscle tremor", "electrode_motion": "Loose electrode", "mains_hum": "Mains hum", "dropout": "Signal gaps", "coarse_adc": "Cheap converter"}
 
@@ -53,7 +53,7 @@ def example_count(name):
 
 @st.cache_data(show_spinner="The AI is looking...")
 def look_at(name, number, kind, level):
-    """The damaged input, the light's decision, the right answer and any measurements."""
+    """The damaged input, the light's decision, the right answer, quality notes and any measurements."""
     z, settings = pack()
     if name == "ecg":
         sig, beats = z[f"ecg_signal_{number}"].astype(float), z[f"ecg_beats_{number}"]
@@ -61,9 +61,6 @@ def look_at(name, number, kind, level):
         shown = ecg.damage_ecg(sig, beats, kind, level, noises, seed=int(z[f"ecg_seed_{number}"]))
         middle = [int(beats[np.argmin(np.abs(beats - len(sig) // 2))])]
         x, measures, right = ecg.beat_windows(ecg.filter_ecg(shown), middle), ecg.ecg_quality(shown, middle)[0], int(z[f"ecg_label_{number}"])
-        found = ecg.detect_beats(shown)
-        gaps = np.diff(found) / ecg.FS
-        facts = [("Beats found in 30 seconds", str(len(found)), ""), ("Average heart rate", f"{60 / gaps.mean():.0f}" if len(gaps) else "not measurable", "beats per minute")]
     else:
         shown = damage.damage_image(z[f"{name}_images"][number], name, kind, level, seed=number) if level else z[f"{name}_images"][number]
         q = image_quality(shown)
@@ -72,7 +69,15 @@ def look_at(name, number, kind, level):
     judged = light.judge(models.predict(network(name), np.array(x), device="cpu")[0], measures, settings[name])
     names = ecg.ECG_MEASURES if name == "ecg" else IMAGE_MEASURES
     notes = report.quality_notes(measures, light.quality_score(settings[name]), names)
+    if name == "ecg":
+        facts = report.heart_rate(ecg.detect_beats(shown), judged["light_on"])
     return shown, judged, right, notes, facts
+
+
+def around_beat(sig, seconds=6):
+    """The seconds around the judged beat, at half the rate."""
+    mid, half = len(sig) // 2, seconds * ecg.FS // 2
+    return sig[mid - half : mid + half : 2]
 
 
 def trace(sig, seconds=6):
@@ -80,8 +85,7 @@ def trace(sig, seconds=6):
     import altair as alt
     import pandas as pd
 
-    mid, half = len(sig) // 2, seconds * ecg.FS // 2
-    piece = sig[mid - half : mid + half : 2]
+    piece = around_beat(sig, seconds)
     t = np.arange(len(piece)) * 2 / ecg.FS - seconds / 2
     line = alt.Chart(pd.DataFrame({"seconds": t, "millivolts": piece})).mark_line(strokeWidth=1.6, color="#257de0").encode(
         x=alt.X("seconds", title="Seconds from the marked beat"), y=alt.Y("millivolts", title="Millivolts", scale=alt.Scale(zero=False)))
@@ -94,14 +98,6 @@ def show_input(name, shown):
         st.altair_chart(trace(shown), width="stretch")
     else:
         st.image(cv2.resize(shown, (448, 448), interpolation=cv2.INTER_CUBIC), width=448)
-
-
-def light_card(judged):
-    if judged["light_on"]:
-        why = "The picture or signal does not look like the clean ones the AI learned from." if judged["reason"] == "quality" else "The AI is less sure of this answer than it usually is on clean examples."
-        st.markdown(f'<div class="card on"><b>\u26a0\ufe0f Warning light ON</b><br>{why}</div>', unsafe_allow_html=True)
-    else:
-        st.markdown('<div class="card off"><b>\u2713 Warning light off</b><br>Nothing unusual was noticed. The AI can still be wrong.</div>', unsafe_allow_html=True)
 
 
 def pick():
@@ -121,6 +117,8 @@ def choose(name):
     number = st.selectbox("Example", range(example_count(name)), index=keep["number"], format_func=lambda i: f"Example {i + 1}", key=f"w_number_{name}")
     kind = st.selectbox("Damage", kinds, index=kinds.index(keep["kind"]) if keep["kind"] in kinds else 0, format_func=WORDS.get, key=f"w_kind_{name}")
     level = st.slider("How bad? (0 is undamaged)", 0, 5, keep["level"], key=f"w_level_{name}")
+    if name == "ecg":
+        st.caption("The app damages a 30-second clip. The paper damaged whole 30-minute recordings, so the same level can look different here.")
     keep |= {"name": name, "number": number, "kind": kind, "level": level}
     return name, number, kind, level
 
@@ -137,8 +135,8 @@ def fool():
         show_input(name, shown)
     with right:
         st.caption(QUESTION[name])
-        st.markdown(f"The AI says: **{CLASSES[name][judged['answer']]}**, and is **{judged['confidence']:.0%}** sure.")
-        light_card(judged)
+        st.markdown(f"The AI says: **{CLASSES[name][judged['answer']]}**, with a stated confidence of **{report.percent(judged['confidence'])}**.")
+        st.markdown(report.light_card(judged["light_on"], report.checks(judged, notes), notes), unsafe_allow_html=True)
         for n in notes[:2]:
             st.caption(n)
         if st.toggle("Show the right answer", key=f"truth_{name}_{number}"):
@@ -163,25 +161,30 @@ def doctor():
         shown, judged, _, notes, facts = look_at(name, number, kind, level)
         show_input(name, shown)
         st.caption("Made-up details only. Never type a real patient's name or data.")
-        age = st.text_input("Age (made up)", "4" if name == "xray" else "52", key=f"age_{name}")
+        age = st.number_input("Age (made up)", 0, 120, 4 if name == "xray" else 52, key=f"age_{name}")
         reason = st.text_input("Reason for the test (made up)", "Cough for one week" if name == "xray" else "Check-up", key=f"reason_{name}")
-    case = report.Case(name, f"Example {number + 1}", CLASSES[name][judged["answer"]], judged["confidence"], judged["light_on"],
-                       {"Age": age, "Reason for the test": reason, "Damage added": f"{WORDS[kind]}, level {level}" if level else "none"}, notes, facts)
+    case = report.Case(name, f"Example {number + 1}", CLASSES[name][judged["answer"]], judged["confidence"], judged["light_on"], report.checks(judged, notes),
+                       {"Age": age, "Reason for the test": reason, "Damage added": f"{WORDS[kind]}, level {level}" if level else "none"}, notes, facts,
+                       report.trace_uri(around_beat(shown), ecg.FS / 2) if name == "ecg" else report.image_uri(shown))
+    if st.session_state.get("signed", (case,))[0] != case:
+        del st.session_state["signed"]  # an approval counts only for exactly this case
+    this = f"{name}_{number}_{kind}_{level}"  # new keys for a new case, so nothing written about the last one stays
     with right:
         with st.form("review"):
             options = ["own reading"] if case.light_on else list(report.DECISIONS)
-            who = st.text_input("Doctor's name (for this demo)")
-            decision = st.radio("Decision", options, format_func=lambda d: {"agree": "I agree with the AI", "disagree": "I disagree with the AI", "own reading": "I give my own reading"}[d], horizontal=True)
-            words = st.text_area("Doctor's own words")
+            who = st.text_input("Doctor's name (for this demo)", key="doctor")
+            decision = st.radio("Decision", options, format_func=lambda d: {"agree": "I agree with the AI", "disagree": "I disagree with the AI", "own reading": "I give my own reading"}[d], index=None, horizontal=True, key=f"decision_{this}")
+            words = st.text_area("Doctor's own words", key=f"words_{this}")
             sent = st.form_submit_button("Approve the report", type="primary")
         if sent:
+            st.session_state.pop("signed", None)
             try:
-                case = report.review(case, who, decision, words, datetime.now().strftime("%Y-%m-%d %H:%M"))
+                st.session_state["signed"] = (case, report.review(case, who, decision, words, datetime.now().strftime("%Y-%m-%d %H:%M")))
             except ValueError as error:
                 st.error(str(error))
-        page = report.to_html(case)
+        page = report.to_html(st.session_state.get("signed", (case, case))[1])
         st.html(page)
-        st.download_button("Save this report", page, f"report_{name}_{number + 1}.html", "text/html")
+        st.download_button("Save this report", page, f"report_{name}_{number + 1}.html", "text/html", on_click="ignore")
 
 
 def tools():
@@ -228,11 +231,11 @@ def results():
         st.image(str(picture), width=760)
 
 
-st.markdown("""<style>.card{border-radius:8px;padding:14px 16px;margin:10px 0;color:#191919;line-height:1.45}
-.on{background:#fff1e6;border-left:8px solid #dc3c3d}.off{background:#eaf7ec;border-left:8px solid #0aac23}</style>""", unsafe_allow_html=True)
+st.markdown(f"<style>{report.CARD_STYLE}</style>", unsafe_allow_html=True)
 pages = [st.Page(fool, title="Fool the AI", icon=":material/sports_esports:", default=True), st.Page(doctor, title="Report and doctor", icon=":material/assignment:"),
          st.Page(tools, title="Image tools", icon=":material/tune:"), st.Page(results, title="Results", icon=":material/monitoring:")]
 page = st.navigation(pages, position="top")
+st.markdown(f'<div class="banner">{report.BANNER}</div>', unsafe_allow_html=True)
 if not all((ROOT / "app" / f).exists() for f in ("examples.npz", "settings.json")) or not (ROOT / "models").exists():
     st.error("The app's data pack or the trained models are missing. See the README.")
     st.stop()

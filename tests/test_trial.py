@@ -106,3 +106,28 @@ def test_versions_and_entry_check_use_the_right_part_of_the_files():
     test = learn | {"labels": 1 - y, "group": np.arange(100)}
     d = trial.versions(learn, test)["noise"]
     assert (d["labels"] == 1 - y).all() and (d["learn_labels"] == y).all() and d["logits"].shape == (3, 3, 100, 2)
+
+
+def test_a_group_of_types_and_familiarity_in_place_of_quality():
+    d = world(True, n=400, seeds=2)
+    both, all_types = trial.effect(d, ("blur", "haze"), draws=50), trial.effect(d, draws=50)
+    assert both == all_types and trial.effect(d, "haze", draws=50) != both
+    same = d | {"familiarity": np.repeat(trial.scores.QualityScore(d["quality_reference"])(d["quality"])[:, None], 2, axis=1),
+                "valid_familiarity": np.repeat(trial.scores.QualityScore(d["quality_reference"])(d["quality_reference"])[None], 2, axis=0)}
+    assert trial.effect(same, draws=50, by="familiarity")["difference"] == pytest.approx(all_types["difference"])
+
+
+def test_few_inputs_scatter_around_the_full_trial():
+    d = world(True, n=1000, seeds=2)
+    full = np.array(list(trial.log_changes(d, "learn").values()))
+    few = trial.few_inputs(d, 200, 60)
+    assert few.shape == (60, 2) and np.allclose(few.mean(0), full, atol=0.05) and few.std(0).max() < 0.3
+    assert np.allclose(trial.few_inputs(d, 1000, 2), full)
+
+
+def test_mistakes_that_slip_through_are_counted_per_thousand():
+    d = world(True, n=1000, seeds=2)
+    left = trial.slip_through(d)
+    mistakes = 1000 * np.mean([(trial.mix(d, None, 1000)[1] * w.ravel()).sum() for _, _, w in trial.pairs(d)])
+    assert 0 < left["gated"] < left["confidence"] < mistakes  # about 275 mistakes, a fifth of the inputs checked
+    assert left["confidence"] == pytest.approx(0.8 * mistakes, rel=0.2)  # confidence says nothing in this world

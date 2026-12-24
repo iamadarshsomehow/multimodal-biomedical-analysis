@@ -71,3 +71,34 @@ def test_motion_blur_spreads_a_dot_along_one_line_and_keeps_its_light():
     assert set(rows) == {112}
     assert len(cols) == 19  # kernel width is 2 * radius + 1
     assert abs(int(out.sum()) - 255) <= 10  # only rounding is lost
+
+
+# Strengths published for MedMNIST-C, typed again here so that a change in damage.py is noticed.
+PUBLISHED_NOISE = {
+    ("xray", "gaussian_noise"): [0.04, 0.05, 0.06, 0.07, 0.08],
+    ("xray", "speckle_noise"): [0.05, 0.07, 0.10, 0.15, 0.20],
+    ("xray", "impulse_noise"): [0.005, 0.01, 0.013, 0.017, 0.02],
+    ("xray", "shot_noise"): [300, 200, 150, 100, 80],
+    ("ct", "gaussian_noise"): [0.04, 0.08, 0.12, 0.16, 0.20],
+    ("ct", "speckle_noise"): [0.05, 0.10, 0.20, 0.30, 0.40],
+    ("ct", "impulse_noise"): [0.01, 0.02, 0.03, 0.05, 0.08],
+    ("ct", "shot_noise"): [200, 100, 50, 25, 15],
+    ("ultrasound", "speckle_noise"): [0.10, 0.15, 0.20, 0.25, 0.30],
+}
+SPREAD = {  # of one colour channel, on a picture that is mid-grey (0.5) everywhere
+    "gaussian_noise": lambda c: c, "speckle_noise": lambda c: 0.5 * c,
+    "impulse_noise": lambda c: 0.5 * np.sqrt(c), "shot_noise": lambda c: np.sqrt(0.5 / c),
+}
+
+
+@pytest.mark.parametrize("dataset,kind", PUBLISHED_NOISE)
+def test_noise_has_the_published_strength(dataset, kind):
+    grey = np.full((224, 224), 128, np.uint8)
+    to_grey = 255 * np.sqrt(0.299**2 + 0.587**2 + 0.114**2)  # three separate channels are mixed into one
+    for level, c in enumerate(PUBLISHED_NOISE[dataset, kind], 1):
+        spread = damage.damage_image(grey, dataset, kind, level, seed=0).std()
+        assert spread == pytest.approx(SPREAD[kind](c) * to_grey, rel=0.05), level
+
+
+def test_every_noise_setting_is_checked_above():
+    assert set(PUBLISHED_NOISE) == {(d, k) for d, k in CASES if k.endswith("noise")}

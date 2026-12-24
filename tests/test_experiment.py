@@ -1,6 +1,7 @@
 """The main analysis reaches the right verdict in made-up worlds where the truth is known."""
 import numpy as np
 import pytest
+from scipy.stats import t as student
 
 from warnlight import experiment, scores
 
@@ -166,3 +167,40 @@ def test_noise_and_other_damage_are_compared_with_error_bars():
     one = experiment.one_kind_at_a_time(d)
     assert r["noise"]["gated"]["relative"] == pytest.approx(one["gaussian_noise"]["gated"])
     assert r["noise"]["gated"]["relative_low"] < r["noise"]["gated"]["relative"] < r["noise"]["gated"]["relative_high"]
+
+
+ERROR_BARS = {
+    "main result": lambda d: experiment.evaluate(d, draws=200)["main"]["gated"]["bootstrap"],
+    "families": lambda d: list(experiment.families(d, draws=200)["noise"]["gated"].values()),
+    "outside images": lambda d: experiment.evaluate_clean({k: v for k, v in d.items() if not k.startswith("learn")} | {k: d[k][:1] for k in ("conditions", "logits", "quality", "familiarity")}, draws=200)["gated - calibrated"]["bootstrap"],
+}
+
+
+@pytest.mark.parametrize("name", ERROR_BARS)
+def test_more_pictures_of_the_same_patients_do_not_shrink_the_error_bars(name):
+    """Showing every picture four times adds no patients, so the error bars must stay exactly as wide."""
+    d = world(True) | {"conditions": ["clean", "gaussian_noise:1", "haze:1"]}
+    rows = {"labels": 0, "group": 0, "logits": 2, "quality": 1, "familiarity": 2}
+    repeated = d | {k: np.repeat(d[k], 4, axis) for k, axis in rows.items()}
+    np.testing.assert_allclose(ERROR_BARS[name](repeated), ERROR_BARS[name](d), rtol=1e-6)
+
+
+@pytest.mark.parametrize("recipe", ["combined", "gated"])
+def test_error_bar_is_the_wider_of_two_and_corrected_for_eight_comparisons(recipe):
+    """The rules in docs/protocol.md worked out slowly: leave out one patient at a time, then use a t distribution."""
+    d = world(True, n=60) | {"group": np.arange(60) // 10}
+    result = experiment.evaluate(d, draws=50)["main"][recipe]
+    table, w = experiment.warning_scores(d, 0), experiment.mix_weights(d["conditions"], 60, 0.5).ravel()
+    patient = np.tile(d["group"], 3)
+
+    def change(use):
+        one = lambda r: scores.augrc(r["test"].ravel()[use], r["wrong"].ravel()[use], w[use])
+        return np.mean([one(a) - one(b) for a, b in zip(table[recipe], table["calibrated"])])
+
+    without = np.array([change(patient != p) for p in range(6)])
+    spread = np.sqrt(5 / 6 * ((without - without.mean()) ** 2).sum())
+    reach = student.ppf(1 - 0.05 / 8 / 2, 5) * spread
+    middle = change(patient >= 0)
+    assert result["leave_one_out"] == pytest.approx([middle - reach, middle + reach])
+    assert result["low"] == min(result["leave_one_out"][0], result["bootstrap"][0])
+    assert result["high"] == max(result["leave_one_out"][1], result["bootstrap"][1])

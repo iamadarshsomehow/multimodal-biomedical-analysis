@@ -1,3 +1,4 @@
+# What the code needs. The exact versions on our laptop are in requirements-lock.txt
 # CPU-only PyTorch builds (no NVIDIA GPU needed)
 --extra-index-url https://download.pytorch.org/whl/cpu
 
@@ -7,24 +8,20 @@ opencv-python
 matplotlib
 pillow
 scikit-image
-pydicom
-SimpleITK
 
 # ECG and data
 scipy
 pandas
 wfdb
-medmnist
+nibabel
 
 # Machine learning
-torch==2.14.*  # MONAI 1.6.2 fails to import on 2.16
+torch==2.14.*  # the version used in the study
 torchvision
-monai
 scikit-learn
 
 # Tools
 pytest
-jupyterlab
 
 # Demo app
 streamlit

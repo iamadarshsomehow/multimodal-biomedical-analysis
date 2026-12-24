@@ -17,8 +17,9 @@ def kinds(d):
     return list(dict.fromkeys(str(c).split(":")[0] for c in d["conditions"] if str(c) != "clean"))
 
 
-def pairs(d, part="test"):
-    """Calibrated confidence, gated score and mistakes [condition, input] for every training run."""
+def pairs(d, part="test", by="quality"):
+    """Calibrated confidence, gated score and mistakes [condition, input] for every training run.
+    by="familiarity" puts familiarity in the place of quality."""
     logits, measures, labels = (d["logits"], d["quality"], d["labels"]) if part == "test" else (d["learn_logits"], d["learn_quality"], d["learn_labels"])
     quality = scores.QualityScore(d["quality_reference"])
     q, qr = quality(measures), quality(d["quality_reference"])
@@ -27,15 +28,17 @@ def pairs(d, part="test"):
         valid = d["valid_logits"][i].astype(float)
         t = scores.fit_temperature(valid, d["valid_labels"])
         c, cv = scores.softmax(logits[:, i].astype(float) / t).max(-1), scores.softmax(valid / t).max(-1)
-        out.append((c, scores.gate(c, q, cv, qr), logits[:, i].argmax(-1) != labels))
+        second = (q, qr) if by == "quality" else (d["familiarity"][:, i].astype(float), d["valid_familiarity"][i].astype(float))
+        out.append((c, scores.gate(c, second[0], cv, second[1]), logits[:, i].argmax(-1) != labels))
     return out
 
 
 def mix(d, kind, n):
-    """Rows and weights: clean and damaged half and half. kind is one damage type, or None for all of them.
+    """Rows and weights: clean and damaged half and half. kind is one damage type, several, or None for all.
     With no damaged condition at all, every input counts once."""
     names = [str(c) for c in d["conditions"]]
-    use = [j for j, c in enumerate(names) if kind is None or c == "clean" or c.split(":")[0] == kind]
+    wanted = (kind,) if isinstance(kind, str) else kind
+    use = [j for j, c in enumerate(names) if wanted is None or c == "clean" or c.split(":")[0] in wanted]
     damaged = 0.5 if any(names[j] != "clean" for j in use) else 0.0
     return use, mix_weights([names[j] for j in use], n, damaged).ravel()
 
@@ -75,9 +78,9 @@ def bar(estimate, draws, left_out, level=LEVEL):
     return float(estimate - reach), float(estimate + reach)
 
 
-def effect(d, kind=None, level=LEVEL, draws=DRAWS, seed=0):
+def effect(d, kind=None, level=LEVEL, draws=DRAWS, seed=0, by="quality"):
     """Tests 1 to 5: AUGRC with the quality gate minus AUGRC of confidence, with the verdict of round one."""
-    runs = pairs(d)
+    runs = pairs(d, by=by)
     a = augrcs(d, runs, kind)
     boot = augrc_boot(d, runs, kind, patient_draws(d, draws, seed))
     change, base = a[:, 1] - a[:, 0], a[:, 0].mean()
@@ -157,3 +160,23 @@ def entry_check(boxes, noise):
     lost = {v: float(r[0] - r[noisy].mean()) for v, r in right.items()}
     return {"commonest": commonest, "accuracy": {v: float(r[0]) for v, r in right.items()}, "good_enough": {v: bool(r[0] >= commonest + 0.10) for v, r in right.items()},
             "noise": noise, "lost": lost, "noise_training_works": bool(lost["noise"] <= lost["clean"] / 2)}
+
+
+def few_inputs(d, wanted=200, repeats=100, seed=0):
+    """The trial with only some of the validation inputs, many times over: [repeat, damage type] log changes."""
+    rng, runs, out = np.random.default_rng(seed), pairs(d, "learn"), []
+    n = len(d["learn_labels"])
+    for _ in range(repeats):
+        pick = rng.choice(n, min(wanted, n), replace=False)
+        small = d | {"learn_labels": d["learn_labels"][pick]}
+        part = [(c[:, pick], g[:, pick], wrong[:, pick]) for c, g, wrong in runs]
+        out.append([float(np.log(np.divide(*augrcs(small, part, k, "learn").mean(0)[::-1]))) for k in kinds(d)])
+    return np.array(out)
+
+
+def slip_through(d, share=0.20, by="quality"):
+    """Mistakes left per 1,000 inputs of the mix when the least trusted share is checked again:
+    with confidence alone, and with the gate."""
+    runs, (use, w) = pairs(d, by=by), mix(d, None, len(d["labels"]))
+    left = [[(1 - scores.caught_at(s.ravel(), wrong.ravel(), share, w)) * (w * wrong.ravel()).sum() for s in (c, g)] for c, g, wrong in runs]
+    return dict(zip(("confidence", "gated"), (1000 * np.mean(left, axis=0)).tolist()))

@@ -1,7 +1,8 @@
 """Splits keep patients apart, and the copy finder finds copies."""
 import numpy as np
+import pytest
 
-from warnlight import data
+from warnlight import data, ecg
 
 
 def test_split_keeps_each_patient_in_one_part_and_balances_labels():
@@ -51,7 +52,6 @@ def test_drop_copies_removes_the_training_copy_and_keeps_test_and_validation():
 
 
 def test_load_part_gives_filtered_beats_without_rare_groups(tmp_path):
-    from warnlight import ecg
     t = np.arange(20 * ecg.FS) / ecg.FS
     beats = np.arange(ecg.FS, 18 * ecg.FS, ecg.FS)
     group = np.array(["N"] * len(beats)); group[3], group[5], group[7] = "S", "V", "F"
@@ -74,3 +74,21 @@ def test_extra_data_is_added_to_training_only(tmp_path):
     assert len(more) == 5 and label.tolist() == [0, 1, 1, 1, 1]
     assert len(data.load_part(tmp_path, "xray", "valid", extra=True)[0]) == 1
     assert len(data.load_part(tmp_path, "xray", "test", extra=True)[0]) == 1
+
+
+@pytest.mark.parametrize("part,records", [("train", ecg.TRAIN), ("valid", ecg.VALID), ("test", ecg.TEST)])
+def test_each_ecg_part_holds_its_own_patients_and_numbers_n_s_v_as_0_1_2(tmp_path, part, records):
+    beats = np.arange(1, 9) * ecg.FS
+    group = np.array(list("NNNNNSSV"))
+    np.savez(tmp_path / "ecg.npz", **{k: v for r in ecg.TRAIN + ecg.VALID + ecg.TEST for k, v in ((f"sig_{r}", np.sin(np.arange(3600) / 50)), (f"beat_{r}", beats), (f"group_{r}", group))})
+    _, y, patient = data.load_part(tmp_path, "ecg", part)
+    assert set(patient) == set(records)
+    assert np.bincount(y).tolist() == [5 * len(records), 2 * len(records), len(records)]
+
+
+@pytest.mark.parametrize("part,brightness", [("train", 10), ("valid", 20), ("test", 30)])
+def test_each_image_part_holds_its_own_images(tmp_path, part, brightness):
+    names, value = np.array(["train", "train", "valid", "test"]), np.array([10, 10, 20, 30], np.uint8)
+    np.savez(tmp_path / "xray.npz", images=np.tile(value[:, None, None], (1, 8, 8)), labels=value, part=names, patient=value)
+    x, y, patient = data.load_part(tmp_path, "xray", part)
+    assert set(x.ravel()) == set(y) == set(patient) == {brightness} and len(x) == (names == part).sum()

@@ -1,16 +1,36 @@
 # A warning light for medical AI
 
-**When should you not believe a medical AI?** This project tests a simple idea on X-ray, CT, ultrasound and ECG:
-switch on a warning light when the AI is unsure **or** when its input is of poor quality. The rules were fixed before
-the test data were opened, and the result is reported whichever way it falls.
+**When should you not believe a medical AI?** A medical AI can be wrong and still sound sure, for example when the picture
+it gets is noisy. This project tests a simple idea on X-ray, CT, ultrasound and ECG: switch on a warning light when the
+AI is unsure **or** when its input is of poor quality. The inputs are public, and we damaged them on purpose. The rules
+were fixed before the test data were opened, and the result is reported whichever way it falls.
 
 > **Not for clinical use.** This is research and teaching software, not a medical device. Never use it to diagnose or
 > treat anyone, and never enter a real patient's data.
 
 ## The result
 
-The table shows how much a quality check changes the risk of a missed mistake (AUGRC, lower is better) compared
-with the AI's confidence alone. A verdict needs the whole error bar on one side of zero.
+**In short:** the quality check helped on X-ray and CT, made no useful difference or harmed on ultrasound, and harmed on
+ECG. The gains came only from pixel noise, where the X-ray AI was wrong and still sure of itself. A quality check helps
+when damage is visible, harmful and *silent*. Otherwise it adds false alarms. So test it for each AI; do not assume it.
+
+![Main result](paper/figures/main_result.png)
+
+### The numbers
+
+We compare two ways to add the quality check with a light that uses only how sure the AI is:
+
+- **Recipe A, lower rank:** judge the input by the worse of the two, the AI's sureness or the input's quality.
+- **Recipe B, gate:** the same, but quality counts only when it is among the worst 5 % of clean inputs.
+
+The first table shows how each recipe changes the risk of a mistake that slips through without a warning. The measure is called
+AUGRC, and **lower is better**: -20 means a fifth less than with the AI's sureness alone. The interval shows how
+uncertain the change is. "Helps" or "harms" needs the whole interval on one side of zero, and "no useful difference"
+means that the whole interval is within 10 % of zero.
+
+The second table shows the light in use. Its limit was set to switch on for 10 % of clean validation inputs.
+"Confidence" is how sure the AI is. The lights do not come on equally often, so a light that catches more
+mistakes may also give more false alarms.
 
 <!-- results: written by scripts/build.py -->
 
@@ -42,20 +62,64 @@ with the AI's confidence alone. A verdict needs the whole error bar on one side 
 
 <!-- end of results -->
 
-Mistakes caught and false alarms are for a light whose limit was set to flag 10 % of clean validation inputs.
-
-**In short:** the quality check helped on X-ray and CT, made no useful difference or harmed on ultrasound, and harmed on
-ECG. The gains came only from pixel noise, where the X-ray AI was wrong and still sure of itself. A quality check helps
-when damage is visible, harmful and *silent*. Otherwise it adds false alarms. So test it for each AI; do not assume it.
-
-![Main result](paper/figures/main_result.png)
-
-Papers: [short paper](paper/short.pdf) · [long manuscript](paper/manuscript.pdf)
+Papers (drafts): [short paper](paper/short.pdf) · [long manuscript](paper/manuscript.pdf)
 
 Details: [rules fixed in advance](docs/protocol.md) · [model card](docs/model_card.md) · [data report](docs/data_report.md) · [ECG circuit](docs/ecg_circuit.md) ·
 [plan](docs/plan.md)
 
-## Try the demo
+## What you can do with this repository
+
+| You want to | Does it work today? |
+|---|---|
+| Read the papers, rules and results | Yes |
+| Rebuild every number, table and figure from the saved predictions | Yes, on a laptop (level 1 below) |
+| Use the demo app | Only if you have our trained models. They cannot be downloaded at present |
+| Repeat everything from the public data | Not in one go. Some steps are missing (level 2 below) |
+
+## Set up
+
+With Python 3.13 on Windows:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+.\.venv\Scripts\python.exe -m pytest
+```
+
+| File | Use it for |
+|---|---|
+| `requirements-lock.txt` | **This one, to repeat our results.** The exact versions on our laptop |
+| `requirements.txt` | Other systems, or newer versions. Numbers may then differ in the last digits |
+| `requirements-ci.txt` | Only the automatic tests on GitHub |
+
+## Level 1: rebuild the results on a laptop
+
+```powershell
+.\.venv\Scripts\python.exe scripts/build.py --check
+```
+
+This repeats the analysis of the saved predictions, which takes several minutes, and compares it with
+`results/results.json`. It stops if anything differs and never changes that file. Then it rebuilds the tables, figures and
+papers. The papers need LaTeX (for example MiKTeX); without it, everything else is still built.
+
+## Level 2: repeat the study from the public data
+
+**This is incomplete.** The scripts below cover the main steps on a Google Colab machine with a T4 GPU. They download about
+4 GB.
+
+1. `bash scripts/colab_setup.sh` downloads and prepares the data, and says whether each main file equals ours.
+2. `bash scripts/colab_train.sh` trains the AIs (about one hour).
+3. `bash scripts/colab_damage_tests.sh` runs the damage tests. It accepts only the models and prepared data listed in
+   `docs/frozen.json`. Training again gives slightly different models, so put their checksums there first.
+4. On the laptop, `python scripts/store_predictions.py FOLDER` brings the downloaded predictions into `results/`.
+
+What is missing:
+
+- We tested smaller, half-precision copies of the models. No script makes these copies.
+- No script collects the training record (`results/training.json`) or the data checks (`results/audit/`).
+- The checksums in `docs/frozen.json` have to be entered by hand.
+
+## The demo app
 
 Damage an input and see whether the AI still gets it right, and whether the light warns you. A second page writes a
 draft report that a doctor must approve. If the light is on, the report withholds the AI's answer.
@@ -64,35 +128,9 @@ draft report that a doctor must approve. If the light is on, the report withhold
 .\.venv\Scripts\python.exe -m streamlit run app/app.py
 ```
 
-The trained models (452 MB) are too large for GitHub. Copy them into `models/`; their checksums are in
-[docs/frozen.json](docs/frozen.json). CT examples are not in the repository, because we do not pass on CT images. To
-make them, prepare the data (below) and run `python scripts/app_data.py FOLDER`.
-
-## Rebuild everything
-
-Setup on Windows with Python 3.13:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest
-```
-
-**Level 1, on a laptop.** Rebuild every number, table, figure and paper from the saved predictions:
-
-```powershell
-.\.venv\Scripts\python.exe scripts/build.py --check
-```
-
-`--check` stops if the rebuilt `results/results.json` differs from the one in the repository. The papers need LaTeX
-(for example MiKTeX); without it, everything else is still built.
-
-**Level 2, from the public downloads** (about 4 GB, on a Google Colab machine with a T4 GPU). In this folder:
-
-1. `bash scripts/colab_setup.sh` downloads the data, prepares it and prints checksums.
-2. `bash scripts/colab_train.sh` trains the AIs (about one hour).
-3. `bash scripts/colab_damage_tests.sh` runs the damage tests. It accepts only the models listed in
-   `docs/frozen.json`. Training again gives slightly different models, so put their checksums there first.
+The app needs our trained models in `models/`. They are too large for GitHub (452 MB), and **there is no public download yet**.
+CT examples are not in the repository either, because we do not pass on CT images. With the prepared data from
+level 2, `python scripts/app_data.py FOLDER` makes them.
 
 ## What is where
 
@@ -103,14 +141,16 @@ python -m venv .venv
 | `tests/` | Automatic checks on made-up data |
 | `app/` | Demo app |
 | `results/` | Predictions, training record, data checks and `results.json` |
-| `docs/` | Rules, data report, circuit, plan and work log |
+| `docs/` | Rules, data report, circuit, plan and work logs |
 | `paper/` | Short paper, long manuscript, figures and references |
 
-Every number in the papers is looked up by name in `results.json`. The build fails on a number typed by hand.
+The results in the papers are looked up by name in `results.json`. The build stops at a number typed by hand, unless it is on
+the list in `paper/allowed_numbers.json`.
 
 ## Credit
 
 The project started from a teacher's plan for one system for X-ray, CT, ultrasound and ECG. Most of the code and the first
 drafts were written with an AI assistant (Claude, Anthropic); the authors take responsibility. Work by others is
-listed in [NOTICE.md](NOTICE.md), and the datasets and their terms in the [data report](docs/data_report.md).
-A licence for our own code will be added once both authors have agreed on one.
+listed in [NOTICE.md](NOTICE.md), its licence text in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md), and the datasets
+and their terms in the [data report](docs/data_report.md). Our own code has no licence yet: both authors must agree on
+one first.

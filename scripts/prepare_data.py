@@ -1,8 +1,9 @@
 """Turn the downloads into model-ready arrays and audit them (runs on Colab).
 
 Usage: python scripts/prepare_data.py PART     PART is xray, ultrasound, ecg, lungs or ct
-Writes WORK/PART.npz and WORK/PART.json. Test images are used here only for counting and for the
-copy search; no model or limit is chosen from them.
+Writes WORK/PART.npz and WORK/PART.json, and says whether PART.npz equals the file used in the study (on
+Windows it never does: zip files record the system). Test images are used here only for counting and for
+the copy search; no model or limit is chosen from them.
 """
 import hashlib
 import json
@@ -13,7 +14,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 from warnlight import ecg  # noqa: E402
 from warnlight.data import drop_copies, find_copies, split_patients  # noqa: E402
 
@@ -156,7 +158,9 @@ def main(name):
         extra = {} if patient is None else {"patient": patient}
         np.savez(WORK / f"{name}.npz", images=images, labels=labels, part=part, **extra)
     (WORK / f"{name}.json").write_text(json.dumps(report, indent=1, default=int), encoding="utf-8")
-    print(name, "done")
+    frozen = json.loads((ROOT / "docs/frozen.json").read_text())["prepared_data"]
+    same = sha256(WORK / f"{name}.npz") == frozen[f"{name}.npz"]
+    print(name, "done:", "same file as in the study" if same else "NOT the file listed in docs/frozen.json")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,9 @@
 
     python scripts/build.py           everything (the analysis takes several minutes)
     python scripts/build.py --quick   keep results.json, rebuild tables, figures and papers
-    python scripts/build.py --check   rebuild everything and fail if results.json changed
+    python scripts/build.py --check   repeat the analysis, stop if it differs from results.json, then rebuild the rest
+
+--check never writes results.json, so it can be run again and again.
 
 Every number in the papers is looked up by name in results.json. The build stops if a name is missing or
 if a number was typed by hand without a listed reason (paper/allowed_numbers.json).
@@ -14,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,10 +28,10 @@ PAPERS = ("short", "manuscript")
 START, END = "<!-- results: written by scripts/build.py -->", "<!-- end of results -->"
 
 
-def script(*names):
-    """Run scripts that do not depend on each other at the same time."""
-    jobs = {n: subprocess.Popen([sys.executable, str(ROOT / "scripts" / n)], cwd=ROOT) for n in names}
-    failed = [n for n, j in jobs.items() if j.wait()]
+def script(*jobs):
+    """Run scripts that do not depend on each other at the same time. A job is [script name, arguments...]."""
+    running = {n: subprocess.Popen([sys.executable, str(ROOT / "scripts" / n), *options], cwd=ROOT) for n, *options in jobs}
+    failed = [n for n, j in running.items() if j.wait()]
     if failed:
         sys.exit(f"failed: {', '.join(failed)}")
 
@@ -43,6 +46,14 @@ def checksums():
     for name, want in listed.items():
         if hashlib.sha256((ROOT / "results/predictions" / name).read_bytes()).hexdigest() != want:
             sys.exit(f"results/predictions/{name} is not the file that was tested")
+
+
+def analysis_again():
+    """The results of a new analysis, made in a temporary folder."""
+    with tempfile.TemporaryDirectory() as folder:
+        shutil.copytree(ROOT / "results/predictions", folder, dirs_exist_ok=True)
+        script(["analyse.py", folder])
+        return (Path(folder) / "results.json").read_bytes()
 
 
 def write_tables(r):
@@ -106,16 +117,17 @@ def papers(r):
 
 
 def main(options):
-    before = RESULTS.read_bytes() if RESULTS.exists() else None
     if "--quick" not in options:
         checksums()
-        script("analyse.py", "data_report.py")
-    if "--check" in options and RESULTS.read_bytes() != before:
-        sys.exit("results.json changed: the rebuild does not match the committed results")
+        if "--check" not in options:
+            script(["analyse.py"])
+        elif analysis_again() != RESULTS.read_bytes():
+            sys.exit("the new analysis does not match results/results.json, which was left as it is")
+        script(["data_report.py"])
     r = load(RESULTS)
     made = write_tables(r)
     write_readme(made)
-    script("figures.py", "model_card.py")
+    script(["figures.py"], ["model_card.py"])
     papers(r)
     print("BUILD-DONE")
 

@@ -2,8 +2,9 @@
 
 Usage: python scripts/predict.py NAME [PART]
 NAME is xray, ct, ultrasound or ecg. PART is test (default), or valid for a rehearsal that leaves the test
-set closed. Every finished step is kept in predictions/parts, so a stopped run continues where it was.
-Refuses to run until docs/protocol.md is approved and unless every model matches docs/frozen.json.
+set closed. Every finished step is kept in predictions/parts, so a stopped run continues where it was. Steps made
+with other models or data are not reused. Refuses to run until docs/protocol.md is approved and unless every model
+and prepared data file matches docs/frozen.json.
 """
 import hashlib
 import json
@@ -84,12 +85,26 @@ def beat_rows(records, names, most=None):
     return rows, label.astype(np.int64), np.repeat(list(rows), [len(v) for v in rows.values()]).astype(np.int64)
 
 
+def check_files(name, tag):
+    """Stop if a model or prepared data file is not the frozen one. Returns a short code for this set of files."""
+    frozen = json.loads((ROOT / "docs/frozen.json").read_text())
+    data = [f"{name}.npz"] + [f"extra_{name}.npz"] * (tag.endswith("plus") or name == "ultrasound") + ["outside_breast.npz"] * (name == "ultrasound")
+    want = {f"models/{tag}_{s}.pt": frozen["models"][f"{tag}_{s}.pt"] for s in SEEDS} | {f: frozen["prepared_data"].get(f) for f in data}
+    found = []
+    for path, checksum in want.items():
+        with open(WORK / path, "rb") as f:
+            found.append(hashlib.file_digest(f, "sha256").hexdigest())
+        if checksum is None:
+            print(path, "has no recorded checksum:", found[-1], flush=True)
+        elif found[-1] != checksum:
+            sys.exit(f"{path} is not the file listed in docs/frozen.json")
+    return hashlib.sha256("".join(found).encode()).hexdigest()[:12]
+
+
 def load_nets(name, tag):
-    frozen = json.loads((ROOT / "docs/frozen.json").read_text())["models"]
     nets = []
     for s in SEEDS:
         path = WORK / f"models/{tag}_{s}.pt"
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == frozen[path.name], f"{path.name} is not the frozen model"
         net = models.build("ecg" if name == "ecg" else "image", CLASSES[name], pretrained=False)
         net.load_state_dict(torch.load(path))
         nets.append(net.cuda().eval())
@@ -101,7 +116,8 @@ def main(name, part="test"):
         assert "Status: approved" in (ROOT / "docs/protocol.md").read_text(encoding="utf-8"), "rules not approved"
     tag = json.loads((ROOT / "docs/frozen.json").read_text())["chosen"][name]
     start, folder = time.time(), WORK / ("predictions" if part == "test" else "rehearsal")
-    (folder / "parts").mkdir(parents=True, exist_ok=True)
+    parts = folder / "parts" / check_files(name, tag)
+    parts.mkdir(parents=True, exist_ok=True)
     nets = load_nets(name, tag)
     is_ecg = name == "ecg"
     clean_only = [("clean", 0)]
@@ -125,7 +141,7 @@ def main(name, part="test"):
     def run(label, wanted, make):
         rows = []
         for kind, level in wanted:
-            path = folder / f"parts/{name}_{label}_{kind}_{level}.npz"
+            path = parts / f"{name}_{label}_{kind}_{level}.npz"
             if not path.exists():
                 x, q, hits = make(kind, level)
                 extra = {} if hits is None else {"detector": hits}
