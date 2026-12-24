@@ -19,3 +19,9 @@ open and are fixed here, before any picture or signal was opened:
 - **Random damage:** test inputs use other random numbers than validation inputs.
 - **Networks** are stored with half the number of digits. The stored files are the networks that are tested.
 - **Familiarity:** distance to the 10th nearest of at most 20,000 training inputs.
+
+## 24 December 2026, before any network was trained
+
+- **Entry check for ultrasound:** the breast settings contain no Gaussian noise, so the check uses speckle noise instead.
+- **Entry check, accuracy lost:** clean accuracy minus the average accuracy at levels 1, 3 and 5 of that noise, averaged
+  over the training runs.

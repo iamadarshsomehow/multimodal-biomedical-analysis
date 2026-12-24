@@ -91,6 +91,11 @@ def log_changes(d, part="test"):
     return {k: float(np.log(np.divide(*augrcs(d, runs, k, part).mean(0)[::-1]))) for k in kinds(d)}
 
 
+def overall(d, part="learn"):
+    """The trial over all damage types together, as one log change."""
+    return float(np.log(np.divide(*augrcs(d, pairs(d, part), None, part).mean(0)[::-1])))
+
+
 def calls(d):
     """The trial's advice for every damage type, from damaged validation inputs only."""
     return {k: {"log_change": v, "use": v < 0} for k, v in log_changes(d, "learn").items()}
@@ -101,29 +106,54 @@ def noise_rule(version, names):
     return {k: version == "clean" and k in PIXEL_NOISE for k in names}
 
 
-def compare_rules(boxes, a, b, level=LEVEL, draws=DRAWS, seed=0):
+def box_table(d, draws=DRAWS, seed=0):
+    """For every damage type: AUGRC of confidence and of the gate, per training run and per bootstrap draw."""
+    runs, counts = pairs(d), patient_draws(d, draws, seed)
+    return {k: (augrcs(d, runs, k), augrc_boot(d, runs, k, counts)) for k in kinds(d)}
+
+
+def compare_rules(tables, a, b, level=LEVEL):
     """Test 6: average log change in AUGRC earned by rule a minus rule b. Below zero, rule a is better.
 
-    boxes is {(input, version): data}; a and b are {(input, version): {damage type: use or not}}. Types count
-    equally within a box, and boxes count equally. Both versions of an input share their patients and seeds."""
-    total, spread, fewest = 0.0, 0.0, None
-    for name in dict.fromkeys(n for n, _ in boxes):
-        point, boot, left = 0.0, 0.0, 0.0
-        for key in [k for k in boxes if k[0] == name]:
-            d, runs = boxes[key], pairs(boxes[key])
-            counts, names = patient_draws(d, draws, seed), kinds(d)
-            for k in names:
-                sign = (int(a[key][k]) - int(b[key][k])) / len(names) / len(boxes)
-                if sign == 0:
-                    left = left + np.zeros(len(runs))
-                    continue
-                x, y = augrcs(d, runs, k), augrc_boot(d, runs, k, counts)
-                point += sign * np.log(x[:, 1].mean() / x[:, 0].mean())
-                boot = boot + sign * np.log(y[:, 1] / y[:, 0])
+    tables is {(input, version): box_table}; a and b are {(input, version): {damage type: use or not}}. Types
+    count equally within a box, and boxes count equally. Both versions of an input share patients and seeds."""
+    total, spread, fewest = 0.0, 0.0, min(len(x) for t in tables.values() for x, _ in t.values())
+    for name in dict.fromkeys(n for n, _ in tables):
+        boot, left = 0.0, 0.0
+        for key in [k for k in tables if k[0] == name]:
+            for kind, (x, y) in tables[key].items():
+                share = (int(a[key][kind]) - int(b[key][kind])) / len(tables[key]) / len(tables)
                 out = leave_one_out(x)
-                left = left + sign * np.log(out[:, 1] / out[:, 0])
-            fewest = len(runs) if fewest is None else min(fewest, len(runs))
-        total += point
-        spread += (np.var(boot, ddof=1) if np.ndim(boot) else 0.0) + run_variance(left)
+                total += share * np.log(x[:, 1].mean() / x[:, 0].mean())
+                boot = boot + share * np.log(y[:, 1] / y[:, 0])
+                left = left + share * np.log(out[:, 1] / out[:, 0])
+        spread += np.var(boot, ddof=1) + run_variance(left)
     reach = student.ppf((1 + level) / 2, fewest - 1) * np.sqrt(spread)
     return {"difference": float(total), "low": float(total - reach), "high": float(total + reach), "better": bool(total + reach < 0)}
+
+
+def versions(learn, test=None):
+    """The files written by scripts/predict_round2.py as one set of arrays for each version of the networks."""
+    assert str(learn["conditions"][0]) == "clean"
+    out = {}
+    for i, version in enumerate(learn["versions"]):
+        logits = learn["logits"][:, i].astype(np.float32) / 1000
+        d = {"conditions": learn["conditions"], "learn_logits": logits, "learn_quality": learn["quality"], "learn_labels": learn["labels"], "quality_reference": learn["quality_reference"],
+             "valid_logits": logits[0], "valid_labels": learn["labels"], "valid_quality": learn["quality"][0], "valid_familiarity": learn["near"][0, i]}
+        if test is not None:
+            d |= {"logits": test["logits"][:, i].astype(np.float32) / 1000, "familiarity": test["near"][:, i]} | {k: test[k] for k in test if k not in ("logits", "near", "conditions", "versions", "quality_reference")}
+        out[str(version)] = d
+    return out
+
+
+def entry_check(boxes, noise):
+    """Validation only. Is every version at least 10 points better than always giving the commonest answer, and
+    does noise training at least halve the accuracy lost to the named noise?"""
+    y = boxes["clean"]["valid_labels"]
+    commonest = float(np.bincount(y).max() / len(y))
+    names = [str(c) for c in boxes["clean"]["conditions"]]
+    noisy = [j for j, c in enumerate(names) if c.split(":")[0] == noise]
+    right = {v: (d["learn_logits"].argmax(-1) == y).mean((1, 2)) for v, d in boxes.items()}
+    lost = {v: float(r[0] - r[noisy].mean()) for v, r in right.items()}
+    return {"commonest": commonest, "accuracy": {v: float(r[0]) for v, r in right.items()}, "good_enough": {v: bool(r[0] >= commonest + 0.10) for v, r in right.items()},
+            "noise": noise, "lost": lost, "noise_training_works": bool(lost["noise"] <= lost["clean"] / 2)}

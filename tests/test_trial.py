@@ -51,12 +51,13 @@ def test_error_bars_cover_new_patients_and_new_training_runs():
 def test_a_rule_earns_the_change_where_it_says_use_and_nothing_elsewhere():
     d = world(True, n=500, seeds=3)
     m = trial.log_changes(d)
-    boxes = {("a", "clean"): d, ("a", "noise"): d}
+    t = trial.box_table(d, draws=100)
+    boxes = {("a", "clean"): t, ("a", "noise"): t}
     use = {("a", "clean"): {"blur": True, "haze": False}, ("a", "noise"): {"blur": False, "haze": False}}
     never = {b: dict.fromkeys(v, False) for b, v in use.items()}
-    r = trial.compare_rules(boxes, use, never, draws=100)
+    r = trial.compare_rules(boxes, use, never)
     assert r["difference"] == pytest.approx(m["blur"] / 2 / 2)
-    assert trial.compare_rules(boxes, use, use, draws=50)["difference"] == 0
+    assert trial.compare_rules(boxes, use, use)["difference"] == 0
 
 
 def test_noise_rival_knows_pixel_noise_and_the_training_version():
@@ -67,3 +68,41 @@ def test_noise_rival_knows_pixel_noise_and_the_training_version():
 
 def test_six_tests_share_the_error():
     assert trial.TESTS == 6 and trial.LEVEL == pytest.approx(1 - 0.05 / 6)
+
+
+def test_error_bar_of_the_advice_is_honest_when_the_rule_earns_nothing():
+    """Boxes where the check changes nothing on average: a 99 % bar should rarely exclude zero."""
+    rng, wrong = np.random.default_rng(3), 0
+    for _ in range(300):
+        tables, use = {}, {}
+        for name in "abcd":
+            patients = {k: rng.normal(0, 0.05) for k in ("x", "y")}
+            for version in ("clean", "noise"):
+                t = {}
+                for k in ("x", "y"):
+                    runs = np.exp(np.c_[np.zeros(10), patients[k] + rng.normal(0, 0.1, 10)])
+                    t[k] = (runs, np.exp(np.c_[np.zeros(300), rng.normal(0, 0.05, 300)]))
+                tables[name, version], use[name, version] = t, {"x": True, "y": True}
+        never = {b: {"x": False, "y": False} for b in use}
+        r = trial.compare_rules(tables, use, never)
+        wrong += not r["low"] < 0 < r["high"]
+    assert wrong <= 9
+
+
+def test_versions_and_entry_check_use_the_right_part_of_the_files():
+    rng = np.random.default_rng(0)
+    y = np.array([0] * 60 + [1] * 40)
+    right = np.where(y[:, None] == np.arange(2), 2000, 0)
+    logits = np.stack([np.stack([np.stack([right] * 3), np.stack([right] * 3)])] * 3).astype(np.int16)  # condition, version, run, input, class
+    logits[1, 0, :, :40] = logits[1, 0, :, :40, ::-1]  # noise ruins 40 of 100 answers of the clean version
+    logits[1, 1, :, :10] = logits[1, 1, :, :10, ::-1]  # and 10 of the noise version
+    learn = {"conditions": np.array(["clean", "muscle:1", "hum:1"]), "versions": np.array(["clean", "noise"]), "logits": logits, "quality": rng.normal(size=(3, 100, 2)),
+             "labels": y, "quality_reference": rng.normal(size=(50, 2)), "near": np.zeros((3, 2, 3, 100))}
+    e = trial.entry_check(trial.versions(learn), "muscle")
+    assert e["commonest"] == 0.6 and e["accuracy"] == {"clean": 1.0, "noise": 1.0} and all(e["good_enough"].values())
+    assert e["lost"] == pytest.approx({"clean": 0.4, "noise": 0.1}) and e["noise_training_works"]
+    logits[0, :, :, 50:] = logits[0, :, :, 50:, ::-1]
+    assert not any(trial.entry_check(trial.versions(learn), "muscle")["good_enough"].values())
+    test = learn | {"labels": 1 - y, "group": np.arange(100)}
+    d = trial.versions(learn, test)["noise"]
+    assert (d["labels"] == 1 - y).all() and (d["learn_labels"] == y).all() and d["logits"].shape == (3, 3, 100, 2)
