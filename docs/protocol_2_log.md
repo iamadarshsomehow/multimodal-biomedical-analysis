@@ -28,3 +28,6 @@ open and are fixed here, before any picture or signal was opened:
 - **Analysis code corrected** (evening, no network trained, nothing scored): it printed a verdict even if the entry check
   failed, and it did not say that test 6b counts only if 6a succeeds. Both rules were already in protocol_2.md; the code
   now follows them.
+- **Machine** (evening, before any network was trained): Colab had no free graphics processor, so preparation, training and
+  scoring run on Kaggle, also on T4 processors. Code, settings and random seeds stay the same. The two datasets of a job
+  run side by side, each on its own processor. The test files stay on Kaggle and stay closed until the calls are fixed.
