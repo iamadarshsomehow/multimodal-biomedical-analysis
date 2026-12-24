@@ -1,0 +1,162 @@
+% =======================================================================================
+\section{The software}\label{sec:system}
+% =======================================================================================
+Several safeguards of this study are properties of its code and not of the text. This section describes the software, which is a research prototype and not a medical device.
+
+\subsection{From public files to a figure}\label{sy:flow}
+The work is split between two machines. Downloading, preparing, training and testing were written for a Google Colab machine with a graphics processor. The analysis, the tables, the figures and the papers run on a laptop from saved predictions. The reusable code is in \texttt{src/warnlight} (Table~\ref{sy:modules}); the steps that are run one after another are in \texttt{scripts} (Table~\ref{sy:scripts}).
+
+A figure of the main result is made in this order. The download script fetches the public files and prints a checksum for each. The preparation scripts turn them into arrays and audit them: they count classes and patients and search for copies. The training script fits one network for one seed and never opens the test set. The checksums of the chosen networks and of the prepared data are listed in \texttt{docs/frozen.json}. The prediction script then refuses to run unless the rules are marked as approved and the files match that list. A network file that differs stops the run; a prepared data file for which no checksum is recorded is only reported. The script saves the raw outputs of all five networks, the quality measures and the distances to familiar training examples for every input and condition, and it prints no accuracy while doing so. Each finished condition is kept as its own file, under a name derived from the checksums, so that a run that stops can continue and cannot mix results of different networks.
+
+Only these saved outputs travel to the laptop. The raw outputs are stored as whole numbers after multiplying by a thousand, and large arrays are cut into pieces small enough for the repository. A script compares the rejoined pieces with the download and writes a checksum for each to \texttt{results/predictions.json}. The analysis script reads them, fits the temperature on validation inputs, computes every score and interval, and writes \texttt{results/results.json}. The figure script draws from that file, and \LaTeX{} includes the drawing. A new way of combining saved values therefore needs neither images nor networks.
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.74\textwidth}@{}}
+\caption{The modules in \texttt{src/warnlight}.}\label{sy:modules}\\
+\toprule
+\textbf{Module} & \textbf{What it does} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Module} & \textbf{What it does} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{data} & Splits by patient, finds copied images and loads one part of a dataset. \\
+\texttt{damage} & Image damage at five levels, following MedMNIST-C, repeatable for a given seed. \\
+\texttt{ecg} & Heartbeat groups and patient lists, filter, beat windows, ECG damage, quality measures and beat detector. \\
+\texttt{ecg12} & The same for the recordings with 12 leads of the second study. \\
+\texttt{quality} & The four image quality measures. \\
+\texttt{models} & The two kinds of network and one training loop. \\
+\texttt{classical} & The simple comparison method: hand-made features and logistic regression. \\
+\texttt{neighbours} & Familiarity: distance to training examples in the network's own features. \\
+\texttt{scores} & Temperature, ranks, recipes A and B, alarm limit and AUGRC. \\
+\texttt{fusion} & Other ways to join confidence and quality, and the trained reference. \\
+\texttt{experiment} & Turns saved predictions into the results and verdicts of the rules. \\
+\texttt{outline} & The U-Net for the lungs and the two simple methods. \\
+\texttt{trial} & The calls, tests and error bars of the second study. \\
+\texttt{light} & The warning light for one input, as used in the app. \\
+\texttt{report} & The draft report and the rules built into it. \\
+\texttt{front\_end} & The simulation of the planned ECG amplifier. \\
+\texttt{store} & Saves arrays in pieces and reads them back unchanged. \\
+\texttt{tables} & Makes the tables of the papers and the README from the results. \\
+\texttt{paper} & Looks up numbers by name and finds numbers typed by hand. \\
+\texttt{look} & One style for all figures, with colours chosen for colour-blind readers. \\
+\end{longtable}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.33\textwidth}>{\raggedright\arraybackslash}p{0.61\textwidth}@{}}
+\caption{The scripts. Those marked with a star belong to the second study.}\label{sy:scripts}\\
+\toprule
+\textbf{Script} & \textbf{What it does} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Script} & \textbf{What it does} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\multicolumn{2}{@{}l}{\emph{On the machine with the graphics processor}} \\
+\texttt{colab\_setup.sh} & Installs packages, downloads and prepares the data. \\
+\texttt{download\_data.py} & Fetches the public datasets and prints their checksums. \\
+\texttt{prepare\_data.py} & Turns the downloads into arrays and audits them. \\
+\texttt{prepare\_extra.py} & Prepares the outside datasets. \\
+\texttt{compare\_medmnistc.py} & Compares our image damage with the original code. \\
+\texttt{train\_classical.py} & Fits the simple comparison method. \\
+\texttt{colab\_train.sh} & Runs all training runs in turn. \\
+\texttt{train.py} & Trains one network and saves its validation scores. \\
+\texttt{choose\_models.py} & Applies the rule on outside training data. \\
+\texttt{colab\_damage\_tests.sh} & Runs all damage tests with the frozen networks. \\
+\texttt{predict.py} & Saves the outputs for clean and damaged inputs. \\
+\texttt{outline.py} & Trains and tests the lung outlining. \\
+\texttt{colab\_round2.sh}* & Prepares, trains and scores validation inputs. \\
+\texttt{prepare\_round2.py}* & Downloads and prepares the four new datasets. \\
+\texttt{train\_round2.py}* & Trains the clean and the noise version of each network. \\
+\texttt{predict\_round2.py}* & Scores validation inputs, and test inputs only when allowed. \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{On the laptop}} \\
+\texttt{store\_predictions.py} & Brings downloaded predictions into the repository. \\
+\texttt{analyse.py} & Writes \texttt{results/results.json}. \\
+\texttt{training\_luck.py} & Adds the error bars that count the luck of training. \\
+\texttt{data\_report.py} & Writes the data report from the audit files. \\
+\texttt{figures.py} & Draws the result figures. \\
+\texttt{model\_card.py} & Writes the model card from the results. \\
+\texttt{build.py} & Runs the laptop part with one command. \\
+\texttt{app\_data.py} & Packs examples and settings for the demo app. \\
+\texttt{ecg\_circuit.py} & Simulates the planned amplifier on two recordings. \\
+\texttt{calls.py}* & Writes down the trial's advice before the test. \\
+\texttt{analyse\_round2.py}* & Computes the six tests. \\
+\end{longtable}}
+
+\subsection{The demo app}\label{sy:app}
+The app is a single Streamlit program, \texttt{app/app.py}. It works from a small pack of examples taken from validation data, never from test data, and it accepts no uploads. The ultrasound examples were picked by eye so that no text or age is visible. CT examples are a local file that is kept out of the repository. Unlike the study, which averages over five networks, the app runs one of them, the one trained with seed 0, with its own temperature and alarm limit. All four pages carry a banner saying that the program is not for clinical use.
+
+On each of the first three pages the user picks one of the four inputs, an example, a type of damage and a level from 0, undamaged, to 5. For ECG the app damages a clip of 30 seconds, whereas the study damaged whole recordings, and it says so on screen.
+
+\paragraph{Fool the AI.} This page is a game. The task is to find an input for which the AI is wrong while the light stays off. The page shows the input, the answer with its stated confidence, the state of the light, the result of each of the two checks and up to two notes on quality. The right answer is hidden until the user asks for it. The page then says which of four cases occurred (fooled, caught, false alarm or all good) and keeps a tally. A confidence above 99~\% is shown as ``more than 99\%'', so that it is never rounded up to certainty. This page shows the AI's answer even when the light is on, because its purpose is to teach what the light does.
+
+\paragraph{Report and doctor.} This page imitates how the output might be used. The user enters a made-up age and reason, sees the draft report and records a decision in a form. No decision is selected in advance. The rules of the report are given below.
+
+\paragraph{Image tools.} This page uses no AI. It applies a median filter, contrast enhancement, edge detection and a split by brightness to the chosen image, or shows an ECG before and after the 0.5 to \SI{40}{\hertz} filter.
+
+\paragraph{Results.} This page reads \texttt{results.json} and shows, for recipe B, accuracy on clean and damaged inputs, mistakes caught, how often the light is on, false alarms and the comparison at an equal share of flagged inputs, followed by the figure of the main result.
+
+Four design rules run through these pages. The answer of the dataset is withheld until asked for, so that the user judges the AI before knowing whether it was right. The two reasons for the light are named separately, because ``the AI is unsure'' and ``the input looks strange'' are different messages. A green card appears only if the light is off and no quality note applies; otherwise the card is amber or red. And when the light is on, the report does not print the AI's opinion. None of these rules has been tested with users.
+
+\subsection{The draft report}\label{sy:report}
+The report is one self-contained web page, built by \texttt{report.py} and offered as a download. Its fields are listed in Table~\ref{sy:fields}. Typed text cannot add code to the page.
+
+\begin{table}[h]\centering\small
+\caption{The draft report, from top to bottom.}\label{sy:fields}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.72\textwidth}@{}}
+\toprule
+\textbf{Field} & \textbf{Content} \\
+\midrule
+Banner and title & ``Not for clinical use'', the kind of input and the example. \\
+Status & ``DRAFT. Not reviewed by a doctor'', or the doctor's name and the time. \\
+Picture & The input the AI was given; for ECG, the seconds around the judged beat. \\
+Entered by the user & Made-up age, reason for the test and the damage added. \\
+Quality of the input & One plain sentence for each measure outside the usual range, the worst first. \\
+Measurements & Images: average brightness and contrast. ECG: beats found and average heart rate. \\
+Warning light & On or off, with one sentence for each of the two checks. \\
+AI opinion & The answer and its confidence, or a statement that no opinion is given. \\
+Doctor's reading & Agree, disagree or own reading, with the doctor's words. \\
+Notice & The limits of the program. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A note appears when a measure lies beyond the 5th or 95th percentile of clean inputs, which is $d_j>1$ in equation~\eqref{eq:quality}. It says what that means in words, for instance that a picture is noisier than the examples the AI learned from. Such a note can appear while the light is off, because the gate reacts to quality only when it is much rarer.
+
+The DRAFT mark is removed only by the function that records a review. It refuses a missing name, a missing decision, and a disagreement or own reading without words. When the light is on, the only choice is an own reading, since there is no opinion to agree with. An approval belongs to exactly one case: if anything changes, even the entered age, the report is a draft again. The heart rate is hidden when the light is on and also when any quality note applies, because damage can create false beats. When it is shown, the report states that the warning light does not check it. The doctor's name is simply typed. There is no sign-in, record system or audit trail, so this is a demonstration of a rule and not a way to enforce it in practice.
+
+\subsection{Setting and showing the light}\label{sy:light}
+For the app, \texttt{light.py} keeps everything the light needs as plain numbers: the recipe (recipe B), the temperature, the alarm limit, the clean confidence and quality values used for the ranks, and the median and spread of each quality measure. All are learned from clean inputs. The temperature is fitted on validation outputs, the usual range of quality on the clean reference inputs, and the limit is the value below which 10~\% of the clean validation scores lie. To save space, the app keeps at most 1,000 evenly spaced clean values for each rank.
+
+For a new input the code computes the calibrated confidence and the quality score, combines them and switches the light on if the result is below the limit. To name the reason, it repeats the calculation twice: once as if quality were perfect, and once as if confidence were the best possible. Whichever run still falls below the limit is reported. Tests check that it decides as the study's code does.
+
+\subsection{How a number gets into this paper}\label{sy:numbers}
+A measured result is not typed into the text. The source names it, as a path into a results file and a format. When the paper is built, \texttt{paper.py} looks up each name, formats the value and writes the definitions that \LaTeX{} then uses. A name that does not exist stops the build. The tables are generated from the same files, and the build rewrites the two result tables in the README.
+
+Other digits, such as settings, dates and figures quoted from other studies, are typed by hand. Each must be listed with its source in \texttt{paper/allowed\_numbers.json}; the build stops at any other. This guard has limits. It does not read numbers written as words, it cannot tell whether an allowed number is used with its listed meaning, and it cannot tell whether the sentence around a correct number is true. Those checks need a reader.
+
+The script \texttt{build.py} has three modes. In full, it confirms that the saved predictions are the tested ones, repeats the analysis, rebuilds tables, figures and reports, and compiles both papers, stopping at an undefined reference or citation. With \texttt{--quick} it keeps the existing results. With \texttt{--check} it repeats the analysis in a temporary folder and stops unless both results files come out identical, byte for byte, to the stored ones; it never overwrites them. Without a \LaTeX{} installation the text is still checked but not compiled.
+
+\subsection{What the automatic tests guard}\label{sy:tests}
+The folder \texttt{tests} holds 26 files whose names begin with \texttt{test\_}, with 184 test functions, counted as lines that begin with \texttt{def test\_}. A function that is run for several cases counts once. The tests fall into these groups.
+
+\begin{itemize}
+\item \textbf{Arithmetic against hand-worked examples:} AUGRC, ranks, the two recipes, the Dice overlap, the filters and gain of the simulated amplifier.
+\item \textbf{Made-up worlds with a known truth:} the analysis must say ``helps'' when quality sees the damage and must not when quality is pure noise. Repeating every picture of a patient must not narrow an error bar.
+\item \textbf{Damage and measures:} added noise has the requested strength, image noise strengths equal the published ones, damaged ECG keeps the recorder's steps and each quality measure reacts to its fault.
+\item \textbf{Guards against leakage and silent change:} no patient is in two parts, a changed network or data file is refused, the test inputs of the second study stay closed, and a failed check of the results fails again when repeated.
+\item \textbf{Behaviour that a reader sees:} the report withholds the answer when the light is on, no report is final without a named doctor, and typed numbers are caught.
+\end{itemize}
+
+On GitHub the tests run automatically after most uploads, once all Python files have been checked to parse; the test of the installed packages is left out there. The tests of the app need the trained networks, which are not in the repository, so GitHub skips them and they run only where the networks are present.
+
+\subsection{Known gaps}\label{sy:gaps}
+The route from saved predictions to the paper is complete; the longer route from the public downloads is not. The README lists what is missing. The networks that were tested are copies with half the number of digits, and no script makes these copies. No script collects the training record or the data audit files. The checksums of newly trained networks have to be entered by hand, and training again does not give identical networks.
+
+The demo app needs the trained networks, which are too large for the repository and cannot be downloaded at present, and its CT examples must be made locally from the prepared data. The repository has no licence for our own code yet. Beyond the README, the app and report have no medical file format, no live recording, no user accounts and no timing study, and no doctor has tried them. The planned ECG hardware exists only as a design and a simulation (Appendix~\ref{app:circuit}).

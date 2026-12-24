@@ -60,7 +60,7 @@ def analysis_again():
 def write_tables(r):
     audit = {n: load(ROOT / f"results/audit/{n}.json") for n in ("xray", "ct", "ultrasound", "ecg", "lungs")}
     made = {n: getattr(tables, n)(r) for n in ("main", "alarm", "luck", "accuracy", "scores", "same_share", "ledger", "outside", "sure", "families", "detector", "lungs")}
-    made |= {"data": tables.data(audit)} | {f"damage_{n}": tables.by_damage(r, n) for n in tables.used(r)}
+    made |= {"data": tables.data(audit), "settings": tables.settings()} | {f"damage_{n}": tables.by_damage(r, n) for n in tables.used(r)}
     out = PAPER / "tables"
     out.mkdir(exist_ok=True)
     for name, t in made.items():

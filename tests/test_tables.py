@@ -27,3 +27,12 @@ def test_long_headings_wrap_and_groups_share_one_heading():
     assert r"\cmidrule(lr){2-3}" in tex and r"\cmidrule(lr){4-4}" in tex
     assert tex.count("X-ray") == 1 and r"\textbf{Mistakes}\\\textbf{caught (\%)}" in tex
     assert tables.markdown(table).startswith("| Score | X-ray, 10 % | X-ray, 20 % | CT, 10 % | Mistakes caught (%) |")
+
+
+def test_settings_table_shows_the_settings_of_the_code():
+    head, rows = tables.settings()
+    by_name = {row[0]: row[2:] for row in rows}
+    assert head[2:] == ["X-ray", "CT", "Ultrasound"]
+    assert by_name["Gaussian noise"] == ["0.04, 0.05, 0.06, 0.07, 0.08", "0.04, 0.08, 0.12, 0.16, 0.2", "not used"]
+    assert by_name["Motion blur"] == ["not used", "not used", "5/5, 9/7, 9/10, 13/10, 17/12"]
+    assert len(rows) == 14

@@ -79,7 +79,7 @@ A higher score means that the AI's answer looks more trustworthy.
 
 \paragraph{Confidence.} The calibrated confidence~\citep{Hendrycks2017} is $C=\max_k \mathrm{softmax}(z/T)_k$, where $z$ are the outputs of the network and $T$ is a temperature. The temperature is fitted on clean validation data~\citep{Guo2017}.
 
-\paragraph{Recipe A, lower rank.} Let $r(C)$ and $r(Q)$ be the shares of clean inputs with a lower score. Recipe A takes $\min\{r(C),\,r(Q)\}$: an input is trusted only if both confidence and quality look normal.
+\paragraph{Recipe A, lower rank.} Let $r(C)$ and $r(Q)$ be the shares of clean inputs with the same or a lower score. Recipe A takes $\min\{r(C),\,r(Q)\}$: an input is trusted only if both confidence and quality look normal.
 
 \paragraph{Recipe B, gate.} Recipe B takes $\min\{r(C),\,r(Q)/0.05\}$. Quality now matters only when it is among the worst 5~\% of clean inputs. We added this recipe before the test, because made-up data showed that recipe A does harm whenever damage is visible but causes no mistakes.
 

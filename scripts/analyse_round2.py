@@ -86,6 +86,7 @@ def main(folder):
     out["test_6"] = {"a": trial.compare_rules(tables, advice, rules["never"]), "b": trial.compare_rules(tables, advice, rules["pixel noise on clean version"]), "earned": {k: earned(tables, r) for k, r in rules.items()},
                      "types": len(right), "direction_right": int(sum(c["use"] == (c["measured"] < 0) for c in right)), "clear_types": len(clear), "direction_right_clear": int(sum(c["use"] == (c["measured"] < 0) for c in clear))}
     out["real_noise_expected"] = calls["real_noise"]
+    trial.apply_rules(out["inputs"], out["test_6"])
     path = ROOT / "results/results_2.json"
     path.with_suffix(".part").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
     path.with_suffix(".part").replace(path)

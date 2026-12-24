@@ -162,6 +162,16 @@ def entry_check(boxes, noise):
             "noise": noise, "lost": lost, "noise_training_works": bool(lost["noise"] <= lost["clean"] / 2)}
 
 
+def apply_rules(inputs, test_6):
+    """Two locked rules: no verdict for a version that failed the entry check, and 6b counts only if 6a succeeds."""
+    for box in inputs.values():
+        for version, good in box["entry_check"]["good_enough"].items():
+            for test in ("main", "real_noise"):
+                if not good and test in box[version]:
+                    box[version][test]["verdict"] = "no verdict: entry check failed"
+    test_6["b"]["counts"] = test_6["a"]["better"]
+
+
 def few_inputs(d, wanted=200, repeats=100, seed=0):
     """The trial with only some of the validation inputs, many times over: [repeat, damage type] log changes."""
     rng, runs, out = np.random.default_rng(seed), pairs(d, "learn"), []

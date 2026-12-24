@@ -1,0 +1,52 @@
+% =======================================================================================
+\section{Glossary}\label{app:glossary}
+% =======================================================================================
+The terms below are explained as this manuscript uses them. Section~\ref{sec:background} explains the main ideas at more length, and Section~\ref{sec:methods} gives the exact settings.
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.69\textwidth}@{}}
+\toprule
+\textbf{Term} & \textbf{Meaning} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Accuracy & The share of inputs for which the answer is right. It says nothing about which answers are wrong. \\
+Alarm limit & The value of the warning score below which the light comes on. We set it so that about one in ten clean validation inputs is flagged. \\
+Artificial damage & A change that we made to a test input on purpose, such as added noise or blur, at one of five levels. It stands in for the poor inputs of daily use. \\
+AUGRC & Area under the generalised risk--coverage curve. It sums up, over all alarm limits, how many mistakes are accepted; lower is better. \\
+Bootstrap & A way to judge how uncertain a result is by drawing patients or images from the test set again and again, with replacement, and repeating the calculation. \\
+Calibration & The match between stated confidence and the share of answers that are right. \\
+Calibration error & The mean gap between confidence and share right, over groups of answers with similar confidence. \\
+Classifier network & A neural network or other program that assigns each input to one of a fixed set of classes. \\
+Committee & Five networks, trained alike with different seeds, whose softmax values are averaged to give one answer. It is also called an ensemble. \\
+Confidence & The largest softmax value of a network, here after temperature scaling unless stated otherwise. \\
+Convolutional network & A neural network that looks for local patterns by sliding small windows over an image or a signal. \\
+Coverage & The share of inputs for which the answer is accepted. The rest are handed to a person. \\
+CT & Computed tomography: slices of the body worked out from X-ray measurements taken from many directions. \\
+ECG & Electrocardiogram: a recording over time of the small voltages that the heart makes. \\
+False alarm & A right answer for which the light is on. \\
+Familiarity & A score for how close an input is to the training examples in the network's inner features. A low score means the network has seen little like it. \\
+Gate (recipe B) & The recipe in which input quality counts only when it is among the worst 5~\% of clean inputs. \\
+Generalised risk & The share of all inputs that are both accepted and wrong. \\
+Inner features & The list of numbers that a network computes from an input just before its final step. \\
+Inter-patient split & A division of the ECG data in which no patient appears in both training and test. \\
+Interval & A range that expresses the uncertainty of a result. Its level says how often such ranges should contain the true value. \\
+Lead & One ECG view: the voltage difference between two points on the body. We use one lead, called MLII. \\
+Logit & The raw score that a network gives a class before the softmax. The class with the largest one is the answer. \\
+Leave-one-out & Repeating a calculation several times, each time without one patient, image or training run, to see how much the result depends on it. \\
+Lower rank (recipe A) & The recipe that takes the smaller of the confidence rank and the quality rank. \\
+Overfitting & Learning details of the training examples that do not hold for new ones. \\
+Rank & Here, the share of clean inputs whose score is no higher than that of the input in hand. \\
+Selective prediction & Accepting some answers of an AI and handing the others to a person. \\
+Silent failure & A wrong answer given with high confidence, so that confidence gives no warning. In one count we call an answer sure if its confidence is at least 90~\%. \\
+Softmax & The function that turns raw scores into positive numbers that add up to one. \\
+Seed & The number that fixes the random choices in training. Our five networks per input differ only in their seed. \\
+Speckle & The grainy pattern of ultrasound images. It is also the name of one damage type that multiplies the image by noise. \\
+Temperature scaling & Dividing all logits by one number, fitted on validation data, so that the confidence is better calibrated. \\
+Test set & Data kept closed until the choices were made, and then used to measure the result. It stands in for new cases. \\
+Training & Adjusting the weights of a network on labelled examples until its answers fit them. \\
+Validation set & Data not used to adjust the weights, but used to make choices such as the temperature and the alarm limit. \\
+Verdict & One of ``helps'', ``harms'', ``no useful difference'' or ``unclear'', given by rules fixed before the test. \\
+Warning light & A signal that says an answer should not be trusted and should be checked by a person. \\
+Weights & The adjustable numbers inside a network that are set by training. \\
+\end{longtable}}

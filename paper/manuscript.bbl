@@ -169,6 +169,40 @@ U~Hari Sathvik.
 \newblock GitHub repository, no published paper found, 2026.
 \newblock URL \url{https://github.com/harisathvikk/ecg-abstention-sqi}.
 
+\bibitem[He et~al.(2016)He, Zhang, Ren, and Sun]{He2016}
+Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian Sun.
+\newblock {Deep Residual Learning for Image Recognition}.
+\newblock In \emph{2016 IEEE Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, pages 770--778, 2016.
+\newblock \doi{10.1109/CVPR.2016.90}.
+
+\bibitem[Deng et~al.(2009)Deng, Dong, Socher, Li, Li, and Fei-Fei]{Deng2009}
+Jia Deng, Wei Dong, Richard Socher, Li-Jia Li, Kai Li, and Li~Fei-Fei.
+\newblock {ImageNet: A large-scale hierarchical image database}.
+\newblock In \emph{2009 IEEE Conference on Computer Vision and Pattern
+  Recognition}, pages 248--255, 2009.
+\newblock \doi{10.1109/CVPR.2009.5206848}.
+
+\bibitem[Sun et~al.(2022)Sun, Ming, Zhu, and Li]{Sun2022}
+Yiyou Sun, Yifei Ming, Xiaojin Zhu, and Yixuan Li.
+\newblock {Out-of-Distribution Detection with Deep Nearest Neighbors}.
+\newblock In \emph{Proceedings of the 39th International Conference on Machine
+  Learning}, volume 162 of \emph{PMLR}, pages 20827--20840, 2022.
+\newblock URL \url{https://proceedings.mlr.press/v162/sun22d.html}.
+
+\bibitem[Efron and Tibshirani(1993)]{Efron1993}
+Bradley Efron and R.~J. Tibshirani.
+\newblock \emph{{An Introduction to the Bootstrap}}.
+\newblock Chapman and Hall/CRC, 1993.
+\newblock \doi{10.1201/9780429246593}.
+
+\bibitem[Cameron et~al.(2008)Cameron, Gelbach, and Miller]{Cameron2008}
+A.~Colin Cameron, Jonah~B. Gelbach, and Douglas~L. Miller.
+\newblock {Bootstrap-Based Improvements for Inference with Clustered Errors}.
+\newblock \emph{Review of Economics and Statistics}, 90\penalty0 (3):\penalty0
+  414--427, 2008.
+\newblock \doi{10.1162/rest.90.3.414}.
+
 \bibitem[Yang et~al.(2023)Yang, Shi, Wei, Liu, Zhao, Ke, Pfister, and
   Ni]{Yang2023MedMNIST}
 Jiancheng Yang, Rui Shi, Donglai Wei, Zequan Liu, Lin Zhao, Bilian Ke,
@@ -354,20 +388,6 @@ Anna Pawłowska, Anna Ćwierz Pieńkowska, Agnieszka Domalik, Dominika Jaguś,
 \newblock \emph{Scientific Data}, 11:\penalty0 148, 2024.
 \newblock \doi{10.1038/s41597-024-02984-z}.
 
-\bibitem[He et~al.(2016)He, Zhang, Ren, and Sun]{He2016}
-Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian Sun.
-\newblock {Deep Residual Learning for Image Recognition}.
-\newblock In \emph{2016 IEEE Conference on Computer Vision and Pattern
-  Recognition (CVPR)}, pages 770--778, 2016.
-\newblock \doi{10.1109/CVPR.2016.90}.
-
-\bibitem[Deng et~al.(2009)Deng, Dong, Socher, Li, Li, and Fei-Fei]{Deng2009}
-Jia Deng, Wei Dong, Richard Socher, Li-Jia Li, Kai Li, and Li~Fei-Fei.
-\newblock {ImageNet: A large-scale hierarchical image database}.
-\newblock In \emph{2009 IEEE Conference on Computer Vision and Pattern
-  Recognition}, pages 248--255, 2009.
-\newblock \doi{10.1109/CVPR.2009.5206848}.
-
 \bibitem[Loshchilov and Hutter(2019)]{Loshchilov2019}
 Ilya Loshchilov and Frank Hutter.
 \newblock {Decoupled Weight Decay Regularization}.
@@ -386,26 +406,6 @@ John Immerk{\ae}r.
 \newblock \emph{Computer Vision and Image Understanding}, 64\penalty0
   (2):\penalty0 300--302, 1996.
 \newblock \doi{10.1006/cviu.1996.0060}.
-
-\bibitem[Sun et~al.(2022)Sun, Ming, Zhu, and Li]{Sun2022}
-Yiyou Sun, Yifei Ming, Xiaojin Zhu, and Yixuan Li.
-\newblock {Out-of-Distribution Detection with Deep Nearest Neighbors}.
-\newblock In \emph{Proceedings of the 39th International Conference on Machine
-  Learning}, volume 162 of \emph{PMLR}, pages 20827--20840, 2022.
-\newblock URL \url{https://proceedings.mlr.press/v162/sun22d.html}.
-
-\bibitem[Efron and Tibshirani(1993)]{Efron1993}
-Bradley Efron and R.~J. Tibshirani.
-\newblock \emph{{An Introduction to the Bootstrap}}.
-\newblock Chapman and Hall/CRC, 1993.
-\newblock \doi{10.1201/9780429246593}.
-
-\bibitem[Cameron et~al.(2008)Cameron, Gelbach, and Miller]{Cameron2008}
-A.~Colin Cameron, Jonah~B. Gelbach, and Douglas~L. Miller.
-\newblock {Bootstrap-Based Improvements for Inference with Clustered Errors}.
-\newblock \emph{Review of Economics and Statistics}, 90\penalty0 (3):\penalty0
-  414--427, 2008.
-\newblock \doi{10.1162/rest.90.3.414}.
 
 \bibitem[Ronneberger et~al.(2015)Ronneberger, Fischer, and
   Brox]{Ronneberger2015}

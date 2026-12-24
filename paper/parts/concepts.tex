@@ -1,0 +1,130 @@
+% =======================================================================================
+\section{Background: the ideas step by step}\label{sec:background}
+% =======================================================================================
+This section is for readers who have not worked with machine learning, such as a teacher, a doctor or a student. It explains the ideas behind the study: what each idea means, why it matters for a warning light, and where it can mislead. The exact settings of our experiment are in Sections~\ref{sec:data} and~\ref{sec:methods}. Readers who know these ideas can skip to them.
+
+\subsection{Four kinds of input, and what spoils them}\label{sec:bg:inputs}
+The four inputs are made in very different ways. A warning light that listens to input quality has to cope with all of them, and what counts as poor differs from one to the next.
+
+\paragraph{X-ray.} An X-ray tube sends radiation through the body to a detector. Bone stops much of it, air in the lungs stops little, and soft tissue lies between. The picture is a shadow, so structures at different depths lie on top of each other. A chest film can be spoiled by a patient who moves or does not breathe in, by turning of the body, by too little or too much exposure, and by grain when few X-ray photons reach the detector. A shadow that looks like disease may then be only a poor breath or a poor angle. For our AI the image is just a grid of grey levels, so it cannot ask for the film to be taken again.
+
+\paragraph{CT.} A CT scanner turns an X-ray source around the patient and measures the radiation from many directions. A computer then works out a thin slice, without the overlap of a plain film. Slices can be grainy when the dose is low, smeared when the patient moves, and streaked near metal. Compression and resizing on the way to the AI can add faults of their own.
+
+\paragraph{Ultrasound.} A probe on the skin sends high-pitched sound into the body and listens for echoes. Where tissue changes, part of the sound comes back. The picture has a natural grainy pattern called speckle, which is part of how ultrasound works and not only a fault. The result depends strongly on the person holding the probe: the angle, the pressure, the gain setting and the depth all change the image. Gas and bone throw shadows. Text and measuring marks that the operator adds are burned into many pictures, and a network may learn from them by mistake (Section~\ref{sec:limits}).
+
+\paragraph{ECG.} Electrodes on the skin record the small voltages made by the heart as it beats. The result is not a picture but a line, a voltage that changes with time. A lead is the difference between two such points. Breathing and movement make the line wander slowly. Tense muscles add fast, irregular noise. A loose or tugged electrode makes sudden jumps. The mains supply adds a regular hum. A broken contact gives a flat stretch, and a cheap converter turns a smooth line into small steps.
+
+\paragraph{Why this matters for the light.} Each of these faults can make an answer wrong, but it need not. Some faults hide exactly what the AI needs. Others look ugly to a person and leave the AI untouched, for example because a filter in front of the AI removes them. A check of quality that judges by looks alone can therefore raise alarms that have nothing to do with mistakes. Our test uses artificial versions of such faults (Section~\ref{sec:damage}), which are easier to control than real ones and may differ from them.
+
+\subsection{What a classifier computes}\label{sec:bg:network}
+A classifier takes an input and names one of a fixed set of classes, for example normal or pneumonia. Inside, a neural network is a long chain of simple sums with adjustable numbers, called weights. For images, many of the sums slide a small window over the picture and respond to local patterns such as edges or textures. Later layers combine these into larger patterns. Networks of this kind that work on grids or signals are called convolutional networks~\citep{LeCun2015}. Our image networks are of the common ResNet type~\citep{He2016}; the ECG network does the same along time. At the end the network gives one raw score, called a logit, for each class. The class with the highest score is the answer.
+
+The network does not know what a lung is. It knows which patterns of numbers went with which label in the examples it saw. Training sets the weights. The network is shown a batch of examples, its scores are compared with the right labels by a penalty called the loss, and each weight is nudged in the direction that lowers the loss. This is repeated many times; one full run through the training data is called a pass. Training starts from random numbers, or, as for our image networks, from weights learned on everyday photographs~\citep{Deng2009}. The order of the examples and other random choices are set by a seed. Two networks trained alike with different seeds are close in accuracy but do not make exactly the same mistakes. This is why we trained five per task, and why Section~\ref{sec:luck} counts the luck of training.
+
+Data are divided into three parts. The network learns from the training part. The validation part is used to make choices, such as settings. The test part is kept closed until the choices are made, so that it stands in for new cases. If the same patient appears in two parts, the test is too easy, because the network may recognise the person instead of the disease.
+
+Overfitting means that a network learns details of its training examples that do not hold for new ones, such as the noise of one scanner or a mark in a corner. Its results on training data keep improving while results on new data stop or get worse. For this reason the number of passes is limited; for ultrasound we stopped at seven because a trial network had started to overfit after that. A related but separate problem is that new data differ from the training data. For X-ray, accuracy was much higher on validation than on test images (Section~\ref{sec:results}). The official test images are harder than the training images, so overfitting is not the only explanation. A warning light meets this second problem every time an input looks unlike what the network learned from.
+
+\subsection{Confidence, and why a network can be sure and wrong}\label{sec:bg:softmax}
+The raw scores are turned into numbers between zero and one that add up to one, using the softmax function. With scores $z_k$ for the classes $k$,
+\[
+p_k=\frac{e^{z_k}}{\sum_j e^{z_j}} .
+\]
+The largest of these numbers is usually called the confidence. It is the simplest warning signal: low confidence switches on the light~\citep{Hendrycks2017}.
+
+Confidence looks like a probability, but nothing in the sum guarantees that it behaves like one. Softmax only compares classes with each other. It has no way to say ``none of these'' or ``I have never seen anything like this''. If a damaged input pushes the scores strongly towards one class, the network reports a high confidence although the input carries little information. Modern networks also tend to be too sure even on ordinary data~\citep{Guo2017}, and more so when the data shift~\citep{Ovadia2019}. In a later analysis we counted the mistakes made with a confidence of at least 90~\%: on damaged X-rays they were \val{xray.sure_mistakes.damaged|pct0}~\% of all mistakes (Section~\ref{sec:why}). Confidence alone gives little sign of these. That is the gap a second signal is meant to fill.
+
+The misleading part works both ways. A low confidence does not mean that the answer is wrong, only that the network is torn between classes, which happens for honest borderline cases too.
+
+\subsection{Calibration and temperature scaling}\label{sec:bg:calibration}
+A confidence is calibrated if it means what it says: of all answers given with 80~\% confidence, about eight in ten should be right. Temperature scaling~\citep{Guo2017} is a simple repair. All raw scores are divided by one number $T$ before the softmax:
+\[
+p_k=\frac{e^{z_k/T}}{\sum_j e^{z_j/T}} .
+\]
+If $T$ is larger than one, the confidences are pulled down; if it is smaller than one, they are pushed up. For example, two classes with raw scores 4 and 0 give a top confidence of about 0.98 when $T=1$ and about 0.88 when $T=2$. The answer itself does not change, because the largest score stays the largest. $T$ is chosen on validation data so that the confidences fit the real share of right answers as well as possible.
+
+The usual measure is the calibration error: inputs are sorted into groups of similar confidence, and the gap between mean confidence and share right is averaged over the groups. On clean ultrasound test images, scaling moved it from \val{ultrasound.calibration_error.confidence_clean|pct1} to \val{ultrasound.calibration_error.calibrated_clean|pct1}~\%. On CT it did not help on the test images (\val{ct.calibration_error.confidence_clean|pct1} and \val{ct.calibration_error.calibrated_clean|pct1}~\%), although $T$ had been fitted on validation images.
+
+Calibration can mislead in two ways. First, it is a statement about groups, not about the case in front of the doctor. A well calibrated 90~\% still means one wrong answer in ten, and nothing says which. Second, one temperature fitted on clean data does not know about damage, so it can fail exactly when a warning is most needed (Section~\ref{sec:results}). Note also that with two classes, dividing by $T$ cannot change which input is more confident than which. It helps the number to be read correctly, but not the sorting of inputs.
+
+\subsection{Accepting or handing over}\label{sec:bg:selective}
+A warning light does not correct any answer. It splits the inputs into those the AI's answer is accepted for and those that are handed to a person. This is called selective prediction~\citep{Geifman2017}. Two numbers describe such a split. The coverage is the share of inputs that are accepted. The risk is a count of the mistakes among what was accepted, and it can be counted in two ways. The selective risk is the share of accepted answers that are wrong. The generalised risk is the share of all inputs that are both accepted and wrong. The second is the one we use: it asks how many missed mistakes there are per input that arrives.
+
+The limit of the light decides the trade. A strict limit lowers coverage: fewer mistakes slip through, but the doctor gets more work and more false alarms. A lax limit does the opposite. Every limit gives one point, and the points together form a curve. A light can look good simply because it flags more inputs, so two lights are fair to compare only at the same coverage or over all of them.
+
+A further catch is that handing over is not free and not neutral. In our setting a person is assumed to be available, and the study does not measure what that person then does. An alarm that rings too often may soon be ignored.
+
+\subsection{One number for all limits: AUGRC}\label{sec:bg:augrc}
+AUGRC, the area under the generalised risk--coverage curve~\citep{Traub2024}, averages the generalised risk over all possible coverages (Section~\ref{sec:augrc}). Lower is better. To compute it, sort the inputs from most to least trusted. Accept none, then the first, then the first two, and so on. At each step note the share of all inputs that are accepted and wrong. The area under these points, joined by straight lines, is the AUGRC. Inputs with the same score are accepted together.
+
+\paragraph{A made-up example.} The ten answers below, a to j, are invented to show the arithmetic. They are not results. Three of them, b, h and j, are wrong. Two scores sort them. The first is the stated confidence: from a down to j it is 0.99, 0.97, 0.95, 0.93, 0.90, 0.86, 0.80, 0.71, 0.62 and 0.55. The second is another invented score that gives b only 0.50. It changes the order to a, c, d, e, f, g, h, i, b, j. Table~\ref{tab:bg:toy} follows both, step by step. The area was computed with the same function that we used for the study.
+
+\begin{table}[h]\centering\small
+\caption{A made-up example with ten answers, three of them wrong. ``Added'' is the answer accepted at this step (* marks a wrong one). The generalised risk is the number of accepted wrong answers divided by ten.}
+\label{tab:bg:toy}
+\begin{tabular}{@{}rrcrcr@{}}
+\toprule
+ & & \multicolumn{2}{c}{\textbf{First score}} & \multicolumn{2}{c}{\textbf{Second score}} \\
+\textbf{Accepted} & \textbf{Coverage} & \textbf{Added} & \textbf{Risk} & \textbf{Added} & \textbf{Risk} \\
+\midrule
+0 & 0.0 & & 0.0 & & 0.0 \\
+1 & 0.1 & a & 0.0 & a & 0.0 \\
+2 & 0.2 & b* & 0.1 & c & 0.0 \\
+3 & 0.3 & c & 0.1 & d & 0.0 \\
+4 & 0.4 & d & 0.1 & e & 0.0 \\
+5 & 0.5 & e & 0.1 & f & 0.0 \\
+6 & 0.6 & f & 0.1 & g & 0.0 \\
+7 & 0.7 & g & 0.1 & h* & 0.1 \\
+8 & 0.8 & h* & 0.2 & i & 0.1 \\
+9 & 0.9 & i & 0.2 & b* & 0.2 \\
+10 & 1.0 & j* & 0.3 & j* & 0.3 \\
+\midrule
+\multicolumn{2}{@{}l}{Area (AUGRC)} & \multicolumn{2}{r}{0.115} & \multicolumn{2}{r}{0.055} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both scores judge the same answers, so both curves end at the same point, a risk of 0.3 when everything is accepted. They differ on the way there. The first score trusts the wrong answer b almost most of all, a mistake made with high confidence, and pays for it at every later step. The second pushes b towards the bottom and has the lower area. If the two lights flag the two least trusted answers, the first catches one of the three mistakes (j) and the second catches two (b and j).
+
+Some landmarks help to read the number. With three mistakes in ten, the best possible order, all mistakes at the bottom, gives 0.045. The worst, all mistakes at the top, gives 0.255. A random order gives 0.15 on average. The best value is not zero, because the area still counts the wrong answers that are accepted once everything is accepted. It depends on how accurate the AI is. For this reason AUGRC values of different AIs or tasks should not be compared as if they measured the light alone. We compare two scores for the same AI, where the accuracy is the same.
+
+AUGRC has limits of its own. It averages over every possible limit, including ones that no clinic would use, such as handing over nearly everything. A light could have the better area and still be worse at the one limit that matters. That is why Section~\ref{sec:alarm} also reports the light at a fixed limit. In the manuscript the values are multiplied by 1000 where tables show them.
+
+\subsection{Ranks and the two recipes}\label{sec:bg:recipes}
+Confidence and quality are on different scales and cannot be added as they are. We therefore turn each into a rank: the share of clean inputs that score no higher. A confidence rank of 0.08 says that only 8~\% of clean inputs had a confidence this low or lower. The quality score itself is built from how far each of four measures lies from what is usual (Equation~\ref{eq:quality}). Suppose that in clean images the middle noise value is 4 and the 95th percentile is 6, and a picture measures 16. Its distance on that measure is $(16-4)/(6-4)=6$, so its quality score is $-6$ if no other measure is stranger. These numbers are invented.
+
+Recipe A takes the lower of the two ranks. Recipe B divides the quality rank by 0.05 first (Section~\ref{sec:scores}). Any input whose quality is not among the worst 5~\% of clean inputs then gets a value of one or more from quality, so confidence decides alone. Table~\ref{tab:bg:recipes} shows four made-up inputs.
+
+\begin{table}[h]\centering\small
+\caption{Four made-up inputs under the two recipes. Higher means more trusted. Ties, which do not occur here, would be broken by confidence; the tiny term that does this is left out.}
+\label{tab:bg:recipes}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.40\textwidth}rrrr@{}}
+\toprule
+\textbf{Input} & $r(C)$ & $r(Q)$ & \textbf{A} & \textbf{B} \\
+\midrule
+P: ordinary picture, AI fairly sure & 0.80 & 0.60 & 0.60 & 0.80 \\
+Q: ordinary picture, AI unsure & 0.08 & 0.70 & 0.08 & 0.08 \\
+R: very noisy picture, AI very sure & 0.90 & 0.01 & 0.01 & 0.20 \\
+S: unusual look, AI fairly sure & 0.75 & 0.03 & 0.03 & 0.60 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Recipe A orders them P, Q, S, R from most to least trusted. Recipe B orders them P, S, R, Q. For R, quality pulls down an answer the AI is sure of, which is the point of the check. For S, imagine that the unusual look does not harm the answer, like a mains hum that the AI's filter removes. Recipe A pushes S almost to the bottom, below the doubtful input Q, and creates a false alarm. Recipe B only lowers it a little. The price of the gate is that it also reacts less to real trouble: it leaves R above Q, although R may well be the more dangerous case. No recipe can know this from the two ranks. Whether an unusual look matters is a property of the AI and the damage, which is what the experiment has to find out.
+
+\subsection{Familiarity}\label{sec:bg:familiarity}
+There is another way to ask whether an input is strange. Before its last step, a network turns every input into a list of numbers, its inner features, which describe what it has noticed. Two inputs that the network treats alike get similar lists. Familiarity compares the list of a new input with those of up to 20,000 training examples and takes the distance to the 10th nearest one, with a minus sign~\citep{Sun2022}. A large distance means that the network has seen little like it.
+
+The difference from input quality is the point of view. The quality measures look at the picture or signal itself, so they can notice damage that the network ignores. Familiarity looks through the network's eyes: what the network ignores does not move the features, and what confuses it may. It can also mislead. An input can look familiar to the network while the wrong things look familiar, and training examples that are rare or unusual may seem strange although they are correct. We report familiarity as a rival (Section~\ref{sec:rivals}).
+
+\subsection{The bootstrap over patients}\label{sec:bg:bootstrap}
+A test set is a sample. With other patients, the numbers would come out a little differently. The bootstrap~\citep{Efron1993} estimates how much, using only the sample we have. It draws a new set of patients of the same size from the test patients, with replacement, so that some appear twice and others not at all. It computes the result for this set, and repeats the whole thing many times, here 2,000. The spread of the results gives the interval (Section~\ref{sec:stats}).
+
+We draw whole patients and not single heartbeats. The beats of one person look much alike, and if the AI misreads one unusual beat of a person it is likely to misread the next. Our ECG test has \val{ecg.n_test|int} beats but only \val{ecg.n_groups|int} patients. Treating each beat as a new independent case would pretend that we know far more than we do, and would give intervals that are much too narrow. One record holds most of the S beats, for example, which is why we also repeat the result without it (Section~\ref{sec:checks}). For ultrasound the unit is the patient too. For X-ray and CT we do not know which images share a patient, so the unit is the image, and the intervals may be too narrow.
+
+Two cautions remain. The bootstrap cannot show what the sample does not contain: a kind of patient or scanner that is missing from the test set is missing from every draw. With few patients it also gives intervals that are too narrow~\citep{Cameron2008}, so we add a second method that leaves out one patient at a time and take the wider interval. Neither method covers the luck of training a new network.
+
+\subsection{Why correct for eight comparisons}\label{sec:bg:eight}
+An interval at a level of 95~\% will, by design, miss the true value about one time in twenty. That is a tolerable risk for one question. We ask eight: two recipes on four inputs. If each had its own one in twenty chance of a false finding, and the eight were independent, the chance of at least one false finding would be about a third. Then a lucky result on one input could be reported as a success. The simple cure, named after Bonferroni, is to split the allowed error between the comparisons, which gives intervals at 99.375~\% each (Section~\ref{sec:stats}). The chance of any false finding among the eight is then at most about one in twenty, whether or not the comparisons are independent, provided the intervals themselves are right.
+
+The price is wider intervals, so a real but small effect is more likely to be called unclear. The correction also covers only the comparisons it was planned for. Results that we looked at after the test carry no verdict for this reason, and are labelled as such.

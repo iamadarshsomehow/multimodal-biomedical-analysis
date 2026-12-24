@@ -1,6 +1,8 @@
 """Tables of the papers and the README, made from results.json so that no number is typed by hand."""
 from itertools import accumulate, groupby
 
+from .damage import IMAGE_SETTINGS
+
 INPUTS = {"xray": "X-ray", "ct": "CT", "ultrasound": "Ultrasound", "ecg": "ECG"}
 SCORES = {"random": "Random", "quality": "Quality alone", "familiarity": "Familiarity alone", "combined": "Recipe A: lower rank", "gated": "Recipe B: gate", "mean_rank": "Mean of ranks",
           "mean_z": "Mean of z-scores", "familiarity_combined": "Recipe A with familiarity", "familiarity_gated": "Recipe B with familiarity", "confidence": "Confidence, raw",
@@ -10,6 +12,11 @@ KIND = {"gaussian_noise": "Gaussian noise", "speckle_noise": "Speckle", "shot_no
         "brightness_up": "Brighter", "brightness_down": "Darker", "contrast_up": "More contrast", "contrast_down": "Less contrast", "gamma_up": "Gamma up", "gamma_down": "Gamma down",
         "pixelate": "Pixelated", "jpeg": "JPEG", "baseline_wander": "Baseline drift", "muscle": "Muscle noise", "electrode_motion": "Electrode motion", "mains_hum": "Mains hum",
         "dropout": "Signal gaps", "coarse_adc": "Coarse converter"}
+
+
+SETTING = {"gaussian_noise": "spread of the noise", "speckle_noise": "spread, relative to the pixel", "shot_noise": "photons at full white", "impulse_noise": "share of pixels hit", "gaussian_blur": "window (pixels)",
+           "motion_blur": "radius / spread (pixels)", "brightness_up": "factor", "brightness_down": "factor", "contrast_up": "factor", "contrast_down": "factor", "gamma_up": "exponent", "gamma_down": "exponent",
+           "pixelate": "remaining side length", "jpeg": "JPEG quality"}
 
 
 def pct(x, digits=1, sign=False):
@@ -55,6 +62,14 @@ def luck(r):
     head = ["Input", "Change", "New patients,\n99.375 %", "New patients and\ntraining runs, 99.375 %", "New patients and\ntraining runs, 95 %", "Five networks, one by one"]
     return head, [[INPUTS[n], pct(r[n]["main"]["gated"]["relative"], 0, True), cell(r[n]["main"]["gated"]), f"{cell(v['corrected'])}, {v['corrected']['verdict']}", f"{cell(v['95'])}, {v['95']['verdict']}",
                    ", ".join(pct(x / v["95"]["confidence"], 0, True) for x in sorted(v["95"]["by_run"]))] for n, v in r["luck"].items()]
+
+
+def settings():
+    """The strength of every kind of image damage at levels 1 to 5, read from the code that makes the damage."""
+    text = lambda v: "/".join(map(str, v)) if isinstance(v, tuple) else str(v)
+    images = [n for n in INPUTS if n in IMAGE_SETTINGS]
+    return ["Damage", "The number is"] + [INPUTS[n] for n in images], [
+        [KIND[c], SETTING[c]] + [", ".join(map(text, IMAGE_SETTINGS[n][c])) if c in IMAGE_SETTINGS[n] else "not used" for n in images] for c in SETTING]
 
 
 def accuracy(r):

@@ -1,7 +1,7 @@
 % =======================================================================================
 \section{Damage settings and results by damage type}\label{app:damage}
 % =======================================================================================
-Table~\ref{tab:settings} lists the ECG damage. The image settings are those of MedMNIST-C~\citep{DiSalvo2024} and are listed in \texttt{src/warnlight/damage.py}. Tables~\ref{tab:dxray} to~\ref{tab:decg} give, for every type and level, three numbers in this order: the share of right answers, the share of inputs flagged by confidence alone, and the share flagged by recipe B, all in per cent.
+Table~\ref{tab:settings} lists the ECG damage. The image settings are those of MedMNIST-C~\citep{DiSalvo2024} (Table~\ref{tab:imagesettings}). Tables~\ref{tab:dxray} to~\ref{tab:decg} give, for every type and level, three numbers in this order: the share of right answers, the share of inputs flagged by confidence alone, and the share flagged by recipe B, all in per cent.
 
 \begin{table}[h]\centering\small
 \caption{ECG damage.}\label{tab:settings}
@@ -52,3 +52,5 @@ ECG & 1-D network, random start & 8 & 0.002 & 256 & rare classes count more \\
 \label{tab:share}\tab{same_share}
 \end{table}
 \clearpage
+
+\input{parts/damage.tex}

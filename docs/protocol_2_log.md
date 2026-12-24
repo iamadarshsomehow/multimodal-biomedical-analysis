@@ -25,3 +25,6 @@ open and are fixed here, before any picture or signal was opened:
 - **Entry check for ultrasound:** the breast settings contain no Gaussian noise, so the check uses speckle noise instead.
 - **Entry check, accuracy lost:** clean accuracy minus the average accuracy at levels 1, 3 and 5 of that noise, averaged
   over the training runs.
+- **Analysis code corrected** (evening, no network trained, nothing scored): it printed a verdict even if the entry check
+  failed, and it did not say that test 6b counts only if 6a succeeds. Both rules were already in protocol_2.md; the code
+  now follows them.

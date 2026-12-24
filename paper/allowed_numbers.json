@@ -81,7 +81,6 @@
   "16": "training patients",
   "21": "ECG patients",
   "3": "objective number",
-  "0.43": "circuit simulation (results/ecg_circuit.json)",
   "44": "circuit simulation",
   "1100": "datasheet gain",
   "400": "gain of our design",
@@ -95,7 +94,8 @@
   "7": "objective number",
   "8": "objective number",
   "9": "objective number",
-  "12": "12-lead ECG"
+  "12": "12-lead ECG",
+  "0.42": "circuit simulation (results/ecg_circuit.json)"
  },
  "details": {
   "24": "noise setting",
@@ -180,12 +180,14 @@
   "15": "training runs (protocol_2.md)",
   "1,000": "marked test records, about (data preparation of round two: 1,041)"
  },
- "closing": {},
+ "closing": {
+  "250": "rupees, sum of the author's estimates",
+  "200": "rupees for the AI, author's estimate",
+  "50": "rupees for power and data, author's estimate"
+ },
  "workflow": {
   "5.6": "model version",
-  "43": "helper agents (session records)",
   "22": "helpers with Opus 5.6 (session records)",
-  "21": "helpers with Sonnet 5.6 (session records)",
   "47": "minutes of classifier training (results/training.json, sum)",
   "3.13": "Python version",
   "4": "T4; step number",
@@ -197,6 +199,250 @@
   "6": "step number",
   "7": "step number",
   "8": "step number",
-  "9": "step number"
+  "9": "step number",
+  "46": "helper agents (session records)",
+  "24": "helpers with Sonnet 5.6 (session records)"
+ },
+ "concepts": {
+  "4": "made-up softmax and quality examples",
+  "0": "layout/toy example",
+  "1": "toy example; T=1",
+  "2": "T=2 in temperature example",
+  "3": "toy example",
+  "5": "toy example",
+  "6": "toy example",
+  "7": "toy example",
+  "8": "made-up recipe example; eight comparisons",
+  "9": "toy example",
+  "10": "toy example size; alarm share",
+  "16": "made-up noise value in quality example",
+  "80": "calibration illustration",
+  "90": "experiment.sure_mistakes threshold",
+  "95": "interval level",
+  "99.375": "rules",
+  "1000": "unit in tables",
+  "0.98": "softmax of (4,0) at T=1",
+  "0.88": "softmax of (4,0) at T=2",
+  "0.99": "toy.py",
+  "0.97": "toy.py",
+  "0.93": "toy.py",
+  "0.90": "toy.py / made-up",
+  "0.86": "toy.py",
+  "0.80": "toy.py / made-up",
+  "0.71": "toy.py",
+  "0.62": "toy.py",
+  "0.55": "toy.py",
+  "0.50": "toy.py",
+  "0.95": "toy.py",
+  "0.0": "toy.py",
+  "0.1": "toy.py",
+  "0.2": "toy.py",
+  "0.3": "toy.py",
+  "0.4": "toy.py",
+  "0.5": "toy.py",
+  "0.6": "toy.py",
+  "0.7": "toy.py",
+  "0.8": "toy.py",
+  "0.9": "toy.py",
+  "1.0": "toy.py",
+  "0.115": "toy.py",
+  "0.055": "toy.py",
+  "0.045": "toy.py",
+  "0.255": "toy.py",
+  "0.15": "toy.py",
+  "0.08": "made-up recipe example",
+  "0.60": "made-up recipe example",
+  "0.70": "made-up recipe example",
+  "0.01": "made-up recipe example",
+  "0.20": "made-up recipe example",
+  "0.75": "made-up recipe example",
+  "0.03": "made-up recipe example",
+  "0.05": "gate (rules)",
+  "95th": "percentile (rules)",
+  "5th": "percentile",
+  "20": "percent flagged in toy example",
+  "20,000": "familiarity examples (rules)",
+  "10th": "familiarity neighbour (rules)",
+  "2,000": "bootstrap draws (rules)"
+ },
+ "glossary": {
+  "5": "gate of 5 %, damage levels (rules)",
+  "90": "experiment.sure_mistakes threshold"
+ },
+ "system": {
+  "0": "app slider / seed",
+  "1": "report.quality_notes: d > 1",
+  "5": "levels; percentile",
+  "5th": "percentile (report.quality_notes)",
+  "95th": "percentile",
+  "30": "app_data.SECONDS",
+  "99": "report.percent",
+  "0.5": "ecg.filter_ecg",
+  "40": "ecg.filter_ecg",
+  "10": "light.settings share=0.10",
+  "1,000": "app_data.py reference values",
+  "12": "PTB-XL leads (protocol_2.md)",
+  "26": "count of tests/test_*.py files",
+  "184": "count of lines beginning def test_ in tests/test_*.py",
+  "2": "round two"
+ },
+ "round2": {
+  "2": "round two; formula",
+  "2.0.1": "TotalSegmentator version (protocol_2.md)",
+  "1.0.3": "PTB-XL version (protocol_2.md)",
+  "8": "8-bit; fold 8; bits; eight combinations",
+  "60": "split",
+  "15": "split; 15 runs; expected bar CT",
+  "25": "split",
+  "11": "organs",
+  "1": "test / fold / level / seconds",
+  "3": "test / level / seconds",
+  "4": "test / bits",
+  "5": "test / level / seconds",
+  "6": "test / bits",
+  "7": "folds 1-7",
+  "9": "fold 9",
+  "10": "fold 10; 10 runs; 10 s; 10 points; 10 % margin",
+  "224": "picture size",
+  "12": "12 leads; 12 dB",
+  "2,000": "test pictures; bootstrap draws",
+  "1,000": "validation pictures",
+  "0": "noise strength; 0 dB",
+  "0.20": "strongest image noise",
+  "0.5": "strongest ECG noise",
+  "100": "100 networks (scripts/calls.py)",
+  "24": "24 dB",
+  "48": "4 measures x 12 leads",
+  "5,000": "reference inputs",
+  "6a": "test name",
+  "6b": "test name",
+  "99.17": "level for six tests",
+  "95": "level",
+  "17": "expected bar X-ray (protocol_2.md)",
+  "200": "few-inputs trial"
+ },
+ "circuit": {
+  "2": "table column span",
+  "66": "datasheet figure (docs/ecg_circuit.md)",
+  "100": "front_end.AMPLIFIER_GAIN; resistor",
+  "180": "front_end.SERIES",
+  "360": "front_end.SERIES; sample rate",
+  "10": "10 Mohm; 10 bits; 10 Hz; 10 uA",
+  "0.42": "results/ecg_circuit.json ours low_corner_hz",
+  "44": "ours high_corner_hz",
+  "3": "3 dB",
+  "0.48": "hand calculation (docs/ecg_circuit.md)",
+  "41": "hand calculation",
+  "1100": "datasheet gain",
+  "300": "front_end.LOW",
+  "4": "second stage gain",
+  "400": "our gain",
+  "119": "record",
+  "223": "record",
+  "0.1": "ecg_circuit.py HUM_MV",
+  "50": "mains frequency; fault limit",
+  "3.3": "supply",
+  "12": "ESP32 bits",
+  "0.15": "front_end.CONVERTERS",
+  "2.45": "front_end.CONVERTERS",
+  "2.9": "step_uv",
+  "0.7": "step_uv",
+  "8.1": "step_uv",
+  "2.0": "step_uv; high_mv",
+  "1.5": "limits; clipped share",
+  "1.36": "low_mv",
+  "0.73": "high_mv",
+  "4.1": "limits",
+  "3.75": "low_mv",
+  "3.6": "clipped",
+  "5.7": "clipped",
+  "0": "clipped; 0 V",
+  "2.1": "clipped",
+  "4.9": "clipped",
+  "0.2": "clipped",
+  "5": "recorder step; 5 V",
+  "1987": "beats",
+  "2595": "beats found",
+  "2605": "beats",
+  "60": "at_50_hz_relative_to_10_hz",
+  "0.5": "classifier filter",
+  "40": "classifier filter",
+  "9.2": "fault_current_ua",
+  "13.9": "fault_current_5v_ua",
+  "60601-1": "standard number"
+ },
+ "damage": {
+  "224": "image size (data.py)",
+  "256": "grey levels of 8-bit images",
+  "4": "level or percent: 0.04 of the grey range (damage.py)",
+  "1": "level",
+  "2": "level",
+  "3": "level",
+  "0.5": "percent, impulse noise level 1 (damage.py)",
+  "45": "degrees (damage.py)",
+  "-45": "degrees (damage.py)",
+  "30": "side length in percent (damage.py)",
+  "50": "Hz, mains hum (ecg.py)",
+  "60": "Hz, mains frequency in the USA",
+  "8": "bits (ecg.py)",
+  "0.04": "10 mV / 2^8 = 0.039 mV",
+  "2.7": "0.04 * sqrt(0.299^2+0.587^2+0.114^2), grey conversion"
+ },
+ "moredisc": {},
+ "inputs": {
+  "10~\\%": {
+   "text": "docs/protocol.md: alarm limit flags 10 % of clean inputs; mixes with 10 % damaged inputs"
+  },
+  "315": {
+   "text": "docs/data_report.md: ultrasound test images, benign 315"
+  },
+  "5": {
+   "text": "results/results.json ultrasound.scanners key: GE Logiq 5"
+  },
+  "7": {
+   "text": "results/results.json ultrasound.scanners key: GE Logiq 7"
+  },
+  "300": {
+   "text": "results/results.json ultrasound.scanners key: Toshiba Aplio 300"
+  },
+  "232": {
+   "text": "MIT-BIH record number, results.json ecg.patients"
+  },
+  "219": {
+   "text": "MIT-BIH record number, results.json ecg.patients"
+  },
+  "214": {
+   "text": "MIT-BIH record number, results.json ecg.patients"
+  },
+  "222": {
+   "text": "MIT-BIH record number, results.json ecg.patients"
+  },
+  "121": {
+   "text": "MIT-BIH record number, results.json ecg.patients"
+  },
+  "117": {
+   "text": "MIT-BIH record number, results.json ecg.patients (accuracy 1.0)"
+  },
+  "1{,}382": {
+   "text": "docs/data_report.md: record 232 holds 1,382 S beats"
+  },
+  "1{,}837": {
+   "text": "docs/data_report.md: ECG test S beats 1,837"
+  },
+  "1": {
+   "text": "level number, src/warnlight/damage.py"
+  },
+  "2": {
+   "text": "level number"
+  },
+  "3": {
+   "text": "level number"
+  },
+  "4": {
+   "text": "level number"
+  },
+  "0": {
+   "text": "level 0 is clean, experiment.py"
+  }
  }
 }

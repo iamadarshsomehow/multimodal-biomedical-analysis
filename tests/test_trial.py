@@ -131,3 +131,17 @@ def test_mistakes_that_slip_through_are_counted_per_thousand():
     mistakes = 1000 * np.mean([(trial.mix(d, None, 1000)[1] * w.ravel()).sum() for _, _, w in trial.pairs(d)])
     assert 0 < left["gated"] < left["confidence"] < mistakes  # about 275 mistakes, a fifth of the inputs checked
     assert left["confidence"] == pytest.approx(0.8 * mistakes, rel=0.2)  # confidence says nothing in this world
+
+
+def test_locked_rules_decide_which_verdicts_count():
+    box = lambda: {"main": {"verdict": "helps"}}
+    inputs = {"ecg": {"clean": box() | {"real_noise": {"verdict": "harms"}}, "noise": box(), "entry_check": {"good_enough": {"clean": False, "noise": True}}}}
+    six = {"a": {"better": False}, "b": {"better": True}}
+    trial.apply_rules(inputs, six)
+    assert inputs["ecg"]["clean"]["main"]["verdict"] == "no verdict: entry check failed"
+    assert inputs["ecg"]["clean"]["real_noise"]["verdict"] == "no verdict: entry check failed"
+    assert inputs["ecg"]["noise"]["main"]["verdict"] == "helps"
+    assert six["b"]["counts"] is False  # 6b is read only if 6a succeeds
+    six = {"a": {"better": True}, "b": {"better": True}}
+    trial.apply_rules(inputs, six)
+    assert six["b"]["counts"] is True
