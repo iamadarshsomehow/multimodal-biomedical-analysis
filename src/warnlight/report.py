@@ -78,10 +78,13 @@ def trace_uri(piece, rate):
     return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
 
 
-def heart_rate(beats, light_on):
-    """Rows for the measurements table. A damaged signal gives false beats, so nothing is shown when the light is on."""
+def heart_rate(beats, light_on, notes=()):
+    """Rows for the measurements table. A damaged signal gives false beats, so nothing is shown when the light is on or
+    the signal looks unusual."""
     if light_on:
         return [("Heart rate", "not shown", "The warning light is on, so the number could be wrong.")]
+    if notes:
+        return [("Heart rate", "not shown", "The signal looks unusual, so the number could be wrong.")]
     rate = f"{60 * ecg.FS / np.diff(beats).mean():.0f} beats per minute" if len(beats) > 1 else "not measurable"
     return [("Beats found", str(len(beats)), ""), ("Average heart rate", rate, "The warning light does not check this number.")]
 

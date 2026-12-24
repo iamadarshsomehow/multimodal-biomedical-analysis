@@ -237,7 +237,7 @@ def ecg_set(pool):
     marked = np.any(list(marks.values()), axis=0)
     fold = t["strat_fold"].to_numpy()
     part = np.where(fold >= 9, "test", np.where(marked, "marked", np.where(fold == 8, "valid", "train")))
-    part[y < 0] = "no class"
+    part[y < 0] = "none"  # at most 6 letters fit here
     use = np.isin(part, ("train", "valid", "test"))
     jobs = list(zip(t["filename_hr"][use], part[use] != "train"))
     sig, x, q = zip(*pool.map(ecg_record, jobs, chunksize=64))
@@ -251,7 +251,7 @@ def ecg_set(pool):
     signals = lambda p: np.stack(sig[rows[p]].tolist())
     np.savez(OUT / "ecg.npz", x=x[rows["train"]], y=y[rows["train"]], valid_x=x[rows["valid"]], valid_y=y[rows["valid"]], valid_group=group[rows["valid"]], valid_sig=signals("valid"), quality_reference=q[reference], **noise)
     np.savez(OUT / "ecg_test.npz", sig=signals("test"), y=y[rows["test"]], group=group[rows["test"]], **{k: v[use][rows["test"]] for k, v in marks.items()})
-    return {**count(y, group, part), "left out": {k: int((part_all == k).sum()) for k in ("marked", "no class")}, "marked test records": int(marked[use][rows["test"]].sum())}
+    return {**count(y, group, part), "left out": {k: int((part_all == k).sum()) for k in ("marked", "none")}, "marked test records": int(marked[use][rows["test"]].sum())}
 
 
 def count(y, group, part):

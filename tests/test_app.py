@@ -82,7 +82,8 @@ def test_every_report_has_a_picture_and_matches_the_light(name):
             assert '<img src="data:image/png;base64,' in page and "Not for clinical use" in page
             assert ("gave no opinion" in page) == on == ("check: warns" in page) and ("The AI suggests" in page) != on
             if name == "ecg":
-                assert ("beats per minute" in page) != on and ("not shown" in page) == on
+                hidden = on or "a little unusual" in page  # a quality note is enough to hide the heart rate
+                assert ("beats per minute" in page) != hidden and ("not shown" in page) == hidden
     assert seen == {True, False}
 
 

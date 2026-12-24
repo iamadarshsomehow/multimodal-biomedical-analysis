@@ -101,6 +101,11 @@ def test_no_green_all_clear_next_to_a_quality_note():
     assert "a little unusual" in odd[0]
 
 
+def test_heart_rate_is_hidden_when_the_signal_looks_unusual():
+    text = str(report.heart_rate(np.arange(0, 3600, 360), False, ["More noise than usual."]))
+    assert "not shown" in text and "60" not in text and "looks unusual" in text
+
+
 def test_heart_rate_is_hidden_when_the_light_is_on():
     beats = np.arange(0, 30 * 360, 338)  # 64 beats per minute
     on, off = str(report.heart_rate(beats, True)), str(report.heart_rate(beats, False))

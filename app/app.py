@@ -70,7 +70,7 @@ def look_at(name, number, kind, level):
     names = ecg.ECG_MEASURES if name == "ecg" else IMAGE_MEASURES
     notes = report.quality_notes(measures, light.quality_score(settings[name]), names)
     if name == "ecg":
-        facts = report.heart_rate(ecg.detect_beats(shown), judged["light_on"])
+        facts = report.heart_rate(ecg.detect_beats(shown), judged["light_on"], notes)
     return shown, judged, right, notes, facts
 
 
