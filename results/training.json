@@ -1,0 +1,265 @@
+{
+ "xray": {
+  "settings": {
+   "kind": "image",
+   "classes": 2,
+   "epochs": 6,
+   "lr": 0.0002,
+   "batch": 64
+  },
+  "train_size": 4682,
+  "valid_size": 524,
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "seconds": [
+   60.6,
+   60.7,
+   60.1,
+   60.4,
+   60.6
+  ],
+  "valid_accuracy": [
+   0.9905,
+   0.9905,
+   0.9905,
+   0.9885,
+   0.9828
+  ],
+  "valid_balanced": [
+   0.9887,
+   0.9863,
+   0.9887,
+   0.9826,
+   0.9812
+  ],
+  "valid_accuracy_mean": 0.98856,
+  "valid_balanced_mean": 0.9855,
+  "minutes_total": 5.04,
+  "classical": {
+   "train_size": 4682,
+   "valid_acc": 0.9541984732824428,
+   "valid_balanced": 0.9473864610111397,
+   "seconds": 17.12967801094055
+  }
+ },
+ "ct": {
+  "settings": {
+   "kind": "image",
+   "classes": 11,
+   "epochs": 4,
+   "lr": 0.0003,
+   "batch": 128
+  },
+  "train_size": 34561,
+  "valid_size": 6491,
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "seconds": [
+   271.4,
+   268.6,
+   269.6,
+   342.3,
+   537.9
+  ],
+  "valid_accuracy": [
+   0.9961,
+   0.9955,
+   0.9971,
+   0.9937,
+   0.9946
+  ],
+  "valid_balanced": [
+   0.9961,
+   0.9961,
+   0.9969,
+   0.9949,
+   0.9954
+  ],
+  "valid_accuracy_mean": 0.9954000000000001,
+  "valid_balanced_mean": 0.99588,
+  "minutes_total": 28.163333333333334,
+  "classical": {
+   "train_size": 10000,
+   "valid_acc": 0.9188106609151132,
+   "valid_balanced": 0.9008228958575198,
+   "seconds": 74.28398966789246
+  }
+ },
+ "ultrasound": {
+  "settings": {
+   "kind": "image",
+   "classes": 2,
+   "epochs": 7,
+   "lr": 0.0002,
+   "batch": 32,
+   "flip": true
+  },
+  "train_size": 1126,
+  "valid_size": 282,
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "seconds": [
+   23.6,
+   23.6,
+   24.4,
+   23.7,
+   23.5
+  ],
+  "valid_accuracy": [
+   0.8404,
+   0.8546,
+   0.8617,
+   0.8759,
+   0.8582
+  ],
+  "valid_balanced": [
+   0.8031,
+   0.808,
+   0.8273,
+   0.8546,
+   0.8499
+  ],
+  "valid_accuracy_mean": 0.85816,
+  "valid_balanced_mean": 0.82858,
+  "minutes_total": 1.98,
+  "classical": {
+   "train_size": 1126,
+   "valid_acc": 0.6595744680851063,
+   "valid_balanced": 0.6212242562929062,
+   "seconds": 3.7811810970306396
+  }
+ },
+ "ultrasoundplus": {
+  "settings": {
+   "kind": "image",
+   "classes": 2,
+   "epochs": 7,
+   "lr": 0.0002,
+   "batch": 32,
+   "flip": true
+  },
+  "train_size": 1512,
+  "valid_size": 282,
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "seconds": [
+   41.9,
+   39.8,
+   31.0,
+   31.5,
+   30.9
+  ],
+  "valid_accuracy": [
+   0.8652,
+   0.8475,
+   0.8546,
+   0.8475,
+   0.8369
+  ],
+  "valid_balanced": [
+   0.8383,
+   0.8168,
+   0.8136,
+   0.8168,
+   0.8117
+  ],
+  "valid_accuracy_mean": 0.8503399999999999,
+  "valid_balanced_mean": 0.81944,
+  "minutes_total": 2.9183333333333334
+ },
+ "ecg": {
+  "settings": {
+   "kind": "ecg",
+   "classes": 3,
+   "epochs": 12,
+   "lr": 0.002,
+   "batch": 256,
+   "weighted": true
+  },
+  "train_size": 37002,
+  "valid_size": 11635,
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "seconds": [
+   29.3,
+   28.0,
+   27.7,
+   27.8,
+   28.3
+  ],
+  "valid_accuracy": [
+   0.9853,
+   0.987,
+   0.9875,
+   0.9846,
+   0.9859
+  ],
+  "valid_balanced": [
+   0.8186,
+   0.827,
+   0.8566,
+   0.823,
+   0.8372
+  ],
+  "valid_accuracy_mean": 0.9860599999999999,
+  "valid_balanced_mean": 0.83248,
+  "minutes_total": 2.3516666666666666,
+  "classical": {
+   "train_size": 10000,
+   "valid_acc": 0.9441340782122905,
+   "valid_balanced": 0.4235008881354279,
+   "seconds": 3.8664534091949463
+  }
+ },
+ "ecgplus": {
+  "settings": {
+   "kind": "ecg",
+   "classes": 3,
+   "epochs": 8,
+   "lr": 0.002,
+   "batch": 256,
+   "weighted": true
+  },
+  "train_size": 157616,
+  "valid_size": 11635,
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "seconds": [
+   110.9,
+   95.2,
+   71.7,
+   71.5,
+   70.6
+  ],
+  "valid_accuracy": [
+   0.9576,
+   0.9856,
+   0.9705,
+   0.9873,
+   0.9797
+  ],
+  "valid_balanced": [
+   0.8142,
+   0.8799,
+   0.8626,
+   0.8497,
+   0.8311
+  ],
+  "valid_accuracy_mean": 0.97614,
+  "valid_balanced_mean": 0.8474999999999999,
+  "minutes_total": 6.998333333333333
+ },
+ "lungs": {
+  "train_size": 83,
+  "valid_size": 21,
+  "epochs": 80,
+  "unet_valid": [
+   0.9791829044292341,
+   0.9809108884639474,
+   0.9803521662513055,
+   0.979848794433909,
+   0.9788347692652104
+  ],
+  "unet_valid_mean": 0.9798259045687212
+ }
+}

@@ -241,3 +241,34 @@ def evaluate_clean(d, draws=DRAWS, seed=0):
         change = boot[k] - boot["calibrated"]
         out[f"{k} - calibrated"] = _wide_interval(value[k] - value["calibrated"], change[:draws], change[draws:], 0.95)
     return out
+
+
+def agreement(result, harmless=0.02, often=0.5):
+    """Exploratory, added after the test set was opened: does damage that looks bad also hurt the AI?
+
+    One point per damage type and level. rank_correlation compares the accuracy lost with the share flagged by
+    quality alone. harmless_but_flagged is the share of points that lose less than 2 points of accuracy although
+    quality flags more than half of the inputs; harmful_but_missed is the opposite, with at least 10 points lost."""
+    from scipy.stats import spearmanr
+
+    base = result["levels"]["0"]["accuracy"]
+    cells = [c for k in result["kinds"].values() for c in k.values()]
+    lost = np.array([base - c["accuracy"] for c in cells])
+    seen = np.array([c["quality"]["flagged"] for c in cells])
+    return {"rank_correlation": float(spearmanr(lost, seen).statistic), "harmless_but_flagged": float(np.mean((lost < harmless) & (seen > often))),
+            "harmful_but_missed": float(np.mean((lost >= 0.10) & (seen <= often)))}
+
+
+def sure_mistakes(d, temperatures, sure=0.9):
+    """Exploratory, added after the test set was opened: share of mistakes made with a calibrated confidence of
+    at least 90 %, on clean and on damaged inputs, over all AIs."""
+    clean = np.array([str(c) == "clean" for c in d["conditions"]])
+    out = {"clean": [0, 0], "damaged": [0, 0]}
+    for i in range(len(clean)):
+        for s, t in enumerate(temperatures):
+            z = d["logits"][i, s]
+            wrong = z.argmax(-1) != d["labels"]
+            count = out["clean" if clean[i] else "damaged"]
+            count[0] += int((scores.softmax(z[wrong] / t).max(-1) >= sure).sum())
+            count[1] += int(wrong.sum())
+    return {k: a / b for k, (a, b) in out.items()}

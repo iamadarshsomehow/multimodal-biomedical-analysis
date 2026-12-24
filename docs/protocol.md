@@ -142,3 +142,13 @@ lungs together, with 95 % bootstrap intervals by patient, on clean images and at
      as a backup, and the outside data rule gave: ultrasound without, ECG with.
 - **Check of the closed test set.** On 23 December a script that would start the tests after training was queued and
   then stopped on purpose. When training had finished, no predictions folder existed on that machine.
+
+## After opening the test set
+
+Nothing above this line was changed after the test set was opened.
+
+- **24 December 2026, 04:01 UTC: test set opened.** The rules above are those of commit 0864bf2. GitHub's record of the
+  automatic checks shows that this commit was pushed at 03:59:50 UTC. The first test output, for the lung
+  outlines, was saved on the Colab machine at 04:01 UTC.
+- **Storage only.** Large prediction files are cut into pieces, because GitHub refuses files above 100 MB. The arrays are
+  identical to the tested ones; the script that cuts them checks this.

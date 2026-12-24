@@ -1,0 +1,33 @@
+% =======================================================================================
+\section{Damage settings and results by damage type}\label{app:damage}
+% =======================================================================================
+Table~\ref{tab:settings} lists the ECG damage. The image settings are those of MedMNIST-C~\citep{DiSalvo2024} and are listed in \texttt{src/warnlight/damage.py}. Tables~\ref{tab:dxray} to~\ref{tab:decg} give, for every type and level, three numbers in this order: the share of right answers, the share of inputs flagged by confidence alone, and the share flagged by recipe B, all in per cent.
+
+\begin{table}[h]\centering\small
+\caption{ECG damage.}\label{tab:settings}
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+\textbf{Type} & \textbf{Setting} & \textbf{Level 1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} \\
+\midrule
+Baseline drift, muscle noise, electrode motion, mains hum & signal-to-noise ratio (dB) & 24 & 18 & 12 & 6 & 0 \\
+Signal gaps & share of the recording (\%) & 5 & 10 & 20 & 30 & 50 \\
+Coarse converter & bits over $\pm$\SI{5}{\milli\volt} & 8 & 7 & 6 & 5 & 4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]\centering\small\caption{X-ray: right answers / flagged by confidence / flagged by recipe B (\%).}\label{tab:dxray}\tab{damage_xray}\end{table}
+\begin{table}[h]\centering\small\caption{CT: right answers / flagged by confidence / flagged by recipe B (\%).}\label{tab:dct}\tab{damage_ct}\end{table}
+\begin{table}[h]\centering\small\caption{Ultrasound: right answers / flagged by confidence / flagged by recipe B (\%).}\label{tab:dus}\tab{damage_ultrasound}\end{table}
+\begin{table}[h]\centering\small\caption{ECG: right answers / flagged by confidence / flagged by recipe B (\%).}\label{tab:decg}\tab{damage_ecg}\end{table}
+
+\begin{table}[h]\centering\small
+\caption{Where the change in AUGRC comes from (recipe minus confidence, AUGRC~$\times$~1000). AUGRC is a constant (half the squared error rate) plus the weight of all pairs in which a mistake is trusted more than a right answer. The columns split these pairs by whether the two inputs were clean or damaged. Negative numbers are gains.}
+\label{tab:ledger}\tab{ledger}
+\end{table}
+
+\begin{table}[h]\centering\small
+\caption{Mistakes caught (\%) when every score flags the same share of the mix.}
+\label{tab:share}\tab{same_share}
+\end{table}
+\clearpage

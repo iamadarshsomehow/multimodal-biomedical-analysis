@@ -16,3 +16,13 @@ __pycache__/
 
 # Trained models: too large for git, backed up on the laptop
 /models/
+
+# CT examples of the demo app: we do not pass on CT images
+/app/examples_ct.npz
+
+# LaTeX leftovers
+/paper/*.aux
+/paper/*.log
+/paper/*.out
+/paper/*.blg
+/paper/*.toc

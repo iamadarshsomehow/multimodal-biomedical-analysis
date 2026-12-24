@@ -111,3 +111,23 @@ def test_outside_images_are_judged_on_clean_inputs_only():
     assert r["scores"]["random"]["augrc"] == pytest.approx((1 - r["accuracy"]) / 2, rel=0.3)
     assert r["flagged"]["quality"] == pytest.approx(0.10, abs=0.04)
     assert r["gated - calibrated"]["low"] < r["gated - calibrated"]["high"]
+
+
+@pytest.mark.filterwarnings("ignore:An input array is constant")
+def test_agreement_between_looking_damaged_and_losing_accuracy():
+    cell = lambda acc, seen: {"accuracy": acc, "quality": {"flagged": seen}}
+    good = {"levels": {"0": cell(0.9, 0.1)}, "kinds": {"a": {str(i): cell(0.9 - i / 10, i / 6) for i in range(1, 6)}}}
+    bad = {"levels": {"0": cell(0.9, 0.1)}, "kinds": {"a": {str(i): cell(0.9 - i / 10, 1 - i / 6) for i in range(1, 6)}}}
+    assert experiment.agreement(good)["rank_correlation"] == pytest.approx(1)
+    assert experiment.agreement(bad)["rank_correlation"] == pytest.approx(-1)
+    seen_but_harmless = {"levels": {"0": cell(0.9, 0.1)}, "kinds": {"a": {"1": cell(0.9, 1.0), "2": cell(0.5, 1.0)}}}
+    assert experiment.agreement(seen_but_harmless)["harmless_but_flagged"] == pytest.approx(0.5)
+
+
+def test_share_of_mistakes_made_with_high_confidence():
+    logits = np.zeros((2, 1, 4, 2))
+    logits[0, 0] = [[9, 0], [0, 9], [0.1, 0], [9, 0]]  # clean: second and third are wrong, one of them surely
+    logits[1, 0] = [[0, 9], [0, 9], [0, 9], [0, 0.1]]  # damaged: all wrong, three of them surely
+    d = {"conditions": np.array(["clean", "x:1"]), "logits": logits, "labels": np.array([0, 0, 1, 0])}
+    r = experiment.sure_mistakes(d, [1.0])
+    assert r == {"clean": pytest.approx(1 / 2), "damaged": pytest.approx(2 / 3)}

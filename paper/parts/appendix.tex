@@ -1,0 +1,55 @@
+\appendix
+% =======================================================================================
+\section{Changes to the rules}\label{app:changes}
+% =======================================================================================
+All changes were made before the test set was opened. The full text is in \texttt{docs/protocol.md}.
+\begin{enumerate}
+\item \emph{More training data} (23 December). Outside data could be added to training if they raised balanced validation accuracy. They did for ECG and did not for ultrasound.
+\item \emph{ECG damage is stored in the recorder's steps.} Before, noise of any strength removed these steps, and the quality check could recognise damage from the number format alone.
+\item \emph{Normal ECG quality is learned from 21 patients, not five.} The five validation patients alone would have flagged about 72~\% of clean beats of the 16 training patients instead of 10~\%. For one rule everywhere, images also use training and validation inputs together.
+\item \emph{Flat signal is judged over the \SI{3}{\second} that the AI sees,} not over \SI{10}{\second}.
+\item \emph{ECG noise strength follows PhysioNet's} \texttt{nst} \emph{program,} and each patient gets another stretch of noise.
+\item \emph{Recipe B, the 10~\% margin and the verdict ``no useful difference'' were added.} The correction now covers eight comparisons instead of four.
+\item \emph{Error bars take the wider of two methods.}
+\item \emph{Rivals, references, outside ultrasound sets and the average lung outline were added,} all without a verdict.
+\item \emph{Models and data were frozen} by checksum.
+\end{enumerate}
+The whole chain was rehearsed once on the five ECG validation patients. Both recipes did worse than confidence alone there. Nothing was changed after seeing this.
+
+% =======================================================================================
+\section{From the original plan to this study}\label{app:objectives}
+% =======================================================================================
+The project grew out of a draft plan with eleven objectives. Table~\ref{tab:objectives} states where each one stands.
+
+\begin{table}[h]\centering\small
+\caption{Status of the eleven objectives of the original plan.}
+\label{tab:objectives}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.29\textwidth}l>{\raggedright\arraybackslash}p{0.55\textwidth}@{}}
+\toprule
+\textbf{Objective} & \textbf{Status} & \textbf{What exists} \\
+\midrule
+1. Multimodal data acquisition & Partly & All four inputs are read from public files into one format. DICOM import and live recording are not included. \\
+2. Image preprocessing & Done & Resizing and scaling for the AIs; noise removal and contrast enhancement in the app. \\
+3. Image segmentation & Done for lungs & U-Net against two simple methods, on clean and damaged X-rays. \\
+4. Feature extraction & Done & Quality measures, edge histograms and the AIs' inner features. \\
+5. AI-based image analysis & Done & Five networks for each of three image types. \\
+6. ECG processing & Done & Filter, beat detection, beat classes and heart rate. \\
+7. Integration of modules & Done & One code base, one protocol and one app for all four inputs. \\
+8. Automated report & Done, as a draft & Structured report; the AI's answer is withheld when the light is on. \\
+9. Hardware & On paper & ECG front end designed and simulated (Appendix~\ref{app:circuit}); not built. \\
+10. Performance evaluation & Done on public data & This paper. No clinical validation. \\
+11. Verification by a doctor & Done in the app & Agree, disagree or own reading, with a name and a time. Not tested with doctors. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =======================================================================================
+\section{ECG front end}\label{app:circuit}
+% =======================================================================================
+The repository documents a single-lead front end based on the AD8232 chip~\citep{AD8232}, with a simulation of its filters and of two common microcontrollers (Figure~\ref{fig:circuit}). It passes 0.43 to \SI{44}{\hertz}. The simulation shows two things worth knowing before anyone builds it. With the datasheet's gain of 1100, the microcontroller cuts off the tallest beats of some patients, so our design uses a gain of 400. And the filter still lets through about 60~\% of \SI{50}{\hertz} hum. The circuit has not been built. A version connected to a person must run from a battery, be isolated from the mains and meet the safety standard for medical electrical equipment~\citep{IEC60601}.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{ecg_circuit.pdf}
+\caption{Simulated ECG front end.}
+\label{fig:circuit}
+\end{figure}

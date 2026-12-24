@@ -1,0 +1,124 @@
+"""Rebuild every result, table, figure and paper from the saved predictions, with one command.
+
+    python scripts/build.py           everything (the analysis takes several minutes)
+    python scripts/build.py --quick   keep results.json, rebuild tables, figures and papers
+    python scripts/build.py --check   rebuild everything and fail if results.json changed
+
+Every number in the papers is looked up by name in results.json. The build stops if a name is missing or
+if a number was typed by hand without a listed reason (paper/allowed_numbers.json).
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from warnlight import paper, tables  # noqa: E402
+
+RESULTS, PAPER = ROOT / "results/results.json", ROOT / "paper"
+PAPERS = ("short", "manuscript")
+START, END = "<!-- results: written by scripts/build.py -->", "<!-- end of results -->"
+
+
+def script(*names):
+    """Run scripts that do not depend on each other at the same time."""
+    jobs = {n: subprocess.Popen([sys.executable, str(ROOT / "scripts" / n)], cwd=ROOT) for n in names}
+    failed = [n for n, j in jobs.items() if j.wait()]
+    if failed:
+        sys.exit(f"failed: {', '.join(failed)}")
+
+
+def load(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def checksums():
+    """The predictions must be the ones listed in results/predictions.json."""
+    listed = load(ROOT / "results/predictions.json")
+    for name, want in listed.items():
+        if hashlib.sha256((ROOT / "results/predictions" / name).read_bytes()).hexdigest() != want:
+            sys.exit(f"results/predictions/{name} is not the file that was tested")
+
+
+def write_tables(r):
+    audit = {n: load(ROOT / f"results/audit/{n}.json") for n in ("xray", "ct", "ultrasound", "ecg", "lungs")}
+    made = {n: getattr(tables, n)(r) for n in ("main", "alarm", "accuracy", "scores", "same_share", "ledger", "outside", "detector", "lungs")}
+    made |= {"data": tables.data(audit)} | {f"damage_{n}": tables.by_damage(r, n) for n in tables.used(r)}
+    out = PAPER / "tables"
+    out.mkdir(exist_ok=True)
+    for name, t in made.items():
+        (out / f"{name}.tex").write_text(tables.latex(t), encoding="utf-8", newline="\n")
+    return made
+
+
+def write_readme(made):
+    path = ROOT / "README.md"
+    text = path.read_text(encoding="utf-8")
+    if START in text:
+        block = "\n\n".join([START, tables.markdown(made["main"]), tables.markdown(made["alarm"]), END])
+        path.write_text(re.sub(re.escape(START) + ".*?" + re.escape(END), lambda _: block, text, flags=re.S), encoding="utf-8", newline="\n")
+
+
+def latex_tool(name):
+    local = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/MiKTeX/miktex/bin/x64" / f"{name}.exe"
+    return shutil.which(name) or (str(local) if local.exists() else None)
+
+
+def compile_paper(name):
+    """pdflatex, bibtex, pdflatex twice. Stops on any undefined reference or citation."""
+    env = os.environ | {"SOURCE_DATE_EPOCH": "1798070400", "FORCE_SOURCE_DATE": "1"}
+    run = lambda tool, *a: subprocess.run([latex_tool(tool), *a], cwd=PAPER, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace")
+    for step in ("pdflatex", "bibtex", "pdflatex", "pdflatex"):
+        done = run(step, name) if step == "bibtex" else run(step, "-interaction=nonstopmode", "-halt-on-error", f"{name}.tex")
+        if done.returncode:
+            sys.exit(f"{step} {name} failed:\n" + done.stdout[-2500:])
+    log = (PAPER / f"{name}.log").read_text(encoding="utf-8", errors="replace")
+    bad = re.findall(r"LaTeX Warning: (?:Reference|Citation).*?undefined.*", log)
+    if bad:
+        sys.exit("\n".join(bad))
+    wide = [float(w) for w in re.findall(r"Overfull \\hbox \(([\d.]+)pt", log) if float(w) > 5]
+    print(f"{name}.pdf: {re.search(r'Output written on .*?[(](.*?)[)]', log.replace(chr(10), ''))[1]}" + (f", {len(wide)} lines too wide (up to {max(wide)} pt)" if wide else ""))
+
+
+def papers(r):
+    sources = {n: (PAPER / f"{n}.tex").read_text(encoding="utf-8") for n in PAPERS if (PAPER / f"{n}.tex").exists()}
+    if not sources:
+        return
+    parts = {p.stem: p.read_text(encoding="utf-8") for p in sorted((PAPER / "parts").glob("*.tex"))}
+    r = r | {"data": {n: load(ROOT / f"results/audit/{n}.json") for n in ("xray", "ct", "ultrasound", "ecg", "lungs", "extra_ecg")}, "training": load(ROOT / "results/training.json")}
+    (PAPER / "numbers.tex").write_text(paper.definitions(r, [*sources.values(), *parts.values()]), encoding="utf-8", newline="\n")
+    allowed = load(PAPER / "allowed_numbers.json")
+    for n, text in (sources | parts).items():
+        body = text.split(r"\begin{document}", 1)[-1]
+        stray = paper.stray_numbers(body, allowed)
+        if stray:
+            sys.exit(f"{n}.tex has numbers without a source: {sorted(set(stray))}")
+    if not latex_tool("pdflatex"):
+        print("No LaTeX found: the papers were checked but not compiled.")
+        return
+    for n in sources:
+        compile_paper(n)
+
+
+def main(options):
+    before = RESULTS.read_bytes() if RESULTS.exists() else None
+    if "--quick" not in options:
+        checksums()
+        script("analyse.py", "data_report.py")
+    if "--check" in options and RESULTS.read_bytes() != before:
+        sys.exit("results.json changed: the rebuild does not match the committed results")
+    r = load(RESULTS)
+    made = write_tables(r)
+    write_readme(made)
+    script("figures.py", "model_card.py")
+    papers(r)
+    print("BUILD-DONE")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

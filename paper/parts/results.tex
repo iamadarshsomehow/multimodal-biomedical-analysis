@@ -1,0 +1,128 @@
+% =======================================================================================
+\section{Results}\label{sec:results}
+% =======================================================================================
+\subsection{How good are the AIs?}
+Table~\ref{tab:accuracy} shows the accuracy on the test inputs. All AIs beat the simple method on clean inputs, and all lose accuracy under damage.
+
+\begin{table}[t]\centering\small
+\caption{Accuracy of single AIs (mean of five) and of the committee. The calibration error is the mean gap between confidence and accuracy after temperature scaling. Groups are patients for ultrasound and ECG and images otherwise.}
+\label{tab:accuracy}\tab{accuracy}
+\end{table}
+
+Two results need a comment. X-ray accuracy fell from \val{training.xray.valid_accuracy_mean|pct1}~\% on validation images to \val{xray.accuracy.clean|pct1}~\% on test images. We expected this, because the official test images are harder than the training images; the same kind of network scored about 91 to 94~\% there in the study of \citet{Steinmetz2026}. On ECG, the AIs found \val{ecg.accuracy.clean_by_class.0|pct0}~\% of the N beats and \val{ecg.accuracy.clean_by_class.2|pct0}~\% of the V beats, but only \val{ecg.accuracy.clean_by_class.1|pct0}~\% of the rare S beats. Published inter-patient systems find more of them~\citep{Luz2016}. Accuracy also differed strongly between patients (Figure~\ref{fig:patients}). Our ECG classifier is therefore a modest one.
+
+\subsection{Main result}\label{sec:main}
+Figure~\ref{fig:main} and Table~\ref{tab:main} answer the question. The answer depends on the input.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{main_result.pdf}
+\caption{Change in AUGRC when a quality check is added to confidence. Points left of zero mean that the light got better. Bars are 99.375~\% intervals; the grey band is the margin of 10~\% that we declared too small to matter.}
+\label{fig:main}
+\end{figure}
+
+\begin{table}[t]\centering\small
+\caption{Main result: change in AUGRC compared with calibrated confidence alone. The interval has a level of 99.375~\%, which is 95~\% corrected for eight comparisons.}
+\label{tab:main}\tab{main}
+\end{table}
+
+@@MAIN@@
+
+\subsection{The light in practice}\label{sec:alarm}
+Table~\ref{tab:alarm} and Figure~\ref{fig:levels} show what a user would see, with the limit set to flag 10~\% of clean validation inputs.
+
+\begin{table}[t]\centering\small
+\caption{The light at its fixed limit. Mistakes caught: share of all mistakes in the mix that are flagged. False alarms: share of right answers that are flagged.}
+\label{tab:alarm}\tab{alarm}
+\end{table}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{levels.pdf}
+\caption{Accuracy (top) and share of inputs for which the light is on (bottom) by damage level, averaged over all damage types.}
+\label{fig:levels}
+\end{figure}
+
+@@ALARM@@
+
+\subsection{Why it helps in one place and harms in another}\label{sec:why}
+A quality check can only help if the inputs that \emph{look} bad are also the ones on which the AI \emph{is} bad. Figure~\ref{fig:why} compares the two for every damage type and level. This comparison was added after the test set was opened.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{why.pdf}
+\caption{One point per damage type and level: accuracy lost against the share of inputs flagged by the quality check alone (dashed: the share on clean inputs). A useful quality check would put its points on a rising line. Points at the top left are damage that looks bad but does no harm.}
+\label{fig:why}
+\end{figure}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{damage_map.pdf}
+\caption{Difference in AUGRC between recipe B and confidence alone within each damage type and level. Here all inputs of a cell carry the same damage, so the quality check cannot gain anything by telling clean from damaged inputs.}
+\label{fig:map}
+\end{figure}
+
+@@WHY@@
+
+\subsection{How much could a quality check add?}\label{sec:room}
+@@ROOM@@
+
+\subsection{Other scores}\label{sec:rivals}
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{all_scores.pdf}
+\caption{AUGRC of every score on the main mix (lower is better), with 95~\% intervals. The dashed line marks calibrated confidence. The intervals of different scores share the same patients, so they must not be compared by overlap. Stars mark references that are not fair competitors.}
+\label{fig:all}
+\end{figure}
+
+@@RIVALS@@
+
+\subsection{Calibration under damage}
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{calibration.pdf}
+\caption{Calibration error by damage level, after the temperature was fitted on clean validation inputs.}
+\label{fig:calibration}
+\end{figure}
+@@CALIBRATION@@
+
+\subsection{Other shares of damaged inputs}
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{mix.pdf}
+\caption{Change in AUGRC against the share of damaged inputs in the mix. The main result uses 50~\%. Grey: the 10~\% margin.}
+\label{fig:mix}
+\end{figure}
+@@MIX@@
+
+\subsection{Outside ultrasound images}\label{sec:outside}
+\begin{table}[t]\centering\small
+\caption{Ultrasound images from other hospitals, without added damage. AUGRC~$\times$~1000; intervals are 95~\%.}
+\label{tab:outside}\tab{outside}
+\end{table}
+@@OUTSIDE@@
+
+\subsection{Checks of the result}\label{sec:checks}
+@@CHECKS@@
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.92\textwidth]{patients.pdf}
+\caption{ECG test patients. Left: accuracy on the clean signal. Right: share of clean beats that the quality check flags; about 10~\% was intended.}
+\label{fig:patients}
+\end{figure}
+
+\subsection{Finding the heartbeats in damaged signals}\label{sec:beats}
+\begin{table}[t]\centering\small
+\caption{Automatic beat detector on the 22 test recordings: missed beats / false beats, both in per cent of the true number of beats.}
+\label{tab:detector}\tab{detector}
+\end{table}
+@@BEATS@@
+
+\subsection{Outlining the lungs}\label{sec:lungs}
+\begin{table}[t]\centering\small
+\caption{Dice overlap with the outlines drawn by hand on 34 test X-rays, averaged over all damage types, with 95~\% intervals.}
+\label{tab:lungs}\tab{lungs}
+\end{table}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{lungs.pdf}
+\caption{Lung outlining under damage: all types together, a harmless type, and the worst type.}
+\label{fig:lungs}
+\end{figure}
+
+On clean X-rays the U-Net reached a Dice overlap of \val{lungs.clean.unet.mean|f3}, against \val{lungs.clean.threshold.mean|f3} for the brightness method and \val{lungs.clean.template.mean|f3} for the average outline (Table~\ref{tab:lungs}). A specialised method published for the same images reached 0.960 on a different selection of them~\citep{Candemir2014}. The average outline ignores the picture altogether, and still came close to the brightness method. A Dice overlap of about 0.8 is therefore no sign of skill on this task.
+
+The U-Net lost little at low damage levels and much at level 5 (\val{lungs.levels.5.unet.mean|f3}). Under the strongest speckle it fell to \val{lungs.kinds.speckle_noise.5.unet.mean|f3}, below both simple methods (Figure~\ref{fig:lungs}). It can also judge itself to some degree: the overlap it expects from its own pixel probabilities had a correlation of \val{lungs.expected_dice_correlation|f2} with the true overlap.

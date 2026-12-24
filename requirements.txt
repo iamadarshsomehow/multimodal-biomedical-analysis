@@ -25,3 +25,7 @@ scikit-learn
 # Tools
 pytest
 jupyterlab
+
+# Demo app
+streamlit
+altair

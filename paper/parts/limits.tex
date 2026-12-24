@@ -1,0 +1,21 @@
+\begin{table}[t]\centering\small
+\caption{Limits and their likely effect on the result.}
+\label{tab:limits}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.36\textwidth}>{\raggedright\arraybackslash}p{0.60\textwidth}@{}}
+\toprule
+\textbf{Limit} & \textbf{Likely effect} \\
+\midrule
+Damage is artificial and equally shared between types & Real damage is rarer and of other kinds. The balance between catching mistakes and false alarms would differ. \\
+Four hand-made quality measures per input & They barely react to some damage (X-ray pixelation, CT compression, mild tone changes). Better measures could do better; the references in Section~\ref{sec:room} bound this only for our measures. \\
+Measures were chosen knowing the damage list & Favours the quality check. \\
+22 ECG test patients, 5 for validation & Wide intervals; the alarm limit is rough. \\
+No patient numbers for X-ray and CT & Images of one patient may be counted as independent, so intervals may be too narrow. \\
+X-ray validation images are easier than the test images & The alarm limit fits the test set badly. We report the real share of flagged inputs. \\
+Marks and text on most ultrasound images & The AI may use them as a shortcut~\citep{Geirhos2020}, and accuracy elsewhere may be lower. \\
+Beat positions given by experts & ECG results are too good for a system that must find the beats itself (Section~\ref{sec:beats}). \\
+Mains hum is weakened by the AI's filter but not for the quality check & The quality check sees damage that hardly reaches the AI, which works against it. \\
+Five AIs of one design per input & Error bars describe new patients for these AIs, not new designs or new training runs. \\
+Rules were written after the pilots & The rules cannot have been fitted to test results, but they were not written blind to validation results. \\
+\bottomrule
+\end{tabular}
+\end{table}

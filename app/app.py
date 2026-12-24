@@ -33,7 +33,9 @@ st.set_page_config(page_title="Warning light for medical AI", page_icon="\U0001f
 
 @st.cache_resource
 def pack():
-    return dict(np.load(ROOT / "app/examples.npz")), json.loads((ROOT / "app/settings.json").read_text(encoding="utf-8"))
+    """Examples and settings. CT examples are a local file that is not in the repository."""
+    files = [f for f in (ROOT / "app/examples.npz", ROOT / "app/examples_ct.npz") if f.exists()]
+    return {k: v for f in files for k, v in np.load(f).items()}, json.loads((ROOT / "app/settings.json").read_text(encoding="utf-8"))
 
 
 @st.cache_resource
@@ -67,7 +69,7 @@ def look_at(name, number, kind, level):
         q = image_quality(shown)
         x, measures, right = shown[None], [q[k] for k in IMAGE_MEASURES], int(z[f"{name}_labels"][number])
         facts = [("Average brightness", f"{shown.mean():.0f}", "of 255"), ("Contrast (spread of brightness)", f"{shown.std():.0f}", "of 255")]
-    judged = light.judge(models.predict(network(name), x, device="cpu")[0], measures, settings[name])
+    judged = light.judge(models.predict(network(name), np.array(x), device="cpu")[0], measures, settings[name])
     names = ecg.ECG_MEASURES if name == "ecg" else IMAGE_MEASURES
     notes = report.quality_notes(measures, light.quality_score(settings[name]), names)
     return shown, judged, right, notes, facts
@@ -105,7 +107,8 @@ def light_card(judged):
 def choose():
     """The controls shared by all pages. The choice is kept when the page changes."""
     keep = st.session_state.setdefault("choice", {"name": "xray", "number": 0, "kind": None, "level": 0})
-    name = st.segmented_control("Input", list(SHORT), format_func=SHORT.get, default=keep["name"], key="w_name") or keep["name"]
+    ready = [n for n in SHORT if n in pack()[1] and (n == "ecg" or f"{n}_labels" in pack()[0])]
+    name = st.segmented_control("Input", ready, format_func=SHORT.get, default=keep["name"], key="w_name") or keep["name"]
     if name != keep["name"]:
         keep |= {"name": name, "number": 0, "kind": None, "level": 0}
     kinds = list(ecg.ECG_KINDS if name == "ecg" else damage.IMAGE_SETTINGS[name])
@@ -152,7 +155,8 @@ def doctor():
         shown, judged, _, notes, facts = look_at(name, number, kind, level)
         show_input(name, shown)
         st.caption("Made-up details only. Never type a real patient's name or data.")
-        age, reason = st.text_input("Age (made up)", "34"), st.text_input("Reason for the test (made up)", "Cough for one week" if name == "xray" else "Check-up")
+        age = st.text_input("Age (made up)", "4" if name == "xray" else "52", key=f"age_{name}")
+        reason = st.text_input("Reason for the test (made up)", "Cough for one week" if name == "xray" else "Check-up", key=f"reason_{name}")
     case = report.Case(name, f"Example {number + 1}", CLASSES[name][judged["answer"]], judged["confidence"], judged["light_on"],
                        {"Age": age, "Reason for the test": reason, "Damage added": f"{WORDS[kind]}, level {level}" if level else "none"}, notes, facts)
     with right:
@@ -225,3 +229,4 @@ if not all((ROOT / "app" / f).exists() for f in ("examples.npz", "settings.json"
 page.run()
 st.divider()
 st.caption(report.NOTICE)
+st.caption("Examples: X-rays from Kermany et al. 2018 via MedMNIST (CC BY 4.0), ultrasound from BUS-BRA (CC BY 4.0), ECG from the MIT-BIH databases on PhysioNet (ODC-By). Resized; damage added by this app.")

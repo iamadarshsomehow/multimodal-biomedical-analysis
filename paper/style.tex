@@ -1,0 +1,31 @@
+% Shared by both papers.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{siunitx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{xcolor}
+\usepackage{adjustbox}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\definecolor{cblue}{HTML}{257DE0}
+\definecolor{corange}{HTML}{F47230}
+\graphicspath{{figures/}}
+% Numbers come from results.json by name: \val{ecg.accuracy.clean|pct1}. See scripts/build.py.
+\makeatletter
+\newcommand{\val}[1]{\@ifundefined{val@\detokenize{#1}}{\textbf{??}}{\@nameuse{val@\detokenize{#1}}}}
+\makeatother
+\input{numbers.tex}
+\newcommand{\tab}[1]{\begin{adjustbox}{max width=\textwidth}\input{tables/#1.tex}\end{adjustbox}}
+\newcommand{\repo}{\url{https://github.com/iamadarshsomehow/multimodal-biomedical-analysis}}

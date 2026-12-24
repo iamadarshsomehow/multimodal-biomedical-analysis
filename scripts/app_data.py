@@ -2,7 +2,8 @@
 
 Usage: python scripts/app_data.py PREPARED_DATA_FOLDER
 Examples come from validation data, never from the test set. The ultrasound examples were chosen by eye so
-that no text or age is visible. Everything about the light is learned from clean inputs only.
+that no text or age is visible. CT examples go to app/examples_ct.npz, which git ignores, because we do not
+pass on CT images; without that file the app simply has no CT. Everything about the light is learned from clean inputs only.
 """
 import json
 import sys
@@ -33,8 +34,10 @@ def hearts(z):
 
 
 def main(folder):
-    pack, settings = {}, {}
+    pack, ct, settings = {}, {}, {}
     for name in ("xray", "ct", "ultrasound", "ecg"):
+        if not (ROOT / f"results/predictions/{name}.npz").exists():
+            continue
         p = np.load(ROOT / f"results/predictions/{name}.npz")
         s = light.settings(p["valid_logits"][0] / 1000, p["valid_labels"], p["valid_quality"], p["quality_reference"], RECIPE)
         s["model"] = f"{p['models']}_0.pt"
@@ -58,8 +61,9 @@ def main(folder):
             each = max(1, 8 // len(classes))
             pick = np.concatenate([rng.choice(valid[y == k], each, replace=False) for k in classes])
         assert np.isin(pick, valid).all()
-        pack |= {f"{name}_images": z["images"][pick], f"{name}_labels": z["labels"][pick]}
+        (ct if name == "ct" else pack).update({f"{name}_images": z["images"][pick], f"{name}_labels": z["labels"][pick]})
     np.savez_compressed(ROOT / "app/examples.npz", **pack)
+    np.savez_compressed(ROOT / "app/examples_ct.npz", **ct)
     (ROOT / "app/settings.json").write_text(json.dumps(settings), encoding="utf-8", newline="\n")
     print({k: v.shape for k, v in pack.items() if k.endswith("images")}, (ROOT / "app/examples.npz").stat().st_size // 1000, "kB")
 

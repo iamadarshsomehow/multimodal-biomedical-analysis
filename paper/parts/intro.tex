@@ -1,0 +1,25 @@
+% =======================================================================================
+\section{Introduction}
+% =======================================================================================
+Computer programs can now name findings on medical images and heart signals, often with high accuracy on the data they were tested on~\citep{Litjens2017,LeCun2015}. In daily use, inputs are less tidy. A patient moves, an electrode comes loose, an exposure is wrong. Accuracy then falls, and the program usually gives no sign of it~\citep{Ovadia2019,Hendrycks2019}. For a doctor who reads the result, the useful question is not only ``what does the AI say?'' but also ``should I believe it this time?''~\citep{Kompa2021}.
+
+This work began as a plan for one system that handles X-ray, CT, ultrasound and ECG and writes a draft report for a doctor to approve. A single system for four kinds of input needs one thing that all four share: a warning light that comes on when an answer should not be trusted. The obvious signal is the AI's own confidence. A second signal seems just as natural. If the picture is blurred or the ECG is noisy, a person would be careful, whatever the AI claims. This leads to one narrow question:
+
+\begin{quote}\itshape
+On a mix of clean and damaged inputs, does adding an input-quality check to the AI's confidence lower the risk of a missed mistake, and does one recipe work for X-ray, CT, ultrasound and ECG?
+\end{quote}
+
+The idea is easy to believe, which is a reason to test it carefully. A quality check can look good simply because it separates clean from damaged inputs, although a damaged input is not the same as a wrong answer. Earlier work also warns that plain confidence is hard to beat~\citep{Jaeger2023,Bernhardt2022}. We therefore fixed the scores, the main measure and the words of the verdict before the test data were used, and we report the result whichever way it falls.
+
+The paper offers four things: (i) one protocol for four kinds of input, with a quality check learned from clean inputs only; (ii) a controlled damage test with five levels, including recorded ECG noise; (iii) an analysis of \emph{why} the quality check does or does not help; and (iv) open code in which every number can be traced to a file, with a demo app and a draft report that stays silent when the light is on.
+
+% =======================================================================================
+\section{Related work}\label{sec:related}
+% =======================================================================================
+\paragraph{Finding an AI's mistakes.} The highest softmax value is the standard baseline~\citep{Hendrycks2017}, and rejecting uncertain inputs trades coverage for accuracy~\citep{Geifman2017}. Modern networks are often too sure of themselves; one temperature corrects much of this on familiar data~\citep{Guo2017}. Averaging several networks usually improves both accuracy and confidence~\citep{Lakshminarayanan2017,Ovadia2019}. \citet{Jaeger2023} compared many scores under one protocol and found that none beat plain confidence overall. \citet{Traub2024} showed flaws in the usual summary measures and proposed AUGRC, which we use.
+
+\paragraph{Medical images.} \citet{Bernhardt2022} found no score that beat plain confidence consistently on medical images, and \citet{Bungert2023} studied silent failures under shifts such as damage. The closest work to ours is by \citet{Steinmetz2026}. They tested eight confidence scores and their averages on damaged medical images, including the X-ray and CT sets used here, and no single score won everywhere. They did not use measures of input quality, ECG, or an alarm limit fixed in advance. For breast ultrasound, \citet{BUSBRAdeferral2026} studied which predictions to hand to a doctor on BUS-BRA, found no clear gain from a second signal, and named image quality as untested.
+
+\paragraph{ECG.} Signal quality measures have long been used to reject recordings and suppress false alarms~\citep{Li2008,Clifford2012,Behar2013}. \citet{Sathvik2026} asked nearly our question for ECG, on the same recordings and noise, and found that adding signal quality did slightly worse than confidence alone. Our ECG arm is a partly independent check of that finding, not a new question.
+
+\paragraph{What is new here.} In our web searches we found no study that applies one input-quality protocol, learned from clean inputs only and combined with classifier confidence, across X-ray, CT, ultrasound and ECG under controlled damage. Our search was not systematic, so we make no claim to be first.

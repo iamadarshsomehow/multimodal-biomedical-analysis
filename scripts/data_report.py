@@ -51,8 +51,22 @@ The copy search compares 64x64 versions and reports pairs with a correlation of 
 
 ## What the pictures show
 
-Looking at samples showed that some ultrasound images contain burned-in measuring marks and Portuguese
-text. An AI could learn these instead of the tissue. They were left in, and this is a stated limit.
+Most ultrasound images contain burned-in measuring marks or Portuguese text: about 46 of the first 50
+validation images, counted by eye. Some texts state the patient's age. An AI could learn these marks instead
+of the tissue. They were left in, and this is a stated limit. Pictures with an age are not shown in our
+figures or app.
+
+## Sources and terms
+
+| Input | Dataset | Terms |
+|---|---|---|
+| X-ray | PneumoniaMNIST, 224 pixels ([MedMNIST](https://medmnist.com), from Kermany et al. 2018) | CC BY 4.0 |
+| CT | OrganAMNIST, 224 pixels (MedMNIST, from LiTS) | MedMNIST says CC BY 4.0; the LiTS scans are for non-commercial use, so we follow that and share no images |
+| Ultrasound | [BUS-BRA](https://zenodo.org/records/8231412) | CC BY 4.0 |
+| Ultrasound, outside tests | [Curated BUSI](https://zenodo.org/records/19047974) and [BrEaST](https://doi.org/10.1038/s41597-024-02984-z) | CC BY 4.0 |
+| ECG | [MIT-BIH Arrhythmia](https://physionet.org/content/mitdb/) and [Noise Stress Test](https://physionet.org/content/nstdb/) databases | ODC-By 1.0 |
+| ECG, extra training | [SVDB](https://physionet.org/content/svdb/) and [INCART](https://physionet.org/content/incartdb/) | ODC-By 1.0 |
+| Lungs | Montgomery County chest X-rays, courtesy of the US National Library of Medicine | Research use; the images must not be passed on, so none are in this repository |
 
 ## Damage compared with the original MedMNIST-C code
 

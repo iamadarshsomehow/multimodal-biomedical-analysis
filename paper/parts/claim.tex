@@ -1,0 +1,50 @@
+% =======================================================================================
+\section{CLAIM checklist}\label{app:claim}
+% =======================================================================================
+Topics of the 2024 update of the Checklist for Artificial Intelligence in Medical Imaging~\citep{Tejani2024CLAIM}, in our own words.
+{\small
+\begin{longtable}{@{}r>{\raggedright\arraybackslash}p{0.34\textwidth}l>{\raggedright\arraybackslash}p{0.44\textwidth}@{}}
+\toprule
+& \textbf{Topic} & \textbf{Reported} & \textbf{Where, or why not} \\
+\midrule
+\endhead
+1 & AI study named in the title & Yes & Title \\
+2 & Structured summary & Yes & Abstract \\
+3 & Background and intended role & Yes & Introduction; not for clinical use \\
+4 & Aims and hypotheses & Yes & Introduction \\
+5 & Prospective or retrospective & Yes & Retrospective, public data \\
+6 & Study goal & Yes & Introduction \\
+7 & Data sources & Yes & Section~\ref{sec:data} \\
+8 & Inclusion and exclusion & Yes & Section~\ref{sec:data} and data report \\
+9 & Preprocessing & Yes & Sections~\ref{sec:data} and~\ref{sec:methods} \\
+10 & Choice of subsets & Yes & Section~\ref{sec:data} (CT sample, record 201) \\
+11 & Removal of personal details & Partly & Done by the data owners; some ultrasound images show an age \\
+12 & Missing data & Not applicable & No missing inputs or labels \\
+13 & Image acquisition & No & Given in the dataset papers, where known \\
+14--15 & Reference standard and reason & Yes & Section~\ref{sec:data} \\
+16--17 & Source of labels & Yes & Labels of the dataset owners \\
+18 & Agreement between raters & No & Not available for most sets \\
+19--20 & How parts were split, and at what level & Yes & Section~\ref{sec:data}, Table~\ref{tab:data} \\
+21 & Planned test size & No & Size given by the public sets; no calculation was made \\
+22 & Model description & Yes & Section~\ref{sec:methods} and code \\
+23 & Software & Yes & Repository, with exact versions \\
+24 & Starting weights & Yes & Section~\ref{sec:methods} \\
+25--26 & Training and final model & Yes & Section~\ref{sec:methods}; last pass, no picking \\
+27 & Ensembling & Yes & Section~\ref{sec:scores} \\
+28 & Metrics & Yes & Section~\ref{sec:augrc} \\
+29 & Uncertainty & Yes & Section~\ref{sec:stats} \\
+30 & Robustness & Yes & The subject of the study \\
+31 & Explaining single answers & No & Not studied; the light reports its reason \\
+32 & Internal evaluation & Yes & Section~\ref{sec:results} \\
+33 & External testing & Partly & Ultrasound only (Section~\ref{sec:outside}) \\
+34 & Registration & No & Rules fixed in the repository; not registered \\
+35 & Numbers included & Yes & Table~\ref{tab:data} and data report \\
+36 & Patient characteristics & No & Mostly not available \\
+37--38 & Performance with uncertainty & Yes & Section~\ref{sec:results} \\
+39 & Failure analysis & Yes & Section~\ref{sec:why} \\
+40 & Limitations & Yes & Section~\ref{sec:limits} \\
+41 & Meaning and intended use & Yes & Section~\ref{sec:discussion} \\
+42--43 & Protocol, code and data & Yes & Data and code availability \\
+44 & Funding & To confirm & Funding statement \\
+\bottomrule
+\end{longtable}}

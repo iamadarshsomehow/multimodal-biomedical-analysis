@@ -11,7 +11,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from warnlight import experiment, outline, scores  # noqa: E402
+from warnlight import experiment, outline, scores, store  # noqa: E402
 from warnlight.data import ECG_CLASSES  # noqa: E402
 
 NAMES = ("xray", "ct", "ultrasound", "ecg")
@@ -20,7 +20,7 @@ MAIN_K = 10
 
 def load(folder, name):
     """Predictions with logits as numbers again, and familiarity for the chosen number of neighbours."""
-    d = dict(np.load(folder / f"{name}.npz"))
+    d = store.load(folder, name)
     for k in [k for k in d if k.endswith("logits") and d[k].dtype == np.int16]:
         d[k] = d[k].astype(np.float32) / 1000
     ks = d["neighbours"].tolist()
@@ -64,6 +64,8 @@ def one(job):
     r = experiment.evaluate(d) | extra | {"models": str(d["models"])}
     if leave_out:
         return r
+    r["agreement"] = experiment.agreement(r)
+    r["sure_mistakes"] = experiment.sure_mistakes(d, r["temperature"])
     r["familiarity_by_neighbours"] = familiarity_check(d)
     right = d["classical_logits"].argmax(1)
     labels = np.load(folder / f"{name}.npz")["labels"]

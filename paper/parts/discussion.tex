@@ -1,0 +1,27 @@
+% =======================================================================================
+\section{Discussion}\label{sec:discussion}
+% =======================================================================================
+@@DISCUSS@@
+
+\subsection{What this means for a warning light}
+Three pieces of advice follow from the results.
+\begin{enumerate}
+\item \textbf{Test the pair, not the idea.} Whether a quality check helps depends on the AI, the input and the damage together. Before adding one, damage some inputs on purpose and look at a plot like Figure~\ref{fig:why}. If the points do not rise, leave the quality check out of the warning score.
+\item \textbf{Measure quality where the AI looks.} Part of the ECG result comes from hum that the AI's own filter removes. A check placed after the filter would not see it. We did not change this after the test set was opened, so it is a proposal and not a result.
+\item \textbf{Keep the two messages apart.} ``This recording is poor, please repeat it'' and ``do not trust this answer'' are different messages. A quality check can be right about the first and wrong about the second. A device could show both.
+\end{enumerate}
+
+\subsection{Relation to earlier work}
+Our ECG result agrees with \citet{Sathvik2026}, who used other classifiers and other ways of combining the two signals. The ultrasound result fits the study of \citet{BUSBRAdeferral2026}, in which a second signal brought no clear gain on the same images. Like \citet{Steinmetz2026} and \citet{Jaeger2023}, we found no single score that is best everywhere. The new part is the direct comparison: under one protocol, the same recipe can help one input and harm another, and the difference can be traced to the match between visible damage and lost accuracy.
+
+\subsection{Limitations}\label{sec:limits}
+Table~\ref{tab:limits} lists the main limits. The most important one is that all damage was made by us, in equal shares. The results show \emph{how} a quality check can help or harm. They do not show how often each case occurs in a hospital.
+\input{parts/limits.tex}
+
+\subsection{Next steps}
+The next study should use inputs that are poor by nature, not by our hand, and quality measures taken from the signal that the AI really sees. The ECG front end should be built and tested on a signal generator first. Doctors should then be asked whether the light changes their decisions for the better, because a warning that comes on too often is soon ignored.
+
+% =======================================================================================
+\section{Conclusion}
+% =======================================================================================
+@@CONCLUDE@@

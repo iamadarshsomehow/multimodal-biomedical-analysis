@@ -1,0 +1,117 @@
+% =======================================================================================
+\section{Data}\label{sec:data}
+% =======================================================================================
+All data are public and carry no names. Table~\ref{tab:data} gives the numbers of inputs, and the data report in the repository gives the class counts, the licences and the search for copies.
+
+\begin{table}[t]\centering\small
+\caption{Inputs in each part. ECG counts are heartbeats of the three classes used. ``Unknown'' means that the dataset does not say which images belong to the same patient. For CT, 2,000 test images were drawn at random once.}
+\label{tab:data}
+\tab{data}
+\end{table}
+
+\paragraph{X-ray.} PneumoniaMNIST~\citep{Yang2023MedMNIST} contains chest X-rays of children, labelled normal or pneumonia~\citep{Kermany2018}. We used the 224-pixel version and its official split. A copy search found repeated images, and \val{data.xray.removed_copies|int} were removed, always keeping the test copy.
+
+\paragraph{CT.} OrganAMNIST~\citep{Yang2023MedMNIST} contains abdominal CT slices centred on one of 11 organs. They come from the LiTS scans~\citep{Bilic2023LiTS} with organ boxes by \citet{Xu2019}. The task is to name the organ. It is a public benchmark, not a diagnosis.
+
+\paragraph{Ultrasound.} BUS-BRA~\citep{GomezFlores2024} contains 1,875 breast ultrasound images of 1,064 patients, labelled benign or malignant by biopsy. We chose it over the more common BreastMNIST because the images behind BreastMNIST~\citep{AlDhabyani2020} contain many copies and some contradictory labels~\citep{Pawlowska2023}. We split it by patient (about 60, 15 and 25~\%). Images were resized to a square of 224 pixels. Most of them carry burned-in measuring marks or text, which we left in (Section~\ref{sec:limits}).
+
+\paragraph{ECG.} The MIT-BIH Arrhythmia Database~\citep{Moody2001,MITDB} holds 48 half-hour recordings with every beat labelled by experts. We used lead MLII and the inter-patient split of \citet{deChazal2004}, with one change. Record 201 was left out of training, because it comes from the same man as test record 202. Beats were grouped into normal (N), supraventricular (S) and ventricular (V) following the AAMI standard~\citep{EC57}. Fusion (F) and unclassifiable (Q) beats are not classes of our task. Five of the training recordings served as validation data. The AIs were also trained on beats from two further databases~\citep{Greenwald1990,INCARTDB}, because this raised validation accuracy. The recorded noise comes from the MIT-BIH Noise Stress Test Database~\citep{Moody1984,NSTDB}. PhysioNet hosts all four databases~\citep{Goldberger2000,Pollard2026}.
+
+\paragraph{Lungs.} The Montgomery County set~\citep{Jaeger2014QIMS,Jaeger2014TMI,Candemir2014} contains 138 chest X-rays of adults with lung outlines drawn by hand. We split it at random by patient, balanced for tuberculosis.
+
+\paragraph{Outside ultrasound images.} Two further sets were used only for testing: Curated BUSI~\citep{AumenteMaestro2025,AumenteMaestro2026data} and BrEaST~\citep{BrEaST2024}. Adding Curated BUSI to training did not raise validation accuracy, so by our rule the final AIs never saw it.
+
+% =======================================================================================
+\section{Methods}\label{sec:methods}
+% =======================================================================================
+Figure~\ref{fig:overview} shows the experiment. The rules were written down and committed to the repository before any AI was run on test data (Section~\ref{sec:rules}).
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[font=\small, box/.style={draw=black!45, rounded corners=2pt, align=center, minimum height=11mm, text width=30mm, fill=white}, arr/.style={-{Stealth[length=2mm]}, thick, black!65}]
+\node[box] (in) at (0,0) {Clean or damaged\\ test input};
+\node[box] (ai) at (4.6,1.1) {AI answer and\\ calibrated \textbf{confidence}};
+\node[box] (q) at (4.6,-1.1) {Input \textbf{quality},\\ without the answer};
+\node[box, text width=33mm] (f) at (9.3,0) {Two ranks against clean inputs, one \textbf{warning score}};
+\node[box, text width=22mm] (l) at (13.1,0) {Light on\\ or off};
+\draw[arr] (in) |- (ai); \draw[arr] (in) |- (q); \draw[arr] (ai) -| (f); \draw[arr] (q) -| (f); \draw[arr] (f) -- (l);
+\end{tikzpicture}
+\caption{The warning light. The question is whether the lower branch makes the light better at catching mistakes than the upper branch alone.}
+\label{fig:overview}
+\end{figure}
+
+\subsection{The AIs}
+For X-ray, CT and ultrasound we trained ResNet-18 networks~\citep{He2016}, starting from ImageNet weights~\citep{Deng2009}. Training used AdamW with a one-cycle learning rate, for 6, 4 and 7 passes over the data. Images were randomly turned by up to \SI{10}{\degree}, zoomed by up to 10~\% and shifted by up to 5~\%; ultrasound images were also mirrored. Brightness, blur and noise were never changed, so the AIs did not practise on the damage used in the test.
+
+For ECG we trained a small one-dimensional convolutional network. Its input is a window of \SI{3}{\second} around the beat, after a 0.5 to \SI{40}{\hertz} filter, at 180 samples per second. It has one plain convolution, four residual blocks and a final layer that keeps coarse timing, because S beats differ from normal beats mainly by coming early. Rare classes received a higher weight.
+
+For each input we trained five AIs that differ only in the random seed. The last pass was always kept, so no ``best'' pass was picked. As a simple comparison we fitted logistic regression to histograms of edge directions, or to the ECG window itself.
+
+\subsection{Damage}\label{sec:damage}
+Every test input was used clean and at five levels of every damage type (Figure~\ref{fig:gallery}).
+
+\paragraph{Images.} We used the types and strengths of MedMNIST-C~\citep{DiSalvo2024}, which follows ImageNet-C~\citep{Hendrycks2019}: 13 types for X-ray and CT and seven for ultrasound. They cover noise, blur, brightness, contrast, tone, low resolution and compression. We rewrote the functions for current software. Where damage has no random part, our version differs from the original by at most one grey level out of 255.
+
+\paragraph{ECG.} Recorded baseline drift, muscle noise and electrode motion were added at signal-to-noise ratios of 24, 18, 12, 6 and \SI{0}{\decibel}, following the rule of PhysioNet's \texttt{nst} program. Each patient received a different stretch of the noise recording. We added three computed types: \SI{50}{\hertz} mains hum at the same ratios; gaps, in which the signal stands still for one-second pieces covering 5 to 50~\% of the recording; and a coarse converter with 8 to 4 bits. Damaged signals were stored in the same steps of \SI{5}{\micro\volt} as the originals. Without this, the quality check could have recognised damage by its number format.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{gallery.pdf}
+\caption{Examples of damage, drawn from training data. CT is not shown because we do not pass on CT images. X-ray: \citet{Kermany2018}; ultrasound: \citet{GomezFlores2024}; ECG: record 119 of \citet{MITDB}.}
+\label{fig:gallery}
+\end{figure}
+
+\subsection{Input quality}\label{sec:quality}
+Four measures describe each input. None of them uses the AI's answer.
+\begin{itemize}
+\item \textbf{Images:} sharpness (edge energy after light smoothing, relative to contrast), noise~\citep{Immerkaer1996}, contrast (spread of the grey levels) and brightness (their mean).
+\item \textbf{ECG,} over \SI{10}{\second} before filtering: drift (share of power below \SI{1}{\hertz}), high-frequency noise (share above \SI{40}{\hertz}), spikiness (kurtosis) and flatness (share of samples equal to the one before, over the \SI{3}{\second} the AI sees). They follow earlier work on ECG quality~\citep{Li2008,Clifford2012,Behar2013}.
+\end{itemize}
+
+Let $q_j$ be measure $j$ of an input, and let $m_j$, $l_j$ and $h_j$ be the median and the 5th and 95th percentiles of this measure over clean inputs. The distance is
+\begin{equation}
+d_j=\begin{cases}(q_j-m_j)/(h_j-m_j) & q_j\ge m_j\\ (m_j-q_j)/(m_j-l_j) & q_j<m_j\end{cases}
+\qquad Q=-\max_j d_j .
+\label{eq:quality}
+\end{equation}
+The quality score $Q$ is therefore set by the most unusual measure. The clean inputs are training and validation inputs together: up to 5,000 images, or 300 beats from each of 21 patients.
+
+\subsection{Warning scores}\label{sec:scores}
+A higher score means that the AI's answer looks more trustworthy.
+
+\paragraph{Confidence.} With logits $z_k$ and temperature $T$, the calibrated confidence is $C=\max_k \mathrm{softmax}(z/T)_k$~\citep{Hendrycks2017}. The temperature is fitted on clean validation data~\citep{Guo2017}.
+
+\paragraph{Recipe A, lower rank.} Let $r(C)$ and $r(Q)$ be the shares of clean inputs with a lower score. Recipe A takes $\min\{r(C),\,r(Q)\}$: an input is trusted only if both confidence and quality look normal.
+
+\paragraph{Recipe B, gate.} Recipe B takes $\min\{r(C),\,r(Q)/0.05\}$. Quality now matters only when it is among the worst 5~\% of clean inputs. We added this recipe before the test, because made-up data showed that recipe A does harm whenever damage is visible but causes no mistakes.
+
+In both recipes, ties are broken by confidence. No setting was tuned on damaged inputs.
+
+\paragraph{Rivals.} We compared these with the mean of the two ranks, the mean of two z-scores~\citep{Steinmetz2026}, a committee that averages the softmax values of the five AIs~\citep{Lakshminarayanan2017}, and familiarity: minus the distance to the 10th nearest of up to 20,000 training examples on the AI's inner features~\citep{Sun2022}. Familiarity was also used in place of quality in both recipes.
+
+\paragraph{References.} Two further scores are not fair competitors; they show how much there is to gain. The \emph{perfect damage detector} knows which inputs were damaged. The \emph{trained reference} is logistic regression on confidence and the distances $d_j$, trained on damaged validation inputs, always without the damage type it is judged on. It is compared with the same model without the distances.
+
+\subsection{Main measure}\label{sec:augrc}
+Suppose the light sends the least trusted share of inputs to a doctor, and the rest are accepted. The \emph{generalised risk} is the share of all inputs that are both accepted and wrong. The area under the generalised risk--coverage curve (AUGRC)~\citep{Traub2024} averages it over every possible share, from accepting nothing to accepting everything. Lower is better. AUGRC depends on the accuracy of the AI and on how well the score puts mistakes first. We compare scores for the same AI, so accuracy cancels out.
+
+The main result uses a mix in which clean inputs carry half of the weight, and all damage types and levels share the other half equally. In this mix the light meets the situation it is made for: some inputs are damaged, and nobody says which.
+
+\subsection{The alarm}
+For the light itself, one limit must be fixed in advance. We set it so that 10~\% of clean validation inputs are flagged. We report the share of mistakes caught, and the share of right answers that are flagged (false alarms).
+
+\subsection{Statistics}\label{sec:stats}
+The main comparison is AUGRC of recipe A or B minus AUGRC of calibrated confidence, averaged over the five AIs. That gives two comparisons for each of four inputs.
+
+Error bars come from two methods, and we use the wider one. The first is a bootstrap~\citep{Efron1993} with 2,000 draws of whole patients (ultrasound, ECG) or images (X-ray, CT). The second leaves out one patient or image at a time and uses a $t$ distribution. With few patients the bootstrap alone gives intervals that are too narrow~\citep{Cameron2008}. The intervals have a level of 99.375~\%, which is 95~\% corrected for eight comparisons.
+
+A change below 10~\% of the AUGRC of confidence was declared too small to matter. The verdict is ``no useful difference'' if the whole interval lies inside this margin. Otherwise it is ``helps'' if the interval lies below zero, ``harms'' if it lies above zero, and ``unclear'' in all other cases. Everything else in this paper is reported without a verdict. Intervals of secondary results have a level of 95~\% and are not corrected.
+
+\subsection{Rules fixed in advance}\label{sec:rules}
+The rules were approved on 23 December 2026 and revised on 24 December 2026, after an internal review by AI tools that used made-up, training and validation data only. Both versions were committed before any AI was run on test images. When the first version was approved, most final AIs had been trained and their validation scores were known. GitHub's record of the automatic checks dates the last commit of the rules to 03:59 UTC on 24 December; the first test output was saved at 04:01 UTC. The repository was private at that time and the rules were not registered with a third party, so we do not call this a preregistration. Appendix~\ref{app:changes} lists every change.
+
+\subsection{Outlining the lungs}\label{sec:lungsmethod}
+Five small U-Nets~\citep{Ronneberger2015} were trained on clean X-rays to outline the lungs. We compared them with two simple methods: a chain of brightness threshold, opening and closing, and the average training outline, which ignores the picture. The measure is the Dice overlap $2|A\cap B|/(|A|+|B|)$ with the outline drawn by hand. The X-ray damage of Section~\ref{sec:damage} was used here too.
+
+\subsection{Finding the heartbeats}
+The ECG test uses the beat positions marked by experts, also in damaged signals. A real system must find the beats itself. We therefore ran a detector after \citet{Pan1985} on every damaged recording and counted missed and false beats, with a tolerance of \SI{150}{\milli\second}.
+
+\subsection{Demo and report}\label{sec:app}
+A small app shows the light at work. The user picks a public example, damages it, and sees the AI's answer, the light and, on request, the right answer. A second page writes a draft report. It contains entered details, quality notes, measurements, the AI's answer and space for the doctor. If the light is on, the AI's answer is withheld, and the report states that this is \emph{not} a negative result. This wording responds to a study in which clinicians missed more findings when an AI abstained~\citep{Jabbour2025}. No report loses its DRAFT mark until a named doctor records a decision. The app accepts no uploads.
