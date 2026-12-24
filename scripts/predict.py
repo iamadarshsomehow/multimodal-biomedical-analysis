@@ -1,26 +1,39 @@
-"""Run the final AIs on the clean and damaged test set and save every score (runs on Colab).
+"""Run the final AIs on clean and damaged inputs and save every score (runs on Colab).
 
-Usage: python scripts/predict.py NAME MODELS     NAME is xray, ct, ultrasound or ecg; MODELS is the
-model file name without the seed, such as ecg or ecgplus. Refuses to run until docs/protocol.md is approved.
+Usage: python scripts/predict.py NAME [PART]
+NAME is xray, ct, ultrasound or ecg. PART is test (default), or valid for a rehearsal that leaves the test
+set closed. Every finished step is kept in predictions/parts, so a stopped run continues where it was.
+Refuses to run until docs/protocol.md is approved and unless every model matches docs/frozen.json.
 """
+import hashlib
+import json
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
-from functools import partial
+from functools import lru_cache, partial
 from pathlib import Path
 
+import joblib
 import numpy as np
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from warnlight import damage, ecg, models  # noqa: E402
+from warnlight import classical, damage, ecg, models, neighbours  # noqa: E402
 from warnlight.data import ECG_CLASSES, load_part  # noqa: E402
 from warnlight.quality import IMAGE_MEASURES, image_quality  # noqa: E402
 
 WORK = Path("/content/work")
 SEEDS = range(5)
-CT_SAMPLE, CT_SEED = 2000, 2026
+SEED = 2026  # every random choice of a subset
+MOST = {"test": 2000, "learn": 1000}  # CT images used
+REFERENCE, BANK, BEATS = 5000, 20000, 300  # clean inputs for normal quality, training examples, beats per patient
+NEIGHBOURS = (1, 10, 50)
+CLASSES = {"xray": 2, "ct": 11, "ultrasound": 2, "ecg": 3}
+
+
+def some(count, most):
+    return np.sort(np.random.default_rng(SEED).choice(count, most, replace=False)) if count > most else np.arange(count)
 
 
 def measure(x):
@@ -30,83 +43,141 @@ def measure(x):
 
 def hurt_and_measure(job, name, kind, level):
     index, image = job
-    out = damage.damage_image(image, name, kind, level, seed=index)
+    out = image if kind == "clean" else damage.damage_image(image, name, kind, level, seed=index)
     return out, measure(out)
 
 
-def store(logits):
-    """Thousandths as 16-bit integers: small files and exact repeats."""
-    assert np.abs(logits).max() < 32, np.abs(logits).max()
-    return np.rint(logits * 1000).astype(np.int16)
+def image_step(pool, name, x, index, kind, level):
+    out, q = zip(*pool.map(partial(hurt_and_measure, name=name, kind=kind, level=level), zip(index.tolist(), x), chunksize=32))
+    return np.stack(out), np.array(q), None
 
 
-def image_conditions(name):
-    x, y, patient = load_part(WORK, name, "test")
-    index = np.arange(len(x))
-    if name == "ct":
-        index = np.sort(np.random.default_rng(CT_SEED).choice(len(x), CT_SAMPLE, replace=False))
-        x, y = x[index], y[index]
-    group = index if patient is None else patient
-    yield "labels", y.astype(np.int64), group.astype(np.int64)
-    with ProcessPoolExecutor(2) as pool:
-        yield "clean", x, np.array(list(pool.map(measure, x, chunksize=64)))
-        for kind in damage.IMAGE_SETTINGS[name]:
-            for level in range(1, 6):
-                work = partial(hurt_and_measure, name=name, kind=kind, level=level)
-                out, q = zip(*pool.map(work, zip(index.tolist(), x), chunksize=32))
-                yield f"{kind}:{level}", np.stack(out), np.array(q)
-
-
-def ecg_conditions():
+@lru_cache(1)
+def heart():
     z = np.load(WORK / "ecg.npz")
-    names = (*ECG_CLASSES, "F")  # F beats are saved to see how they are labelled, then left out
-    keep = {r: np.isin(z[f"group_{r}"], names) for r in ecg.TEST}
-    label = np.concatenate([[names.index(g) for g in z[f"group_{r}"][keep[r]]] for r in ecg.TEST])
-    yield "labels", label.astype(np.int64), np.repeat(ecg.TEST, [keep[r].sum() for r in ecg.TEST]).astype(np.int64)
-    noises = {k: z[f"noise_{k}"].astype(float) for k in ecg.RECORDED_NOISE}
-    signals = {r: z[f"sig_{r}"].astype(float) for r in ecg.TEST}
-    beats = {r: z[f"beat_{r}"] for r in ecg.TEST}
-    for kind, level in [("clean", 0)] + [(k, s) for k in ecg.ECG_KINDS for s in range(1, 6)]:
-        xs, qs = [], []
-        for r in ecg.TEST:
-            sig = signals[r] if kind == "clean" else ecg.damage_ecg(signals[r], beats[r], kind, level, noises, seed=r)
-            xs.append(ecg.beat_windows(ecg.filter_ecg(sig), beats[r][keep[r]]))
-            qs.append(ecg.ecg_quality(sig, beats[r][keep[r]]))
-        yield "clean" if kind == "clean" else f"{kind}:{level}", np.concatenate(xs), np.concatenate(qs)
+    return {k: z[k] for k in z.files}, {k: z[f"noise_{k}"].astype(float) for k in ecg.RECORDED_NOISE}
 
 
-def valid_quality(name):
-    if name != "ecg":
-        return np.array([measure(i) for i in load_part(WORK, name, "valid")[0]])
-    z = np.load(WORK / "ecg.npz")
-    return np.concatenate([
-        ecg.ecg_quality(z[f"sig_{r}"].astype(float), z[f"beat_{r}"][np.isin(z[f"group_{r}"], ECG_CLASSES)]) for r in ecg.VALID
-    ])
+def ecg_record(job, kind, level):
+    """Beat windows, quality, and how many beats an automatic detector finds on the same signal."""
+    r, rows = job
+    z, noises = heart()
+    sig, beats = z[f"sig_{r}"].astype(float), z[f"beat_{r}"]
+    if kind != "clean":
+        sig = ecg.damage_ecg(sig, beats, kind, level, noises, seed=r)
+    hits = ecg.match_beats(beats, ecg.detect_beats(sig))
+    return ecg.beat_windows(ecg.filter_ecg(sig), beats[rows]), ecg.ecg_quality(sig, beats[rows]), [hits[k] for k in ("found", "missed", "false")]
 
 
-def main(name, tag):
-    assert "Status: approved" in (ROOT / "docs/protocol.md").read_text(encoding="utf-8"), "rules not approved"
-    start, kind = time.time(), "ecg" if name == "ecg" else "image"
+def ecg_step(pool, rows, kind, level):
+    x, q, hits = zip(*pool.map(partial(ecg_record, kind=kind, level=level), rows.items()))
+    return np.concatenate(x), np.concatenate(q), np.array(hits)
+
+
+def beat_rows(records, names, most=None):
+    """Which beats of each record are used, with their class numbers. F is number 3 where it is asked for."""
+    z, _ = heart()
+    rows = {r: np.nonzero(np.isin(z[f"group_{r}"], names))[0] for r in records}
+    if most:
+        rows = {r: v[ecg.spread_out(len(v), most)] for r, v in rows.items()}
+    label = np.concatenate([[names.index(g) for g in z[f"group_{r}"][v]] for r, v in rows.items()])
+    return rows, label.astype(np.int64), np.repeat(list(rows), [len(v) for v in rows.values()]).astype(np.int64)
+
+
+def load_nets(name, tag):
+    frozen = json.loads((ROOT / "docs/frozen.json").read_text())["models"]
     nets = []
     for s in SEEDS:
-        state = torch.load(WORK / f"models/{tag}_{s}.pt")
-        net = models.build(kind, {"xray": 2, "ct": 11, "ultrasound": 2, "ecg": 3}[name], pretrained=False)
-        net.load_state_dict(state)
+        path = WORK / f"models/{tag}_{s}.pt"
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == frozen[path.name], f"{path.name} is not the frozen model"
+        net = models.build("ecg" if name == "ecg" else "image", CLASSES[name], pretrained=False)
+        net.load_state_dict(torch.load(path))
         nets.append(net.cuda().eval())
-    saved = [np.load(WORK / f"models/{tag}_{s}_valid.npz") for s in SEEDS]
-    out = {"valid_logits": store(np.stack([v["logits"] for v in saved])), "valid_labels": saved[0]["labels"], "valid_quality": valid_quality(name).astype(np.float32)}
-    names, logits, quality = [], [], []
-    for condition, x, q in ecg_conditions() if name == "ecg" else image_conditions(name):
-        if condition == "labels":
-            out["labels"], out["group"] = x, q
-            continue
-        names.append(condition)
-        logits.append(store(np.stack([models.predict(n, x, batch=512) for n in nets])))
-        quality.append(q.astype(np.float32))
-        print(name, condition, round(time.time() - start), "s", flush=True)  # no accuracy is printed here
-    (WORK / "predictions").mkdir(exist_ok=True)
-    np.savez_compressed(WORK / f"predictions/{name}.npz", conditions=np.array(names), logits=np.stack(logits), quality=np.stack(quality), models=tag, **out)
-    print(name, "saved", flush=True)
+    return nets
+
+
+def main(name, part="test"):
+    if part == "test":
+        assert "Status: approved" in (ROOT / "docs/protocol.md").read_text(encoding="utf-8"), "rules not approved"
+    tag = json.loads((ROOT / "docs/frozen.json").read_text())["chosen"][name]
+    start, folder = time.time(), WORK / ("predictions" if part == "test" else "rehearsal")
+    (folder / "parts").mkdir(parents=True, exist_ok=True)
+    nets = load_nets(name, tag)
+    is_ecg = name == "ecg"
+    clean_only = [("clean", 0)]
+    steps = clean_only + [(k, s) for k in (ecg.ECG_KINDS if is_ecg else damage.IMAGE_SETTINGS[name]) for s in range(1, 6)]
+    pool = ProcessPoolExecutor(2)
+
+    x, _, _ = load_part(WORK, name, "train", extra=tag.endswith("plus"))
+    x = x[some(len(x), BANK)]
+    banks = [neighbours.predict_with_features(n, x)[1] for n in nets]
+
+    def score(x):
+        logits, near = [], []
+        for net, bank in zip(nets, banks):
+            z, f = neighbours.predict_with_features(net, x)
+            logits.append(z)
+            near.append([neighbours.familiarity(f, bank, k) for k in NEIGHBOURS])
+        logits = np.stack(logits)
+        assert np.abs(logits).max() < 32, np.abs(logits).max()
+        return {"logits": np.rint(logits * 1000).astype(np.int16), "near": np.array(near, np.float32).transpose(1, 0, 2)}
+
+    def run(label, wanted, make):
+        rows = []
+        for kind, level in wanted:
+            path = folder / f"parts/{name}_{label}_{kind}_{level}.npz"
+            if not path.exists():
+                x, q, hits = make(kind, level)
+                extra = {} if hits is None else {"detector": hits}
+                np.savez(path.with_suffix(".tmp.npz"), quality=q.astype(np.float32), **score(x), **extra)
+                path.with_suffix(".tmp.npz").rename(path)
+                print(name, label, kind, level, round(time.time() - start), "s", flush=True)  # no accuracy is printed
+            rows.append(dict(np.load(path)))
+        return {k: np.stack([r[k] for r in rows]) for k in rows[0]}
+
+    def inputs(part, use):
+        """Labels, groups and a maker of damaged versions for one part of the data."""
+        if is_ecg:
+            rows, y, group = beat_rows(getattr(ecg, part.upper()), ECG_CLASSES + (("F",) if use == "test" else ()), 1000 if use == "learn" else None)
+            return y, group, lambda kind, level: ecg_step(pool, rows, kind, level)
+        x, y, patient = load_part(WORK, name, part)
+        index = some(len(x), MOST[use]) if name == "ct" and use in MOST else np.arange(len(x))
+        x, y, group = x[index], y[index].astype(np.int64), index if patient is None else patient[index]
+        return y, group, lambda kind, level: image_step(pool, name, x, index, kind, level)
+
+    out = {"conditions": np.array(["clean" if k == "clean" else f"{k}:{s}" for k, s in steps]), "models": tag, "neighbours": np.array(NEIGHBOURS)}
+    out["valid_labels"], _, make = inputs("valid", "limits")
+    got = run("valid", clean_only, make)
+    out |= {"valid_logits": got["logits"][0], "valid_quality": got["quality"][0], "valid_near": got["near"][0]}
+    out["learn_labels"], _, make = inputs("valid", "learn")
+    got = run("learn", steps, make)
+    out |= {"learn_logits": got["logits"], "learn_quality": got["quality"]}
+
+    if is_ecg:  # normal quality: the same number of clean beats from each of the 21 patients not in the test set
+        rows, _, _ = beat_rows(ecg.TRAIN + ecg.VALID, ECG_CLASSES, BEATS)
+        out["quality_reference"] = ecg_step(pool, rows, "clean", 0)[1].astype(np.float32)
+    else:
+        x = np.concatenate([load_part(WORK, name, p)[0] for p in ("train", "valid")])
+        out["quality_reference"] = np.array(list(pool.map(measure, x[some(len(x), REFERENCE)], chunksize=64)), np.float32)
+
+    out["labels"], out["group"], make = inputs(part, "test")
+    got = run("test", steps, make)
+    out |= {k: got[k] for k in got}
+    simple = joblib.load(WORK / f"models/{name}_classical.joblib")
+    out["classical_logits"] = classical.predict(simple, make("clean", 0)[0]).astype(np.float32)
+
+    if name == "ultrasound":
+        import pandas as pd
+
+        rows = np.load(WORK / "ultrasound.npz")["part"] == part
+        out["device"] = pd.read_csv("/content/data/BUSBRA/BUSBRA/bus_data.csv")["Device"].to_numpy(str)[rows]
+        for other in ("busi", "breast"):
+            z = np.load(WORK / {"busi": "extra_ultrasound.npz", "breast": "outside_breast.npz"}[other])
+            if part == "test":
+                got = run(other, clean_only, lambda kind, level: image_step(pool, name, z["x"], np.arange(len(z["x"])), kind, level))
+                out |= {f"{other}_{k}": got[k][0] for k in got} | {f"{other}_labels": z["y"]}
+    np.savez_compressed(folder / f"{name}.npz", **out)
+    print(name, "saved", round(time.time() - start), "s", flush=True)
 
 
 if __name__ == "__main__":

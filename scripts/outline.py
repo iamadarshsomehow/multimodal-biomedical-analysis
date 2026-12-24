@@ -2,9 +2,10 @@
 
 Usage: python scripts/outline.py train    five U-Nets on clean training images, plus the simple method's
                                           score on training and validation images
-       python scripts/outline.py test     both methods on clean and damaged test images; refuses to run
+       python scripts/outline.py test     U-Net, simple method and average lung shape on clean and damaged test images; refuses to run
                                           until docs/protocol.md is approved
 """
+import hashlib
 import json
 import sys
 import time
@@ -54,8 +55,11 @@ def train():
 
 def test():
     assert "Status: approved" in (ROOT / "docs/protocol.md").read_text(encoding="utf-8"), "rules not approved"
+    shape = outline.average_shape(load("train")[1])
+    frozen = json.loads((ROOT / "docs/frozen.json").read_text())["models"]
     nets = []
     for s in SEEDS:
+        assert hashlib.sha256((WORK / f"models/lungs_{s}.pt").read_bytes()).hexdigest() == frozen[f"lungs_{s}.pt"]
         net = outline.UNet()
         net.load_state_dict(torch.load(WORK / f"models/lungs_{s}.pt"))
         nets.append(net.cuda().eval())
@@ -66,6 +70,7 @@ def test():
             "unet": np.array([[outline.dice(a > 0.5, b) for a, b in zip(p, m)] for p in maps]),
             "expected": np.array([[outline.expected_dice(a) for a in p] for p in maps]),
             "threshold": np.array([outline.dice(outline.threshold_lungs(a), b) for a, b in zip(x, m)]),
+            "template": np.array([outline.dice(shape, b) for b in m]),
             "quality": np.array([[image_quality(a)[k] for k in IMAGE_MEASURES] for a in x]),
         }
 

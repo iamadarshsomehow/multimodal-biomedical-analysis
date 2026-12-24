@@ -123,3 +123,38 @@ def predict(net, x, device="cuda", batch=32):
     out = [torch.sigmoid(net(_input(torch.as_tensor(x[i : i + batch]).to(device))))[:, 0].cpu() for i in range(0, len(x), batch)]
     net.train(was_training)
     return torch.cat(out).numpy()
+
+
+def average_shape(masks):
+    """One fixed outline that ignores the picture: the average training mask, cut where it fits training best."""
+    mean = masks.mean(0)
+    cuts = np.arange(0.2, 0.81, 0.05)
+    best = max(cuts, key=lambda c: np.mean([dice(mean > c, m) for m in masks]))
+    return (mean > best).astype(np.uint8)
+
+
+METHODS = ("unet", "threshold", "template")
+
+
+def evaluate(d, draws=2000, seed=0):
+    """Mean Dice with 95 % bootstrap intervals by patient. The five U-Nets are averaged first."""
+    conditions = [str(c) for c in d["conditions"]]
+    split = [c.split(":") for c in conditions]
+    scores = {"unet": d["unet"].mean(1), "threshold": d["threshold"], "template": d["template"]}
+    n = scores["unet"].shape[1]
+    pick = np.random.default_rng(seed).integers(0, n, (draws, n))
+
+    def row(which):
+        v = {k: s[which].mean(0) for k, s in scores.items()}
+        v |= {f"unet - {k}": v["unet"] - v[k] for k in METHODS[1:]}
+        return {k: {"mean": float(x.mean()), "low": float(np.quantile(x[pick].mean(1), 0.025)), "high": float(np.quantile(x[pick].mean(1), 0.975))} for k, x in v.items()}
+
+    clean = conditions.index("clean")
+    e, u = d["expected"][:, :, :].ravel(), d["unet"].ravel()
+    return {
+        "n_test": n, "clean": row([clean]), "worst_clean_unet": float(scores["unet"][clean].min()),
+        "levels": {lv: row([i for i, s in enumerate(split) if s[-1] == lv and len(s) == 2]) for lv in sorted({s[1] for s in split if len(s) == 2})},
+        "kinds": {k: {s[1]: row([i]) for i, s in enumerate(split) if s[0] == k} for k in dict.fromkeys(s[0] for s in split if len(s) == 2)},
+        "expected_dice_correlation": float(np.corrcoef(e, u)[0, 1]),
+        "share_below_0.9": float((u < 0.9).mean()),
+    }

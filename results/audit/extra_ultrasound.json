@@ -1,0 +1,11 @@
+{
+ "copies_with_train": 0,
+ "copies_with_valid": 0,
+ "copies_with_test": 0,
+ "copies_inside": 0,
+ "added": 386,
+ "by_class": [
+  222,
+  164
+ ]
+}

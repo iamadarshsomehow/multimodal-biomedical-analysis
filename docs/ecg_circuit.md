@@ -10,11 +10,14 @@ It turns the heart's signal, about one thousandth of a volt, into numbers a comp
 
 ```mermaid
 flowchart LR
-  E[3 electrodes] --> R[Safety resistors] --> A[AD8232: x100, blocks slow drift] --> L[x11, blocks fast noise] --> C[Converter, 360 readings per second] --> F[Digital filter 0.5 to 40 Hz] --> Q[Quality check] --> W[Warning light]
+  E[3 electrodes] --> R[Safety resistors] --> A[AD8232: x100, blocks slow drift] --> L[x4, reduces fast noise] --> C[Arduino Nano: 360 readings per second] --> S[ESP32 DevKit: sends over Wi-Fi] --> F[Laptop: digital filters] --> Q[Quality check] --> W[Warning light]
   A -. "electrode loose" .-> W
 ```
 
-## Parts (datasheet Figure 66, "cardiac monitor")
+## Parts
+
+The circuit is the datasheet's "cardiac monitor" (Figure 66) with one change: a lower second gain, because
+the simulation showed that the standard gain cuts off tall beats.
 
 | Part | Value | Why |
 |---|---|---|
@@ -23,68 +26,94 @@ flowchart LR
 | Series resistor, RL | 360 kΩ | same |
 | Pull-up resistors, LA and RA | 10 MΩ each | show when an electrode falls off |
 | High-pass filter | 10 MΩ, 10 MΩ, 1.4 MΩ, two 0.33 µF | removes slow drift |
-| Low-pass filter | 1 MΩ, 1 MΩ, 1.5 nF, 10 nF | removes fast noise |
-| Second gain | 1 MΩ and 100 kΩ | 1 + 1 MΩ / 100 kΩ = 11 |
+| Low-pass filter (changed) | 1.1 MΩ, 1.1 MΩ, 2.2 nF (feedback), 5.6 nF (to REFOUT) | reduces fast noise |
+| Second gain (changed) | 300 kΩ and 100 kΩ | 1 + 300 kΩ / 100 kΩ = 4 |
 | Mid-voltage divider | 10 MΩ, 10 MΩ, 0.1 µF | puts the signal in the middle of the range |
 | Right-leg feedback | 1 nF | cancels hum shared by all electrodes |
+| Arduino Nano | classic 5 V, ATmega328P | measures at a steady rate |
+| ESP32 DevKit | | Wi-Fi only; it does not measure |
+| Level resistors | 1 kΩ and 2 kΩ | bring the Nano's 5 V signal down to 3.3 V |
+| Supply capacitor | 100 µF and 0.1 µF | steadies the 3.3 V line during Wi-Fi bursts |
 
-Ready-made modules often use other values. Measure a module's own corners before trusting the table.
+**Ready-made modules:** their gain is set by tiny soldered parts and may be close to the datasheet's 1100, so
+they may clip tall beats. The lower gain needs those parts changed or our own board. A module is still fine
+for a first test. Measure its gain and corners before trusting this table.
 
 ## Hand calculation
 
 - Low corner: 10 / (2π · 10 MΩ · 0.33 µF) = 0.48 Hz
-- High corner: 1 / (2π · 1 MΩ · √(1.5 nF · 10 nF)) = 41 Hz
-- Gain: 100 × 11 = 1100, so 1 mV at the skin becomes 1.1 V
+- High corner: 1 / (2π · 1.1 MΩ · √(2.2 nF · 5.6 nF)) = 41 Hz
+- Gain: 100 × 4 = 400, so 1 mV at the skin becomes 0.4 V
 
-The simulated circuit is 3 dB down at 0.43 Hz and 44 Hz, close to the design formulas.
+The simulated circuit is 3 dB down at 0.42 Hz and 44 Hz, close to the design formulas.
 
 ## What the simulation found
 
 Two real MIT-BIH recordings (119 from training, 223 from validation) were passed through the circuit
 with 0.1 mV of 50 Hz hum added.
 
-| Question | Arduino Uno (10 bit, 3.3 V reference) | ESP32 (12 bit) |
+| Question | Datasheet gain 1100, Nano | **Our gain 400, Nano** |
 |---|---|---|
-| Smallest step at the electrodes | 2.9 µV | 0.73 µV |
-| Range before clipping | -1.50 to +1.50 mV | -1.36 to +0.73 mV |
-| Samples clipped, 119 / 223 | 3.6 % / 2.1 % | 5.7 % / 4.9 % |
-| Beats found, 119 / 223 | 1987 of 1987 / 2596 of 2605 | 1987 of 1987 / 2605 of 2605 |
+| Smallest step at the electrodes | 2.9 µV | 8.1 µV |
+| Range before clipping | ±1.5 mV | ±4.1 mV |
+| Samples clipped, 119 / 223 | 3.6 % / 2.1 % | 0 % / 0 % |
+| Beats found, 119 / 223 | 1987 of 1987 / 2596 of 2605 | 1987 of 1987 / 2595 of 2605 |
 
-1. **The gain is too high for some people.** Tall beats hit the limit and get flat tops. The beat is still
-   found, but its shape is damaged, and the AI judges shape. In Season 2 the second gain should be
-   lowered: the same datasheet uses a total gain of 400 in its portable monitor (Figure 68).
-2. **An ESP32 wastes half its range.** Its accurate range ends at 2.45 V, but the signal rests at
-   1.65 V. Rest the signal near 1.3 V, or use a separate converter.
+On the original recordings the same detector finds 1987 and 2595 beats, so our design loses none.
+
+1. **Lower gain solves the clipping.** The price is a coarser step, 8.1 µV. The training recordings use 5 µV.
+   A person with beats taller than 4.1 mV would still be clipped.
+2. **Why the ESP32 does not measure.** Its accurate range ends at 2.45 V, so it still clips 1.5 % / 0.2 % of
+   samples with the lower gain. The Nano uses the whole 0 to 3.3 V.
 3. **The circuit alone does not remove mains hum.** At 50 Hz it still passes 60 % of what it passes at
    10 Hz. Short leads, battery power and a digital 50 Hz filter are needed.
+
+![Gain of both designs, and a real recording with and without clipping](../paper/figures/ecg_circuit.png)
 
 The simulation leaves out part tolerances, chip noise, converter non-linearity and electrode movement.
 
 ## Wiring
 
-| AD8232 module pin | Arduino Uno | ESP32 | Note |
-|---|---|---|---|
-| GND | GND | GND | |
-| 3.3V | 3.3V | 3V3 | never 5 V: the chip's limit is 3.5 V |
-| OUTPUT | A0 | GPIO 34 | |
-| LO+ | 10 | 32 | high means LA is loose |
-| LO- | 11 | 33 | high means RA is loose |
-| - | AREF to 3.3V | - | then `analogReference(EXTERNAL)` before any reading |
+**AD8232 to the boards**
+
+| AD8232 pin | Goes to | Note |
+|---|---|---|
+| GND | common ground | joins the Nano's and ESP32's grounds |
+| 3.3V | ESP32 `3V3` | never 5 V: the chip's limit is 3.5 V |
+| OUTPUT | Nano `A0` | |
+| LO+ | Nano `D10` | high means the positive electrode is loose |
+| LO- | Nano `D11` | high means the negative electrode is loose |
+
+**Between the boards**
+
+| From | To | Note |
+|---|---|---|
+| ESP32 `3V3` | Nano `AREF` | call `analogReference(EXTERNAL)` before the first reading, or the chip can be damaged |
+| Nano `D1` (TX) | 1 kΩ, then ESP32 `GPIO16` (RX2) | |
+| ESP32 `GPIO16` | 2 kΩ to ground | with the 1 kΩ, turns 5 V into 3.3 V |
+| battery 5 V | Nano `5V` and ESP32 `VIN` (or `5V`) | disconnect the battery before plugging in USB |
+
+- Do not use the Nano's own 3.3 V pin: on many Nanos it works only while USB is connected.
+- Disconnect the wire on Nano `D1` while uploading code, because USB uses the same pin.
+- Pin names differ between ESP32 boards. Check the board's own diagram; on some, GPIO16 is already in use.
+- Keep the AD8232 and its leads away from the ESP32's antenna.
 
 Electrodes for a signal like lead II, which the AI learned from: the positive input at the lower left ribs,
 the negative input below the right collarbone, the driven electrode at the lower right ribs. On modules
 the wires are marked by colour or letter in different ways, so follow the input signs, not the colours.
 
 Take 360 readings per second with a hardware timer, to match the training data. The converter must not
-wait for the USB link, so send readings from a buffer.
+wait for the serial link, so send readings from a buffer. Number every packet: Wi-Fi can lose some, and the
+laptop must show a gap as missing signal, not join the pieces.
 
 ## Safety
 
-- **Battery power only.** Run the laptop on its battery with the charger unplugged, and connect nothing
-  else that is plugged into the wall.
+- **Battery power only.** Run both boards from one USB power bank that is not charging. With Wi-Fi, no cable
+  joins the person to the laptop. Never attach electrodes while a USB cable is connected to either board.
 - The largest steady fault current between two electrodes is 3.3 V / 360 kΩ = 9.2 µA. The datasheet asks
   for no more than 10 µA. IEC 60601-1 (2005, Table 3) allows 10 µA of direct current in normal use.
-  Meeting this one number does not make the circuit certified or safe in every fault.
+  If one fault put the 5 V supply on the electrodes, it would be 13.9 µA; the standard allows 50 µA with a
+  single fault. Meeting these numbers does not make the circuit certified or safe in every fault.
 - Do not use it on anyone with a pacemaker or other implant, during a storm, on broken skin, or with a
   defibrillator.
 - An adult who understands the risks must be present. A qualified person should check the build first.
@@ -96,8 +125,9 @@ wait for the USB link, so send readings from a buffer.
 2. Feed in a test signal from a battery-powered generator through a 1000:1 divider. Compare gain and corners
    with the simulation.
 3. Pull off each lead and check that the loose-electrode signal turns the warning light on.
-4. Play recorded heartbeats through the divider and repeat the beat count above.
-5. Only then, with the teacher's agreement and any approval the institution needs, record from a volunteer.
+4. Compare the noise with Wi-Fi off and on, and count lost packets.
+5. Play recorded heartbeats through the divider and repeat the beat count above.
+6. Only then, with the teacher's agreement and any approval the institution needs, record from a volunteer.
 
 ## Not known until it is built
 

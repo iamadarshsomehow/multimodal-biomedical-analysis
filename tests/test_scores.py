@@ -83,3 +83,27 @@ def test_bootstrap_keeps_patients_whole():
     for w in scores.bootstrap_weights(patient, 20, seed=0):
         assert all(len(set(w[patient == p])) == 1 for p in range(30))
         assert w.sum() == 120
+
+
+def test_ties_are_broken_by_confidence_even_when_the_two_reference_sets_differ_in_size():
+    clean_c, clean_q = np.linspace(0.5, 1, 1000), np.linspace(-1, 0, 7)
+    c = np.linspace(0.5, 1, 200)
+    worse = np.minimum(scores.rank(c, clean_c), scores.rank(np.full(200, -0.4), clean_q))
+    s = scores.combine(c, np.full(200, -0.4), clean_c, clean_q)
+    assert (np.diff(s) > 0).all()
+    assert (np.argsort(s, kind="stable") == np.lexsort((c, worse))).all()
+
+
+def test_gate_ignores_ordinary_quality_and_acts_on_unusual_quality():
+    clean = np.linspace(0, 1, 1001)
+    ordinary = scores.gate(np.array([0.3, 0.6]), np.array([0.9, 0.06]), clean, clean)
+    assert ordinary[1] > ordinary[0]  # quality at the 6th percentile is still ordinary
+    unusual = scores.gate(np.array([0.3, 0.6]), np.array([0.9, 0.005]), clean, clean)
+    assert unusual[1] < unusual[0]
+
+
+def test_mistakes_caught_when_every_score_flags_the_same_share():
+    score, wrong = np.arange(10.0), np.array([1, 1, 0, 0, 0, 0, 0, 0, 1, 1], bool)
+    assert scores.caught_at(score, wrong, 0.2) == pytest.approx(0.5)
+    assert scores.caught_at(score, wrong, 0.1) == pytest.approx(0.25)
+    assert scores.caught_at(np.zeros(10), wrong, 0.3) == pytest.approx(0.3)  # all tied: no better than chance

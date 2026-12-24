@@ -1,0 +1,227 @@
+"""Demo app: damage a medical input, see whether the AI still gets it right, and whether the light warns you.
+
+Start it with:  streamlit run app/app.py
+Research prototype for education. Uses only the public examples in app/examples.npz; nothing can be uploaded.
+"""
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import cv2
+import numpy as np
+import streamlit as st
+import torch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from warnlight import damage, ecg, light, models, report  # noqa: E402
+from warnlight.quality import IMAGE_MEASURES, image_quality  # noqa: E402
+
+ORGANS = ("bladder", "left thigh bone", "right thigh bone", "heart", "left kidney", "right kidney", "liver", "left lung", "right lung", "pancreas", "spleen")
+CLASSES = {"xray": ("normal", "pneumonia"), "ct": ORGANS, "ultrasound": ("benign", "malignant"), "ecg": ("normal beat", "early beat from above the ventricles (S)", "early beat from the ventricles (V)")}
+QUESTION = {"xray": "Is this child's chest X-ray normal, or does it show pneumonia?", "ct": "Which organ is in the middle of this CT slice?",
+            "ultrasound": "Is this breast lump benign or malignant?", "ecg": "What kind of heartbeat is marked in the middle?"}
+SHORT = {"xray": "Chest X-ray", "ct": "CT slice", "ultrasound": "Ultrasound", "ecg": "ECG"}
+WORDS = {"gaussian_noise": "Grainy noise", "speckle_noise": "Speckle", "shot_noise": "Too little light (shot noise)", "impulse_noise": "Dead pixels", "gaussian_blur": "Blur",
+         "motion_blur": "Patient moved", "brightness_up": "Too bright", "brightness_down": "Too dark", "contrast_up": "Too much contrast", "contrast_down": "Washed out",
+         "gamma_up": "Tone shift, darker", "gamma_down": "Tone shift, lighter", "pixelate": "Low resolution", "jpeg": "Squeezed file (JPEG)", "baseline_wander": "Breathing drift",
+         "muscle": "Muscle tremor", "electrode_motion": "Loose electrode", "mains_hum": "Mains hum", "dropout": "Signal gaps", "coarse_adc": "Cheap converter"}
+
+st.set_page_config(page_title="Warning light for medical AI", page_icon="\U0001f6a6", layout="wide")
+
+
+@st.cache_resource
+def pack():
+    return dict(np.load(ROOT / "app/examples.npz")), json.loads((ROOT / "app/settings.json").read_text(encoding="utf-8"))
+
+
+@st.cache_resource
+def network(name):
+    torch.set_num_threads(4)
+    net = models.build("ecg" if name == "ecg" else "image", len(CLASSES[name]), pretrained=False)
+    net.load_state_dict(torch.load(ROOT / "models" / pack()[1][name]["model"], map_location="cpu"))
+    return net.eval()
+
+
+def example_count(name):
+    z = pack()[0]
+    return sum(k.startswith("ecg_signal") for k in z) if name == "ecg" else len(z[f"{name}_labels"])
+
+
+@st.cache_data(show_spinner="The AI is looking...")
+def look_at(name, number, kind, level):
+    """The damaged input, the light's decision, the right answer and any measurements."""
+    z, settings = pack()
+    if name == "ecg":
+        sig, beats = z[f"ecg_signal_{number}"].astype(float), z[f"ecg_beats_{number}"]
+        noises = {k: z[f"noise_{k}"].astype(float) for k in ecg.RECORDED_NOISE}
+        shown = ecg.damage_ecg(sig, beats, kind, level, noises, seed=int(z[f"ecg_seed_{number}"]))
+        middle = [int(beats[np.argmin(np.abs(beats - len(sig) // 2))])]
+        x, measures, right = ecg.beat_windows(ecg.filter_ecg(shown), middle), ecg.ecg_quality(shown, middle)[0], int(z[f"ecg_label_{number}"])
+        found = ecg.detect_beats(shown)
+        gaps = np.diff(found) / ecg.FS
+        facts = [("Beats found in 30 seconds", str(len(found)), ""), ("Average heart rate", f"{60 / gaps.mean():.0f}" if len(gaps) else "not measurable", "beats per minute")]
+    else:
+        shown = damage.damage_image(z[f"{name}_images"][number], name, kind, level, seed=number) if level else z[f"{name}_images"][number]
+        q = image_quality(shown)
+        x, measures, right = shown[None], [q[k] for k in IMAGE_MEASURES], int(z[f"{name}_labels"][number])
+        facts = [("Average brightness", f"{shown.mean():.0f}", "of 255"), ("Contrast (spread of brightness)", f"{shown.std():.0f}", "of 255")]
+    judged = light.judge(models.predict(network(name), x, device="cpu")[0], measures, settings[name])
+    names = ecg.ECG_MEASURES if name == "ecg" else IMAGE_MEASURES
+    notes = report.quality_notes(measures, light.quality_score(settings[name]), names)
+    return shown, judged, right, notes, facts
+
+
+def trace(sig, seconds=6):
+    """The middle of an ECG as a chart, with the judged beat marked."""
+    import altair as alt
+    import pandas as pd
+
+    mid, half = len(sig) // 2, seconds * ecg.FS // 2
+    piece = sig[mid - half : mid + half : 2]
+    t = np.arange(len(piece)) * 2 / ecg.FS - seconds / 2
+    line = alt.Chart(pd.DataFrame({"seconds": t, "millivolts": piece})).mark_line(strokeWidth=1.6, color="#257de0").encode(
+        x=alt.X("seconds", title="Seconds from the marked beat"), y=alt.Y("millivolts", title="Millivolts", scale=alt.Scale(zero=False)))
+    band = alt.Chart(pd.DataFrame({"a": [-0.3], "b": [0.3]})).mark_rect(opacity=0.12, color="#f2a600").encode(x="a", x2="b")
+    return (band + line).properties(height=330)
+
+
+def show_input(name, shown):
+    if name == "ecg":
+        st.altair_chart(trace(shown), width="stretch")
+    else:
+        st.image(cv2.resize(shown, (448, 448), interpolation=cv2.INTER_CUBIC), width=448)
+
+
+def light_card(judged):
+    if judged["light_on"]:
+        why = "The picture or signal does not look like the clean ones the AI learned from." if judged["reason"] == "quality" else "The AI is not sure enough about its own answer."
+        st.markdown(f'<div class="card on"><b>\u26a0\ufe0f Warning light ON</b><br>{why}</div>', unsafe_allow_html=True)
+    else:
+        st.markdown('<div class="card off"><b>\u2713 Warning light off</b><br>Nothing unusual was noticed. The AI can still be wrong.</div>', unsafe_allow_html=True)
+
+
+def choose():
+    """The controls shared by all pages. The choice is kept when the page changes."""
+    keep = st.session_state.setdefault("choice", {"name": "xray", "number": 0, "kind": None, "level": 0})
+    name = st.segmented_control("Input", list(SHORT), format_func=SHORT.get, default=keep["name"], key="w_name") or keep["name"]
+    if name != keep["name"]:
+        keep |= {"name": name, "number": 0, "kind": None, "level": 0}
+    kinds = list(ecg.ECG_KINDS if name == "ecg" else damage.IMAGE_SETTINGS[name])
+    number = st.selectbox("Example", range(example_count(name)), index=keep["number"], format_func=lambda i: f"Example {i + 1}", key=f"w_number_{name}")
+    kind = st.selectbox("Damage", kinds, index=kinds.index(keep["kind"]) if keep["kind"] in kinds else 0, format_func=WORDS.get, key=f"w_kind_{name}")
+    level = st.slider("How bad? (0 is undamaged)", 0, 5, keep["level"], key=f"w_level_{name}")
+    keep |= {"name": name, "number": number, "kind": kind, "level": level}
+    return name, number, kind, level
+
+
+def fool():
+    st.title("Can you fool the AI?")
+    st.write("Pick an input and damage it. Try to make the AI give a **wrong answer while the warning light stays off**.")
+    left, middle, right = st.columns((1, 1.6, 1.2), gap="large")
+    with left:
+        name, number, kind, level = choose()
+    shown, judged, truth, notes, _ = look_at(name, number, kind, level)
+    with middle:
+        show_input(name, shown)
+    with right:
+        st.caption(QUESTION[name])
+        st.markdown(f"The AI says: **{CLASSES[name][judged['answer']]}**, and is **{judged['confidence']:.0%}** sure.")
+        light_card(judged)
+        for n in notes[:2]:
+            st.caption(n)
+        if st.toggle("Show the right answer", key=f"truth_{name}_{number}"):
+            wrong, on = judged["answer"] != truth, judged["light_on"]
+            text = {(True, False): "**You fooled it.** The AI is wrong and the light stayed off.", (True, True): "**Caught.** The AI is wrong, and the light warned you.",
+                    (False, True): "**False alarm.** The AI is right, but the light came on.", (False, False): "**All good.** The AI is right and the light is off."}[(wrong, on)]
+            st.markdown(f"Right answer: **{CLASSES[name][truth]}**")
+            st.markdown(text)
+            tries = st.session_state.setdefault("tries", {})
+            tries[(name, number, kind if level else "", level)] = (wrong, on)
+            total = lambda w, o: sum(v == (w, o) for v in tries.values())
+            st.caption(f"Your tries so far: fooled {total(True, False)}, caught {total(True, True)}, false alarms {total(False, True)}, all good {total(False, False)}")
+
+
+def doctor():
+    st.title("Draft report and doctor's decision")
+    st.write("How the AI would fit into real work: it only drafts. If the light is on it stays silent, and nothing is final until a doctor decides.")
+    left, right = st.columns((1, 1.5), gap="large")
+    with left:
+        name, number, kind, level = choose()
+        shown, judged, _, notes, facts = look_at(name, number, kind, level)
+        show_input(name, shown)
+        st.caption("Made-up details only. Never type a real patient's name or data.")
+        age, reason = st.text_input("Age (made up)", "34"), st.text_input("Reason for the test (made up)", "Cough for one week" if name == "xray" else "Check-up")
+    case = report.Case(name, f"Example {number + 1}", CLASSES[name][judged["answer"]], judged["confidence"], judged["light_on"],
+                       {"Age": age, "Reason for the test": reason, "Damage added": f"{WORDS[kind]}, level {level}" if level else "none"}, notes, facts)
+    with right:
+        with st.form("review"):
+            options = ["own reading"] if case.light_on else list(report.DECISIONS)
+            who = st.text_input("Doctor's name (for this demo)")
+            decision = st.radio("Decision", options, format_func=lambda d: {"agree": "I agree with the AI", "disagree": "I disagree with the AI", "own reading": "I give my own reading"}[d], horizontal=True)
+            words = st.text_area("Doctor's own words")
+            sent = st.form_submit_button("Approve the report", type="primary")
+        if sent:
+            try:
+                case = report.review(case, who, decision, words, datetime.now().strftime("%Y-%m-%d %H:%M"))
+            except ValueError as error:
+                st.error(str(error))
+        page = report.to_html(case)
+        st.html(page)
+        st.download_button("Save this report", page, f"report_{name}_{number + 1}.html", "text/html")
+
+
+def tools():
+    st.title("What a computer does to a picture")
+    st.write("Simple image tools, without any AI. They are the building blocks that came before networks like ours.")
+    left, right = st.columns((1, 2.6), gap="large")
+    with left:
+        name, number, kind, level = choose()
+    shown, *_ = look_at(name, number, kind, level)
+    with right:
+        if name == "ecg":
+            st.caption("Before")
+            st.altair_chart(trace(shown), width="stretch")
+            st.caption("After a 0.5 to 40 Hz filter, which removes drift and much of the hum")
+            st.altair_chart(trace(ecg.filter_ecg(shown)), width="stretch")
+            return
+        limit, dark = cv2.threshold(shown, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        views = {"Original": shown, "Noise removed (median filter)": cv2.medianBlur(shown, 5), "Contrast boosted (CLAHE)": cv2.createCLAHE(3.0, (8, 8)).apply(shown),
+                 "Edges (Canny)": cv2.Canny(cv2.GaussianBlur(shown, (5, 5), 0), 40, 110), f"Split by brightness at {limit:.0f} (Otsu)": dark}
+        cells = st.columns(3)
+        for i, (title, image) in enumerate(views.items()):
+            cells[i % 3].image(image, caption=title, width="stretch")
+
+
+def results():
+    st.title("How well does the light work?")
+    path = ROOT / "results/results.json"
+    if not path.exists():
+        st.info("The results file is not there yet.")
+        return
+    r = json.loads(path.read_text(encoding="utf-8"))
+    st.write("Measured on test data that the AIs had never seen. The rules were fixed before the test.")
+    rows = []
+    for k, title in SHORT.items():
+        m, a = r[k]["main"]["gated"], r[k]["scores"]["gated"]["alarm"]
+        rows.append({"Input": title, "AI right, clean inputs": f"{r[k]['accuracy']['clean']:.0%}", "AI right, damaged inputs": f"{r[k]['accuracy']['damaged']:.0%}",
+                     "Mistakes the light caught": f"{a['mistakes_caught']:.0%}", "False alarms, clean inputs": f"{a['false_alarms_clean']:.0%}", "Does the quality check help?": m["verdict"]})
+    st.dataframe(rows, hide_index=True, width="stretch")
+    st.caption("Mistakes caught: on a mix of half clean and half damaged inputs. The last column compares the light with confidence alone.")
+    picture = ROOT / "paper/figures/main_result.png"
+    if picture.exists():
+        st.image(str(picture), width=760)
+
+
+st.markdown("""<style>.card{border-radius:8px;padding:14px 16px;margin:10px 0;color:#191919;line-height:1.45}
+.on{background:#fff1e6;border-left:8px solid #dc3c3d}.off{background:#eaf7ec;border-left:8px solid #0aac23}</style>""", unsafe_allow_html=True)
+pages = [st.Page(fool, title="Fool the AI", icon=":material/sports_esports:", default=True), st.Page(doctor, title="Report and doctor", icon=":material/assignment:"),
+         st.Page(tools, title="Image tools", icon=":material/tune:"), st.Page(results, title="Results", icon=":material/monitoring:")]
+page = st.navigation(pages, position="top")
+if not all((ROOT / "app" / f).exists() for f in ("examples.npz", "settings.json")) or not (ROOT / "models").exists():
+    st.error("The app's data pack or the trained models are missing. See the README.")
+    st.stop()
+page.run()
+st.divider()
+st.caption(report.NOTICE)

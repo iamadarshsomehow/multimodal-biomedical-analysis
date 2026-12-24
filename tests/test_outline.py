@@ -62,3 +62,22 @@ def test_unet_learns_and_repeats_for_a_seed():
     assert p.shape == (8, 64, 64) and 0 <= p.min() and p.max() <= 1
     assert np.mean([outline.dice(a > 0.5, b) for a, b in zip(p, mt)]) > 0.9
     np.testing.assert_allclose(p, run(), atol=1e-4)
+
+
+def test_template_is_the_average_shape_with_the_best_cut_on_training_images():
+    masks = np.zeros((10, 32, 32), np.uint8)
+    masks[:, 8:24, 8:24] = 1
+    masks[:2, :, :8] = 1  # rare extra area, must be left out
+    shape = outline.average_shape(masks)
+    np.testing.assert_array_equal(shape, masks[-1])
+
+
+def test_lung_results_have_intervals_and_find_the_better_method():
+    rng = np.random.default_rng(0)
+    c, n = ["clean", "blur:1", "blur:2"], 34
+    d = {"conditions": np.array(c), "unet": rng.uniform(0.94, 0.98, (3, 5, n)), "expected": rng.uniform(0.9, 1, (3, 5, n)),
+         "threshold": rng.uniform(0.6, 0.9, (3, n)), "template": rng.uniform(0.7, 0.8, (3, n)), "quality": np.zeros((3, n, 4))}
+    r = outline.evaluate(d, draws=200)
+    assert r["clean"]["unet"]["low"] < r["clean"]["unet"]["mean"] < r["clean"]["unet"]["high"]
+    assert r["clean"]["unet - threshold"]["low"] > 0 and r["levels"]["2"]["unet - template"]["low"] > 0
+    assert set(r["kinds"]) == {"blur"} and r == outline.evaluate(d, draws=200)

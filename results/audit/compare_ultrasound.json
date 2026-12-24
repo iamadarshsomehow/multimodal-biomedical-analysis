@@ -1,0 +1,191 @@
+{
+ "pixelate": [
+  {
+   "our_change": 11.604199835647309,
+   "their_change": 11.604199835647309,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 12.465974550374261,
+   "their_change": 12.465974550374261,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 13.946570042287417,
+   "their_change": 13.946570042287417,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 15.49002223517799,
+   "their_change": 15.49002223517799,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 17.49519157196345,
+   "their_change": 17.49519157196345,
+   "largest_pixel_difference": 0
+  }
+ ],
+ "jpeg": [
+  {
+   "our_change": 4.066178583353536,
+   "their_change": 4.066178583353536,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 5.159549140981858,
+   "their_change": 5.159549140981858,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 7.1816002253217635,
+   "their_change": 7.1816002253217635,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 8.734123835152165,
+   "their_change": 8.734123835152165,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 10.417424780190066,
+   "their_change": 10.417424780190066,
+   "largest_pixel_difference": 0
+  }
+ ],
+ "speckle_noise": [
+  {
+   "our_change": 5.510709651379748,
+   "their_change": 5.509822248514816,
+   "largest_pixel_difference": null
+  },
+  {
+   "our_change": 8.209825067727449,
+   "their_change": 8.20871435484061,
+   "largest_pixel_difference": null
+  },
+  {
+   "our_change": 10.867201287693739,
+   "their_change": 10.884086169840387,
+   "largest_pixel_difference": null
+  },
+  {
+   "our_change": 13.489691439771995,
+   "their_change": 13.52521081250398,
+   "largest_pixel_difference": null
+  },
+  {
+   "our_change": 16.150734445197628,
+   "their_change": 16.11193283076149,
+   "largest_pixel_difference": null
+  }
+ ],
+ "motion_blur": [
+  {
+   "our_change": 13.79037467746737,
+   "their_change": 12.264339047582462,
+   "largest_pixel_difference": null
+  },
+  {
+   "our_change": 15.986914562594945,
+   "their_change": 16.28427751181128,
+   "largest_pixel_difference": null
+  },
+  {
+   "our_change": 17.33484904650518,
+   "their_change": 16.776567370580064,
+   "largest_pixel_difference": null
+  },
+  {
+   "our_change": 17.40950412803172,
+   "their_change": 17.38440940568066,
+   "largest_pixel_difference": null
+  },
+  {
+   "our_change": 18.972758152644214,
+   "their_change": 18.677581037602682,
+   "largest_pixel_difference": null
+  }
+ ],
+ "brightness_up": [
+  {
+   "our_change": 31.11976775988121,
+   "their_change": 31.11976775988121,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 38.5279139797446,
+   "their_change": 38.5279139797446,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 45.40569344448944,
+   "their_change": 45.40569344448944,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 58.542791927894775,
+   "their_change": 58.542791927894775,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 70.77646456730861,
+   "their_change": 70.77646456730861,
+   "largest_pixel_difference": 0
+  }
+ ],
+ "brightness_down": [
+  {
+   "our_change": 37.53463909576251,
+   "their_change": 37.53463909576251,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 41.45817308217948,
+   "their_change": 41.45817308217948,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 45.781286270115324,
+   "their_change": 45.781286270115324,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 49.83835694111186,
+   "their_change": 49.83835694111186,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 58.12951484474794,
+   "their_change": 58.12951484474794,
+   "largest_pixel_difference": 0
+  }
+ ],
+ "contrast_down": [
+  {
+   "our_change": 3.57220882365429,
+   "their_change": 3.57220882365429,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 7.072708222051325,
+   "their_change": 7.072708222051325,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 10.597271477142355,
+   "their_change": 10.597271477142355,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 14.117142706516008,
+   "their_change": 14.117142706516008,
+   "largest_pixel_difference": 0
+  },
+  {
+   "our_change": 21.167596132448526,
+   "their_change": 21.167596132448526,
+   "largest_pixel_difference": 0
+  }
+ ]
+}

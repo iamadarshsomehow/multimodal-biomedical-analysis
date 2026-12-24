@@ -35,6 +35,8 @@ def _accept_curve(score, wrong, weight):
     Inputs with equal scores are accepted together."""
     score, wrong = np.asarray(score, float), np.asarray(wrong, float)
     w = np.ones(len(score)) if weight is None else np.asarray(weight, float)
+    if (w == 0).any():
+        score, wrong, w = score[w > 0], wrong[w > 0], w[w > 0]
     order = np.argsort(-score, kind="stable")
     s = score[order]
     last = np.r_[s[1:] != s[:-1], True]
@@ -82,15 +84,34 @@ class QualityScore:
         self.below = np.maximum(self.middle - low, 1e-6)
         self.above = np.maximum(high - self.middle, 1e-6)
 
-    def __call__(self, measures):
+    def parts(self, measures):
+        """Distances below and above the middle as separate columns, none negative."""
         d = np.asarray(measures, float) - self.middle
-        return -np.where(d < 0, -d / self.below, d / self.above).max(axis=1)
+        return np.concatenate([np.maximum(-d / self.below, 0), np.maximum(d / self.above, 0)], axis=-1)
+
+    def __call__(self, measures):
+        return -self.parts(measures).max(axis=-1)
 
 
 def combine(confidence, quality, clean_confidence, clean_quality):
-    """The worse of the two ranks. Ties are broken by confidence, by less than one rank step."""
+    """The worse of the two ranks. Ties are broken by confidence, by less than the smallest rank step."""
     worse = np.minimum(rank(confidence, clean_confidence), rank(quality, clean_quality))
-    return worse + 0.5 / len(clean_confidence) * np.asarray(confidence)
+    return worse + 0.5 / (len(clean_confidence) * len(clean_quality)) * np.asarray(confidence)
+
+
+GATE = 0.05
+
+
+def gate(confidence, quality, clean_confidence, clean_quality):
+    """Confidence rank, lowered only when quality is among the worst 5 % of clean inputs."""
+    worse = np.minimum(rank(confidence, clean_confidence), rank(quality, clean_quality) / GATE)
+    return worse + 0.5 / (len(clean_confidence) * len(clean_quality)) * np.asarray(confidence)
+
+
+def caught_at(score, wrong, share, weight=None):
+    """Share of all mistakes caught when exactly the given share of inputs is flagged, lowest scores first."""
+    accepted, missed = _accept_curve(score, wrong, weight)
+    return float(1 - np.interp(1 - share, accepted, missed) / missed[-1]) if missed[-1] > 0 else float("nan")
 
 
 def alarm_limit(clean_score, share=0.10):

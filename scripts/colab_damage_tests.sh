@@ -1,10 +1,7 @@
 #!/bin/bash
-# Runs on Colab in the background: wait for training, choose the models by the rule, then predict.
+# Runs on Colab: the damage tests with the frozen models. Finished steps are kept, so it can be run again
+# after a dropped session. Before it: colab_setup.sh, and the model files in /content/work/models.
 cd "$(dirname "$0")/.."
-W=/content/work
-rm -f $W/finished3
-until [ -f $W/finished2 ]; do sleep 5; done
-python scripts/choose_models.py > $W/choice.txt 2>&1
-while read -r name tag; do python scripts/predict.py "$name" "$tag" || echo "FAILED $name"; done < $W/choice.txt > $W/predict.txt 2>&1
-for n in ct; do python scripts/compare_medmnistc.py $n; done > $W/logc_ct.txt 2>&1
-echo ALL > $W/finished3
+for n in ultrasound xray ecg ct; do python scripts/predict.py $n || echo "FAILED $n"; done
+python scripts/outline.py test || echo "FAILED lungs"
+echo TESTS-DONE

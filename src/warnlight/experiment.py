@@ -1,10 +1,15 @@
 """The main experiment: turn saved predictions into the results fixed in docs/protocol.md."""
-import numpy as np
+from itertools import combinations
 
-from . import scores
+import numpy as np
+from scipy.stats import t as student
+
+from . import fusion, scores
 
 DRAWS = 2000
-COMPARISONS = 4  # one main comparison per input
+RECIPES = ("combined", "gated")
+COMPARISONS = 4 * len(RECIPES)  # two recipes on four inputs
+MARGIN = 0.10  # a change smaller than this share of the confidence score's AUGRC is not useful
 
 
 def mix_weights(conditions, n, damaged):
@@ -41,122 +46,198 @@ def augrc_draws(score, wrong, weight, group, draws):
     return ((draws @ table) * draws).sum(1) / (draws @ size) ** 2
 
 
-def verdict(low, high):
+def verdict(low, high, margin):
+    if -margin < low and high < margin:
+        return "no useful difference"
     return "helps" if high < 0 else "harms" if low > 0 else "unclear"
+
+
+def ledger(score, wrong, damaged, weight):
+    """AUGRC split by who is compared with whom: a mistake and a right answer, each clean or damaged.
+
+    Each part is the weight of pairs in which the mistake is trusted more. The parts plus half the squared
+    error rate add up to AUGRC."""
+    w = weight / weight.sum()
+    out = {}
+    for a, mistakes in (("clean", wrong & ~damaged), ("damaged", wrong & damaged)):
+        for b, right in (("clean", ~wrong & ~damaged), ("damaged", ~wrong & damaged)):
+            use = mistakes | right
+            area = scores.auroc_f(score[use], wrong[use], w[use])
+            out[f"{a} mistake, {b} right"] = 0.0 if np.isnan(area) else float(w[mistakes].sum() * w[right].sum() * (1 - area))
+    return out
+
+
+def warning_scores(d, seed):
+    """All warning scores for test inputs and clean validation inputs.
+
+    Returns {name: one entry per AI with test score [condition, input], validation score, mistakes and
+    temperature}. The committee counts as one AI.
+    """
+    quality = scores.QualityScore(d["quality_reference"])
+    q, qv, qr = quality(d["quality"]), quality(d["valid_quality"]), quality(d["quality_reference"])
+    damaged = np.array([c != "clean" for c in d["conditions"]])[:, None]
+    rng = np.random.default_rng(seed)
+    out = {}
+
+    def add(name, test, valid, wrong, t=1.0):
+        out.setdefault(name, []).append({"test": test, "valid": valid, "wrong": wrong, "temperature": t})
+
+    def recipes(logits, valid_logits, plain, prefix, others=()):
+        wrong = logits.argmax(-1) != d["labels"]
+        t = scores.fit_temperature(valid_logits, d["valid_labels"])
+        c, cv = scores.softmax(logits / t).max(-1), scores.softmax(valid_logits / t).max(-1)
+        add(plain, c, cv, wrong, t)
+        for name, rule in (("combined", scores.combine), ("gated", scores.gate), *others):
+            add(prefix + name, rule(c, q, cv, qr), rule(cv, qv, cv, qr), wrong, t)
+        return c, cv, wrong, t
+
+    for i in range(d["logits"].shape[1]):
+        logits, valid_logits = d["logits"][:, i].astype(float), d["valid_logits"][i].astype(float)
+        c, cv, wrong, t = recipes(logits, valid_logits, "calibrated", "", (("mean_rank", fusion.mean_rank), ("mean_z", fusion.mean_z)))
+        add("confidence", scores.softmax(logits).max(-1), scores.softmax(valid_logits).max(-1), wrong)
+        add("quality", q, qr, wrong)
+        add("random", rng.random(q.shape), rng.random(qr.shape), wrong)
+        add("damage_detector", c - 2 * damaged, cv, wrong)  # knows for certain which inputs were damaged
+        if "familiarity" in d:
+            f, fv = d["familiarity"][:, i].astype(float), d["valid_familiarity"][i].astype(float)
+            add("familiarity", f, fv, wrong)
+            add("familiarity_combined", scores.combine(c, f, cv, fv), scores.combine(cv, fv, cv, fv), wrong)
+            add("familiarity_gated", scores.gate(c, f, cv, fv), scores.gate(cv, fv, cv, fv), wrong)
+        if "learn_logits" in d:
+            learn = d["learn_logits"][:, i].astype(float)
+            missed = learn.argmax(-1) != d["learn_labels"]
+            sure = scores.softmax(learn / t).max(-1)
+            for name, parts, test_parts in (("reference", quality.parts(d["learn_quality"]), quality.parts(d["quality"])), ("reference_confidence", None, None)):
+                add(name, fusion.reference(d["conditions"], sure, parts, missed, d["conditions"], c, test_parts), None, wrong)
+    mean = lambda x, axis: np.log(scores.softmax(x.astype(float)).mean(axis) + 1e-12)
+    recipes(mean(d["logits"], 1), mean(d["valid_logits"], 0), "committee", "committee_")
+    return out
 
 
 def _interval(values, level):
     return [float(v) for v in np.quantile(values, [(1 - level) / 2, (1 + level) / 2])]
 
 
-def warning_scores(d, seed):
-    """All warning scores for test and clean validation inputs.
+def _wide_interval(estimate, draws, left_out, level):
+    """The wider of two error bars: bootstrap percentiles, and leave-one-group-out with a t distribution.
+    With only 22 patients the first alone is too narrow."""
+    g = len(left_out)
+    spread = np.sqrt((g - 1) / g * ((left_out - left_out.mean()) ** 2).sum())
+    reach = student.ppf((1 + level) / 2, g - 1) * spread
+    low, high = _interval(draws, level)
+    return {"difference": float(estimate), "low": min(low, float(estimate - reach)), "high": max(high, float(estimate + reach)),
+            "bootstrap": [low, high], "leave_one_out": [float(estimate - reach), float(estimate + reach)]}
 
-    Returns {name: list over AIs of (test score [condition, input], validation score, wrong, right-class
-    confidence, temperature)}. The committee counts as one AI.
-    """
-    quality = scores.QualityScore(d["valid_quality"])
-    qv = quality(d["valid_quality"])
-    q = np.stack([quality(m) for m in d["quality"]])
-    rng = np.random.default_rng(seed)
-    out = {k: [] for k in ("confidence", "calibrated", "quality", "combined", "random", "committee", "committee_combined")}
 
-    def add(name, test, valid, wrong, t=1.0):
-        out[name].append({"test": test, "valid": valid, "wrong": wrong, "temperature": t})
-
-    def calibrated_pair(logits, valid_logits, plain, combined):
-        wrong = logits.argmax(-1) != d["labels"]
-        t = scores.fit_temperature(valid_logits, d["valid_labels"])
-        c, cv = scores.softmax(logits / t).max(-1), scores.softmax(valid_logits / t).max(-1)
-        add(plain, c, cv, wrong, t)
-        add(combined, scores.combine(c, q, cv, qv), scores.combine(cv, qv, cv, qv), wrong, t)
-        return wrong
-
-    for i in range(d["logits"].shape[1]):
-        logits, valid_logits = d["logits"][:, i].astype(float), d["valid_logits"][i].astype(float)
-        wrong = calibrated_pair(logits, valid_logits, "calibrated", "combined")
-        add("confidence", scores.softmax(logits).max(-1), scores.softmax(valid_logits).max(-1), wrong)
-        add("quality", q, qv, wrong)
-        add("random", rng.random(q.shape), rng.random(qv.shape), wrong)
-    mean = lambda x, axis: np.log(scores.softmax(x.astype(float)).mean(axis) + 1e-12)
-    calibrated_pair(mean(d["logits"], 1), mean(d["valid_logits"], 0), "committee", "committee_combined")
-    return out
+def _balanced(wrong, labels, weight):
+    return float(np.mean([1 - (weight * wrong)[..., labels == k].sum() / np.broadcast_to(weight, wrong.shape)[..., labels == k].sum() for k in np.unique(labels)]))
 
 
 def evaluate(d, draws=DRAWS, seed=0):
     conditions, n = list(d["conditions"]), len(d["labels"])
     clean = conditions.index("clean")
+    damaged = np.repeat(np.arange(len(conditions)) != clean, n)
     table = warning_scores(d, seed)
-    group = np.tile(d["group"], (len(conditions), 1))
+    group = np.tile(d["group"], len(conditions))
     ids = np.unique(d["group"])
     counts = np.random.default_rng(seed).multinomial(len(ids), np.ones(len(ids)) / len(ids), draws)
-    weights = {m: mix_weights(conditions, n, m) for m in (0.5, 0.1, 1.0)}
+    counts = np.concatenate([counts, 1 - np.eye(len(ids))])  # the last rows leave out one group each
+    weights = {m: mix_weights(conditions, n, m).ravel() for m in (0.0, 0.1, 0.5, 1.0)}
     w = weights[0.5]
     average = lambda f, rows: float(np.mean([f(r) for r in rows]))
+    flat = lambda r, m=0.5: (r["test"].ravel(), r["wrong"].ravel(), weights[m])
 
-    out = {"n_test": n, "n_groups": len(ids), "n_conditions": len(conditions) - 1, "n_valid": len(d["valid_labels"]), "scores": {}, "levels": {}, "kinds": {}}
+    out = {"n_test": n, "n_groups": len(ids), "n_conditions": len(conditions) - 1, "n_valid": len(d["valid_labels"]), "n_quality_reference": len(d["quality_reference"]), "scores": {}, "levels": {}, "kinds": {}}
     boot = {}
     for name, rows in table.items():
-        flat = lambda r, v: (r["test"].ravel(), r["wrong"].ravel(), v.ravel())
-        boot[name] = np.mean([augrc_draws(*flat(r, w), group.ravel(), counts) for r in rows], axis=0)
+        boot[name] = np.mean([augrc_draws(*flat(r), group, counts) for r in rows], axis=0)
+        out["scores"][name] = {
+            "augrc": average(lambda r: scores.augrc(*flat(r)), rows),
+            "augrc_95": _interval(boot[name][:draws], 0.95),
+            "augrc_by_ai": [scores.augrc(*flat(r)) for r in rows],
+            **{f"{key}_{where}": average(lambda r: f(*flat(r, m)), rows)
+               for where, m in (("clean", 0.0), ("10_damaged", 0.1), ("damaged", 1.0)) for key, f in (("augrc", scores.augrc), ("aurc", scores.aurc), ("auroc_mistakes", scores.auroc_f))},
+            "aurc": average(lambda r: scores.aurc(*flat(r)), rows),
+            "auroc_mistakes": average(lambda r: scores.auroc_f(*flat(r)), rows),
+            "caught_when_flagging": {str(int(100 * share)): average(lambda r: scores.caught_at(r["test"].ravel(), r["wrong"].ravel(), share, w), rows) for share in (0.1, 0.2, 0.3)},
+        }
+        if rows[0]["valid"] is None:
+            continue
         alarms = []
         for r in rows:
             limit = scores.alarm_limit(r["valid"], 0.10)
-            clean_only, hurt = scores.alarm_report(r["test"][clean], r["wrong"][clean], limit), scores.alarm_report(*flat({**r}, weights[1.0])[:2], limit, weights[1.0].ravel())
-            both = scores.alarm_report(*flat(r, w)[:2], limit, w.ravel())
-            alarms.append({"mistakes_caught": both["mistakes_caught"], "false_alarms_clean": clean_only["false_alarms"], "false_alarms_damaged": hurt["false_alarms"], "flagged": both["flagged"], "valid_flagged": float(np.mean(r["valid"] < limit))})
-        out["scores"][name] = {
-            "augrc": average(lambda r: scores.augrc(*flat(r, w)), rows),
-            "augrc_95": _interval(boot[name], 0.95),
-            "augrc_10_damaged": average(lambda r: scores.augrc(*flat(r, weights[0.1])), rows),
-            "augrc_all_damaged": average(lambda r: scores.augrc(*flat(r, weights[1.0])), rows),
-            "augrc_clean": average(lambda r: scores.augrc(r["test"][clean], r["wrong"][clean]), rows),
-            "aurc": average(lambda r: scores.aurc(*flat(r, w)), rows),
-            "auroc_mistakes": average(lambda r: scores.auroc_f(*flat(r, w)), rows),
-            "alarm": {k: float(np.mean([a[k] for a in alarms])) for k in alarms[0]},
-        }
+            report = {m: scores.alarm_report(r["test"].ravel(), r["wrong"].ravel(), limit, weights[m]) for m in weights}
+            alarms.append({"mistakes_caught": report[0.5]["mistakes_caught"], "flagged": report[0.5]["flagged"], "flagged_clean": report[0.0]["flagged"],
+                           "false_alarms_clean": report[0.0]["false_alarms"], "false_alarms_damaged": report[1.0]["false_alarms"], "valid_flagged": float(np.mean(r["valid"] < limit))})
+        out["scores"][name]["alarm"] = {k: float(np.mean([a[k] for a in alarms])) for k in alarms[0]}
 
     def compare(a, b, level):
-        low, high = _interval(boot[a] - boot[b], level)
-        return {"difference": out["scores"][a]["augrc"] - out["scores"][b]["augrc"], "low": low, "high": high}
+        change = boot[a] - boot[b]
+        return _wide_interval(out["scores"][a]["augrc"] - out["scores"][b]["augrc"], change[:draws], change[draws:], level)
 
-    out["main"] = compare("combined", "calibrated", 1 - 0.05 / COMPARISONS)
-    out["main"]["verdict"] = verdict(out["main"]["low"], out["main"]["high"])
-    out["other_comparisons_95"] = {f"{a} - {b}": compare(a, b, 0.95) for a, b in (
-        ("calibrated", "confidence"), ("quality", "calibrated"), ("committee", "calibrated"),
-        ("committee_combined", "committee"), ("combined", "committee"))}
+    base = out["scores"]["calibrated"]["augrc"]
+    out["main"] = {}
+    for recipe in RECIPES:
+        m = compare(recipe, "calibrated", 1 - 0.05 / COMPARISONS)
+        left_out = (boot[recipe] - boot["calibrated"])[draws:]
+        by_ai = np.subtract(out["scores"][recipe]["augrc_by_ai"], out["scores"]["calibrated"]["augrc_by_ai"])
+        out["main"][recipe] = m | {
+            "relative": m["difference"] / base, "relative_low": m["low"] / base, "relative_high": m["high"] / base,
+            "verdict": verdict(m["low"], m["high"], MARGIN * base), "by_ai": by_ai.tolist(),
+            "sign_depends_on_one_group": bool((np.sign(left_out) != np.sign(m["difference"])).any()),
+        }
+    out["comparisons_95"] = {f"{a} - {b}": {k: v for k, v in compare(a, b, 0.95).items() if k in ("difference", "low", "high")} for b, a in combinations(table, 2)}
+    out["ledger"] = {name: {k: float(np.mean([ledger(r["test"].ravel(), r["wrong"].ravel(), damaged, w)[k] for r in table[name]])) for k in ledger(*flat(table[name][0])[:2], damaged, w)} for name in ("calibrated", *RECIPES)}
 
     single, team = table["confidence"], table["committee"][0]
+    right = lambda rows, m: average(lambda r: 1 - (r["wrong"].ravel() * weights[m]).sum(), rows)
     out["accuracy"] = {
-        "clean": average(lambda r: 1 - r["wrong"][clean].mean(), single),
-        "damaged": average(lambda r: 1 - (r["wrong"] * weights[1.0]).sum(), single),
-        "mix": average(lambda r: 1 - (r["wrong"] * w).sum(), single),
-        "committee_clean": float(1 - team["wrong"][clean].mean()),
-        "committee_mix": float(1 - (team["wrong"] * w).sum()),
+        "clean": right(single, 0.0), "damaged": right(single, 1.0), "mix": right(single, 0.5), "clean_by_ai": [float(1 - r["wrong"][clean].mean()) for r in single],
+        "committee_clean": right([team], 0.0), "committee_mix": right([team], 0.5), "committee_damaged": right([team], 1.0),
+        "clean_by_class": [float(np.mean([1 - r["wrong"][clean][d["labels"] == k].mean() for r in single])) for k in np.unique(d["labels"])],
+        **{f"{where}_balanced": average(lambda r: _balanced(r["wrong"], d["labels"], weights[m].reshape(r["wrong"].shape)), single) for where, m in (("clean", 0.0), ("damaged", 1.0))},
     }
-    per_class = [np.mean([~r["wrong"][clean][d["labels"] == k] for r in single]) for k in np.unique(d["labels"])]
-    out["accuracy"]["clean_by_class"] = [float(v) for v in per_class]
-    out["accuracy"]["clean_balanced"] = float(np.mean(per_class))
+    error = {m: 1 - out["accuracy"][m] for m in ("clean", "damaged")}
+    out["accuracy"]["mistake_odds_ratio"] = (error["damaged"] / (1 - error["damaged"])) / max(error["clean"] / (1 - error["clean"]), 1e-9)
     out["temperature"] = [r["temperature"] for r in table["calibrated"]]
-    hurt = weights[1.0]
     out["calibration_error"] = {
-        f"{name}_{where}": average(lambda r: scores.ece(r["test"].ravel(), ~r["wrong"].ravel(), v.ravel()), table[name])
-        for name in ("confidence", "calibrated", "committee") for where, v in (("clean", mix_weights(conditions, n, 0.0)), ("damaged", hurt))
+        f"{name}_{where}": average(lambda r: scores.ece(r["test"].ravel(), ~r["wrong"].ravel(), weights[m]), table[name])
+        for name in ("confidence", "calibrated", "committee") for where, m in (("clean", 0.0), ("damaged", 1.0))
     }
 
-    show = ("calibrated", "combined", "quality", "committee", "committee_combined")
+    show = [k for k in ("calibrated", "combined", "gated", "quality", "familiarity", "committee", "reference") if k in table]
     split = [c.split(":") for c in conditions]
-    limits = {k: [scores.alarm_limit(r["valid"], 0.10) for r in table[k]] for k in show}
+    limits = {k: [scores.alarm_limit(r["valid"], 0.10) for r in table[k]] for k in show if table[k][0]["valid"] is not None}
 
     def cell(rows_in):
         pick = lambda r: (r["test"][rows_in].ravel(), r["wrong"][rows_in].ravel())
-        return {"accuracy": average(lambda r: 1 - r["wrong"][rows_in].mean(), single), **{
-            k: {"augrc": average(lambda r: scores.augrc(*pick(r)), table[k]),
-                "flagged": float(np.mean([np.mean(r["test"][rows_in] < t) for r, t in zip(table[k], limits[k])]))} for k in show}}
+        return {"accuracy": average(lambda r: 1 - r["wrong"][rows_in].mean(), single), "calibration_error": average(lambda r: scores.ece(pick(r)[0], ~pick(r)[1]), table["calibrated"]), **{
+            k: {"augrc": average(lambda r: scores.augrc(*pick(r)), table[k]), **({"flagged": float(np.mean([np.mean(r["test"][rows_in] < t) for r, t in zip(table[k], limits[k])]))} if k in limits else {})} for k in show}}
 
+    out["levels"]["0"] = cell([clean])
     for level in sorted({s[1] for s in split if len(s) == 2}):
         out["levels"][level] = cell([i for i, s in enumerate(split) if s[-1] == level and len(s) == 2])
-    for kind in sorted({s[0] for s in split if len(s) == 2}):
+    for kind in dict.fromkeys(s[0] for s in split if len(s) == 2):
         out["kinds"][kind] = {s[1]: cell([i]) for i, s in enumerate(split) if s[0] == kind}
-    out["levels"]["0"] = cell([clean])
+    return out
+
+
+def evaluate_clean(d, draws=DRAWS, seed=0):
+    """The same scores on undamaged inputs from another source. Reported without a verdict."""
+    table = warning_scores(d, seed)
+    ids = np.unique(d["group"])
+    counts = np.concatenate([np.random.default_rng(seed).multinomial(len(ids), np.ones(len(ids)) / len(ids), draws), 1 - np.eye(len(ids))])
+    flat = lambda r: (r["test"].ravel(), r["wrong"].ravel(), np.ones(r["test"].size))
+    boot = {k: np.mean([augrc_draws(*flat(r), d["group"], counts) for r in rows], axis=0) for k, rows in table.items()}
+    value = {k: float(np.mean([scores.augrc(*flat(r)) for r in rows])) for k, rows in table.items()}
+    single = table["calibrated"]
+    out = {
+        "n": len(d["labels"]), "accuracy": float(np.mean([1 - r["wrong"].mean() for r in single])),
+        "balanced": float(np.mean([_balanced(r["wrong"], d["labels"], np.ones_like(r["wrong"], float)) for r in single])),
+        "scores": {k: {"augrc": value[k], "auroc_mistakes": float(np.mean([scores.auroc_f(*flat(r)) for r in rows]))} for k, rows in table.items()},
+        "flagged": {k: float(np.mean([np.mean(r["test"] < scores.alarm_limit(r["valid"])) for r in table[k]])) for k in ("calibrated", "quality", *RECIPES)},
+    }
+    for k in RECIPES:
+        change = boot[k] - boot["calibrated"]
+        out[f"{k} - calibrated"] = _wide_interval(value[k] - value["calibrated"], change[:draws], change[draws:], 0.95)
     return out

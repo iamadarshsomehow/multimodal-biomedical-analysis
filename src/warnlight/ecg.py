@@ -8,6 +8,7 @@ from scipy.signal import butter, sosfiltfilt
 FS = 360
 WINDOW = 540  # 3 s around the beat after halving the rate to 180 Hz, so neighbouring beats are visible
 QUALITY_SECONDS = 10
+STEPS_PER_MV = 200  # MIT-BIH recordings are stored in steps of 5 microvolts, 2,048 steps in all
 
 # Inter-patient split of de Chazal et al. (2004). Record 201 is left out of training because it is
 # the same man as test record 202 (stated in the PhysioNet documentation).
@@ -53,8 +54,10 @@ def noise_power(noise):
 
 
 def scale_noise(sig, beats, noise, snr_db):
-    """Noise rescaled so that signal_power / noise_power equals the requested ratio in decibels."""
-    return noise * np.sqrt(signal_power(sig, beats) / (noise_power(noise) * 10 ** (snr_db / 10)))
+    """Noise rescaled to the requested ratio in decibels, as PhysioNet's nst tool does: strengths are taken
+    from the first 300 beats and the first 300 seconds of noise. nst uses normal beats only; we use any."""
+    ratio = signal_power(sig, beats[:300]) / noise_power(noise[: 300 * FS])
+    return noise * np.sqrt(ratio / 10 ** (snr_db / 10))
 
 
 def _dropout(sig, share, rng):
@@ -67,13 +70,23 @@ def _dropout(sig, share, rng):
 
 
 def damage_ecg(sig, beats, kind, level, noises, seed):
-    """Damage a whole record. Level 0 returns it unchanged; levels run from 1 to 5."""
+    """Damage a whole record. Level 0 returns it unchanged; levels run from 1 to 5.
+
+    The result is stored in the recorder's own steps and range. Without this, a quality measure could
+    recognise damage by its number format alone.
+    """
     if level == 0:
         return sig.copy()
+    return np.clip(np.round(_damage(sig, beats, kind, level, noises, seed) * STEPS_PER_MV), -1024, 1023) / STEPS_PER_MV
+
+
+def _damage(sig, beats, kind, level, noises, seed):
     i = level - 1
     rng = np.random.default_rng([seed, ECG_KINDS.index(kind), level])
     if kind in RECORDED_NOISE:
-        return sig + scale_noise(sig, beats, noises[kind][: len(sig)], SNR_DB[i])
+        # each patient gets another stretch of the noise recording, the same one at every level
+        start = np.random.default_rng([seed, ECG_KINDS.index(kind)]).integers(len(noises[kind]))
+        return sig + np.roll(scale_noise(sig, beats, noises[kind], SNR_DB[i]), start)[: len(sig)]
     if kind == "mains_hum":
         hum = np.sin(2 * np.pi * 50 * np.arange(len(sig)) / FS + rng.uniform(0, 2 * np.pi))
         return sig + scale_noise(sig, beats, hum, SNR_DB[i])
@@ -105,7 +118,7 @@ def ecg_quality(sig, beats):
     drift           share of 0-40 Hz power that lies below 1 Hz
     high_frequency  share of power above 5 Hz that lies above 40 Hz
     spikiness       kurtosis: high when flat stretches separate sharp beats, low when noise fills them
-    flat            share of samples identical to the one before
+    flat            share of samples identical to the one before, in the 3 s that the AI sees
     """
     n = QUALITY_SECONDS * FS
     big = np.pad(sig, n // 2, mode="reflect")
@@ -115,7 +128,7 @@ def ecg_quality(sig, beats):
     for start in range(0, len(beats), 512):  # small batches keep memory low
         rows = np.asarray(beats[start : start + 512])[:, None] + np.arange(n)
         x = big[rows]
-        flat = np.mean(np.diff(x, axis=1) == 0, axis=1)
+        flat = np.mean(np.diff(x[:, n // 2 - WINDOW : n // 2 + WINDOW], axis=1) == 0, axis=1)
         x = x - x.mean(1, keepdims=True)
         var = np.mean(x**2, axis=1)
         power = np.abs(np.fft.rfft(x * taper, axis=1)) ** 2
@@ -205,3 +218,8 @@ def thin_out(group, most_normal, seed):
     if len(normal) > most_normal:
         normal = np.random.default_rng(seed).choice(normal, most_normal, replace=False)
     return np.sort(np.r_[normal, np.nonzero((group == "S") | (group == "V"))[0]])
+
+
+def spread_out(count, wanted):
+    """Row numbers of up to `wanted` beats spread evenly over a record."""
+    return np.unique(np.linspace(0, count - 1, min(count, wanted)).round().astype(int))

@@ -1,0 +1,68 @@
+{
+ "source": "BUSBRA.zip",
+ "sha256": "ba3e6ed19cc37c682d8d39e25435bbf8a555a12cb7e641b5f2117685c95580ff",
+ "patients": {
+  "train": 638,
+  "valid": 160,
+  "test": 266
+ },
+ "patients_in_two_parts": 0,
+ "patients_with_both_labels": 0,
+ "copies": {
+  "train-train": {
+   "near": 0,
+   "exact": 0,
+   "labels_disagree": 0,
+   "second_part_images": 0,
+   "top_pairs": []
+  },
+  "valid-valid": {
+   "near": 0,
+   "exact": 0,
+   "labels_disagree": 0,
+   "second_part_images": 0,
+   "top_pairs": []
+  },
+  "test-test": {
+   "near": 0,
+   "exact": 0,
+   "labels_disagree": 0,
+   "second_part_images": 0,
+   "top_pairs": []
+  },
+  "train-valid": {
+   "near": 0,
+   "exact": 0,
+   "labels_disagree": 0,
+   "second_part_images": 0,
+   "top_pairs": []
+  },
+  "train-test": {
+   "near": 0,
+   "exact": 0,
+   "labels_disagree": 0,
+   "second_part_images": 0,
+   "top_pairs": []
+  },
+  "valid-test": {
+   "near": 0,
+   "exact": 0,
+   "labels_disagree": 0,
+   "second_part_images": 0,
+   "top_pairs": []
+  }
+ },
+ "copies_between_patients": 0,
+ "train": {
+  "0": 763,
+  "1": 363
+ },
+ "valid": {
+  "0": 190,
+  "1": 92
+ },
+ "test": {
+  "0": 315,
+  "1": 152
+ }
+}

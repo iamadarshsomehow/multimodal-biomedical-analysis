@@ -1,8 +1,11 @@
-"""Prepare outside training data (runs on Colab). Usage: python scripts/prepare_extra.py ultrasound|ecg
+"""Prepare outside training data (runs on Colab). Usage: python scripts/prepare_extra.py ultrasound|ecg|breast
 
 ultrasound  Curated BUSI, Zenodo 19047974, CC BY 4.0
 ecg         MIT-BIH Supraventricular Arrhythmia Database and St Petersburg INCART, PhysioNet, ODC-By
-None of it is used for validation or testing.
+breast      BrEaST, The Cancer Imaging Archive, CC BY 4.0: 252 benign or malignant cases, one image each
+
+The first two are for training only, except that the ultrasound images turned out not to help training
+(docs/protocol.md) and so serve as an outside test, together with BrEaST.
 """
 import json
 import sys
@@ -30,6 +33,18 @@ def ultrasound():
     return x, y, report
 
 
+def breast():
+    import pandas as pd
+
+    t = pd.read_excel(DATA / "BrEaST.xlsx")
+    t = t[t["Classification"].isin(["benign", "malignant"])]
+    folder = next(p for p in (DATA / "BrEaST").rglob("case001.png")).parent
+    x = np.stack([cv2.resize(cv2.imread(str(folder / f), cv2.IMREAD_GRAYSCALE), (224, 224), interpolation=cv2.INTER_AREA) for f in t["Image_filename"]])
+    y = (t["Classification"] == "malignant").to_numpy(np.int64)
+    old = np.load(WORK / "ultrasound.npz")
+    return x, y, {"copies_with_ours": len(find_copies(x, old["images"])), "confirmed": t["Verification"].value_counts().to_dict()}
+
+
 def heart():
     import wfdb
 
@@ -50,8 +65,9 @@ def heart():
 
 
 name = sys.argv[1]
-x, y, report = ultrasound() if name == "ultrasound" else heart()
+x, y, report = {"ultrasound": ultrasound, "ecg": heart, "breast": breast}[name]()
 report.update({"added": len(y), "by_class": np.bincount(y).tolist()})
-np.savez(WORK / f"extra_{name}.npz", x=x, y=y)
-(WORK / f"extra_{name}.json").write_text(json.dumps(report, indent=1))
+stem = "outside_breast" if name == "breast" else f"extra_{name}"
+np.savez(WORK / f"{stem}.npz", x=x, y=y)
+(WORK / f"{stem}.json").write_text(json.dumps(report, indent=1))
 print(name, report)

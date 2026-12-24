@@ -68,7 +68,7 @@ def test_damage_levels(record, noises, kind):
 
 def test_dropout_flattens_the_requested_share(record, noises):
     sig, beats = record
-    out = ecg.damage_ecg(sig, beats, "dropout", 5, noises, seed=0)
+    out = ecg._damage(sig, beats, "dropout", 5, noises, seed=0)  # before rounding, which also makes neighbours equal
     assert np.mean(np.diff(out) == 0) == pytest.approx(0.5, abs=0.02)
 
 
@@ -147,3 +147,60 @@ def test_thin_out_limits_normal_beats_only():
     group = np.array(["N"] * 1000 + ["S"] * 30 + ["V"] * 40 + ["F"] * 5)
     kept = group[ecg.thin_out(group, 200, seed=0)]
     assert {g: int((kept == g).sum()) for g in "NSVF"} == {"N": 200, "S": 30, "V": 40, "F": 0}
+
+
+@pytest.fixture(scope="module")
+def stored(record):
+    """The same record in the 5 microvolt steps that MIT-BIH recordings are stored in."""
+    sig, beats = record
+    return np.round(sig * ecg.STEPS_PER_MV) / ecg.STEPS_PER_MV, beats
+
+
+@pytest.mark.parametrize("kind", ecg.ECG_KINDS)
+def test_damaged_signals_keep_the_recorder_steps_and_range(stored, noises, kind):
+    sig, beats = stored
+    out = ecg.damage_ecg(sig, beats, kind, 5, {k: 50 * v for k, v in noises.items()}, seed=0) * ecg.STEPS_PER_MV
+    np.testing.assert_allclose(out, np.round(out), atol=1e-6)
+    assert out.min() >= -1024 and out.max() <= 1023
+
+
+def test_noise_too_small_to_matter_leaves_the_flat_measure_alone(stored, noises, monkeypatch):
+    sig, beats = stored
+    monkeypatch.setattr(ecg, "SNR_DB", (80,) * 5)
+    i = ecg.ECG_MEASURES.index("flat")
+    before, after = (ecg.ecg_quality(s, beats)[:, i].mean() for s in (sig, ecg.damage_ecg(sig, beats, "muscle", 1, noises, seed=0)))
+    assert before > 0.1 and after == pytest.approx(before, rel=0.05)
+
+
+def test_each_patient_gets_another_stretch_of_the_noise_recording(stored, noises):
+    sig, beats = stored
+    added = [ecg.damage_ecg(sig, beats, "muscle", 5, noises, seed=s) - sig for s in (100, 103)]
+    assert abs(np.corrcoef(*added)[0, 1]) < 0.1
+
+
+def test_flat_measure_covers_only_the_three_seconds_the_ai_sees(record):
+    sig, beats = record
+    i, b = ecg.ECG_MEASURES.index("flat"), beats[40]
+    outside, inside = sig.copy(), sig.copy()
+    outside[b + 2 * FS : b + 4 * FS] = 0
+    inside[b + FS // 2 : b + FS] = 0
+    values = [ecg.ecg_quality(s, [b])[0, i] for s in (sig, outside, inside)]
+    assert values[0] == values[1] and values[2] > values[0] + 0.1
+
+
+def test_strength_is_set_on_the_first_five_minutes_and_300_beats_as_in_the_nst_tool():
+    """The published noise test of record 118 at 6 dB electrode motion multiplies the noise by 1.483."""
+    n = 600 * FS
+    noise = np.random.default_rng(0).normal(0, 1, n)
+    noise[300 * FS :] *= 3  # a louder second half must not count
+    beats = np.arange(FS, n - FS, FS)
+    sig = np.zeros(n)
+    sig[beats[:300]], sig[beats[300:]] = 1, 5
+    gain = np.std(ecg.scale_noise(sig, beats, noise, 0)[: 300 * FS])
+    assert gain == pytest.approx(np.sqrt(1 / 8), rel=0.03)
+
+
+def test_even_choice_takes_the_same_number_from_every_patient():
+    pick = ecg.spread_out(2000, 300)
+    assert len(pick) == 300 == len(set(pick)) and pick[0] == 0 and pick[-1] == 1999
+    assert list(ecg.spread_out(5, 300)) == [0, 1, 2, 3, 4]
