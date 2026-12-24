@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import sys
 import time
 import zipfile
@@ -40,7 +41,7 @@ FILES = {  # name: address, published MD5
     "wrist4.zip": (FIGSHARE + "34268891", "d35abc668fcec0b5805048760fe448de"),
     "fetal.zip": (ZENODO + "3904280/files/FETAL_PLANES_ZENODO.zip/content", "2a5fcc2cefb789bcc0f6c1f73e0ea43f"),
     "ptbxl.zip": ("https://physionet.org/content/ptb-xl/get-zip/1.0.3/", None),
-    "nstdb.zip": ("https://physionet.org/content/nstdb/get-zip/1.0.0/", None),
+    **{f"nstdb_{r}.{end}": (f"https://physionet-open.s3.amazonaws.com/nstdb/1.0.0/{r}.{end}", None) for r in ecg.RECORDED_NOISE.values() for end in ("hea", "dat")},
     "ct.zip": (ZENODO + "10047292/files/Totalsegmentator_dataset_v201.zip/content", None),  # MD5 is read from Zenodo
 }
 PLANES = ("Fetal abdomen", "Fetal brain", "Fetal femur", "Fetal thorax", "Maternal cervix", "Other")
@@ -69,7 +70,7 @@ def fetch(name, piece=1 << 28):
     DATA.mkdir(exist_ok=True)
     with requests.get(url, headers={"Range": "bytes=0-0"}, stream=True, timeout=60) as r:
         size = int(r.headers["Content-Range"].split("/")[1]) if r.status_code == 206 else None
-    part = path.with_suffix(".part")
+    part = path.with_name(name + ".part")
     part.touch()
 
     def get(start):
@@ -226,8 +227,9 @@ def ecg_labels(t, statements):
 def ecg_set(pool):
     import wfdb
 
-    for n in ("ptbxl.zip", "nstdb.zip"):
-        fetch(n)
+    for n in FILES:
+        if n.startswith(("ptbxl", "nstdb")):
+            fetch(n)
     z = zipped("ptbxl.zip")
     t = pd.read_csv(io.BytesIO(z.read(ptb_root() + "ptbxl_database.csv")))
     y = ecg_labels(t, pd.read_csv(io.BytesIO(z.read(ptb_root() + "scp_statements.csv")), index_col=0))
@@ -240,10 +242,9 @@ def ecg_set(pool):
     jobs = list(zip(t["filename_hr"][use], part[use] != "train"))
     sig, x, q = zip(*pool.map(ecg_record, jobs, chunksize=64))
     part_all, y, part, group = part, y[use], part[use], t["patient_id"].to_numpy(np.int64)[use]
-    with zipfile.ZipFile(DATA / "nstdb.zip") as n:
-        n.extractall(DATA / "nstdb")
-    root = next((DATA / "nstdb").glob("*"))
-    noise = {f"noise_{k}": np.asarray(wfdb.read_record(root / v, layout="uniform", channels=[0]).signals.values)[:, 0].astype(np.float32) for k, v in ecg.RECORDED_NOISE.items()}
+    for f in DATA.glob("nstdb_*"):  # the header names its signal file without our prefix
+        shutil.copy(f, DATA / f.name.removeprefix("nstdb_"))
+    noise = {f"noise_{k}": np.asarray(wfdb.read_record(DATA / v, layout="uniform", channels=[0]).signals.values)[:, 0].astype(np.float32) for k, v in ecg.RECORDED_NOISE.items()}
     x, q, sig = np.stack(x), np.stack(q), np.array([s if s is not None else None for s in sig], object)
     rows = {p: np.nonzero(part == p)[0] for p in ("train", "valid", "test")}
     reference = some(np.concatenate([rows["train"], rows["valid"]]), REFERENCE)
