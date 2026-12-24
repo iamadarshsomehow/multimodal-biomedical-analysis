@@ -1,0 +1,23 @@
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Score} & \textbf{X-ray} & \textbf{CT} & \textbf{Ultrasound} & \textbf{ECG} \\
+\midrule
+Random & 65.7 (57.2 to 74.5) & 72.2 (69.0 to 75.6) & 119.0 (105.1 to 134.4) & 62.8 (36.1 to 96.3) \\
+Quality alone & 43.6 (35.2 to 52.8) & 34.5 (31.2 to 38.2) & 110.0 (93.7 to 127.9) & 61.2 (30.9 to 99.7) \\
+Familiarity alone & 21.8 (17.2 to 27.1) & 17.7 (16.2 to 19.3) & 87.7 (71.6 to 105.6) & 26.8 (9.6 to 54.1) \\
+Recipe A: lower rank & 26.5 (21.0 to 32.7) & 19.2 (17.3 to 21.4) & 94.0 (78.4 to 111.3) & 45.3 (21.0 to 78.8) \\
+Recipe B: gate & 23.2 (18.4 to 28.6) & 18.1 (16.3 to 20.0) & 85.3 (70.5 to 102.0) & 34.2 (15.1 to 62.4) \\
+Mean of ranks & 31.6 (25.4 to 38.5) & 25.0 (22.6 to 27.8) & 90.7 (74.6 to 108.3) & 35.6 (13.6 to 67.5) \\
+Mean of z-scores & 30.9 (24.5 to 38.1) & 22.2 (19.8 to 24.8) & 92.4 (76.6 to 109.8) & 45.0 (20.0 to 80.0) \\
+Recipe A with familiarity & 22.1 (17.6 to 27.4) & 18.0 (16.5 to 19.6) & 83.5 (67.6 to 100.7) & 25.1 (8.5 to 52.2) \\
+Recipe B with familiarity & 30.2 (25.1 to 35.7) & 21.9 (20.1 to 23.8) & 80.3 (65.3 to 97.5) & 23.4 (7.9 to 49.1) \\
+Confidence, raw & 32.7 (27.3 to 38.4) & 23.2 (21.3 to 25.2) & 80.6 (65.9 to 97.6) & 23.0 (7.9 to 48.1) \\
+Confidence, calibrated & 32.7 (27.3 to 38.4) & 23.4 (21.5 to 25.5) & 80.6 (65.9 to 97.6) & 23.0 (7.9 to 48.1) \\
+Committee of five & 30.1 (24.8 to 35.8) & 20.0 (18.2 to 21.9) & 70.9 (55.7 to 88.3) & 20.6 (6.0 to 45.2) \\
+Committee, recipe A & 24.8 (19.4 to 30.9) & 17.3 (15.4 to 19.3) & 86.1 (69.7 to 103.6) & 40.0 (16.4 to 73.9) \\
+Committee, recipe B & 21.7 (17.0 to 27.2) & 16.5 (14.8 to 18.4) & 76.6 (61.5 to 93.6) & 30.3 (11.8 to 58.9) \\
+Perfect damage detector (reference) & 31.6 (25.3 to 38.6) & 23.7 (21.3 to 26.1) & 89.5 (74.1 to 106.4) & 38.2 (16.4 to 68.2) \\
+Trained on damage, no quality (reference) & 35.5 (29.9 to 41.3) & 25.1 (23.1 to 27.1) & 81.9 (67.2 to 98.7) & 23.2 (8.1 to 48.4) \\
+Trained on damage, with quality (reference) & 21.7 (16.8 to 27.4) & 17.3 (15.7 to 19.1) & 87.0 (72.1 to 103.8) & 25.5 (9.2 to 52.0) \\
+\bottomrule
+\end{tabular}

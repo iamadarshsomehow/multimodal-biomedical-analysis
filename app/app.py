@@ -98,19 +98,25 @@ def show_input(name, shown):
 
 def light_card(judged):
     if judged["light_on"]:
-        why = "The picture or signal does not look like the clean ones the AI learned from." if judged["reason"] == "quality" else "The AI is not sure enough about its own answer."
+        why = "The picture or signal does not look like the clean ones the AI learned from." if judged["reason"] == "quality" else "The AI is less sure of this answer than it usually is on clean examples."
         st.markdown(f'<div class="card on"><b>\u26a0\ufe0f Warning light ON</b><br>{why}</div>', unsafe_allow_html=True)
     else:
         st.markdown('<div class="card off"><b>\u2713 Warning light off</b><br>Nothing unusual was noticed. The AI can still be wrong.</div>', unsafe_allow_html=True)
 
 
-def choose():
-    """The controls shared by all pages. The choice is kept when the page changes."""
+def pick():
+    """The input, chosen above the columns so that all four names fit."""
     keep = st.session_state.setdefault("choice", {"name": "xray", "number": 0, "kind": None, "level": 0})
     ready = [n for n in SHORT if n in pack()[1] and (n == "ecg" or f"{n}_labels" in pack()[0])]
     name = st.segmented_control("Input", ready, format_func=SHORT.get, default=keep["name"], key="w_name") or keep["name"]
     if name != keep["name"]:
         keep |= {"name": name, "number": 0, "kind": None, "level": 0}
+    return name
+
+
+def choose(name):
+    """The controls shared by all pages. The choice is kept when the page changes."""
+    keep = st.session_state["choice"]
     kinds = list(ecg.ECG_KINDS if name == "ecg" else damage.IMAGE_SETTINGS[name])
     number = st.selectbox("Example", range(example_count(name)), index=keep["number"], format_func=lambda i: f"Example {i + 1}", key=f"w_number_{name}")
     kind = st.selectbox("Damage", kinds, index=kinds.index(keep["kind"]) if keep["kind"] in kinds else 0, format_func=WORDS.get, key=f"w_kind_{name}")
@@ -122,9 +128,10 @@ def choose():
 def fool():
     st.title("Can you fool the AI?")
     st.write("Pick an input and damage it. Try to make the AI give a **wrong answer while the warning light stays off**.")
+    name = pick()
     left, middle, right = st.columns((1, 1.6, 1.2), gap="large")
     with left:
-        name, number, kind, level = choose()
+        name, number, kind, level = choose(name)
     shown, judged, truth, notes, _ = look_at(name, number, kind, level)
     with middle:
         show_input(name, shown)
@@ -149,9 +156,10 @@ def fool():
 def doctor():
     st.title("Draft report and doctor's decision")
     st.write("How the AI would fit into real work: it only drafts. If the light is on it stays silent, and nothing is final until a doctor decides.")
+    name = pick()
     left, right = st.columns((1, 1.5), gap="large")
     with left:
-        name, number, kind, level = choose()
+        name, number, kind, level = choose(name)
         shown, judged, _, notes, facts = look_at(name, number, kind, level)
         show_input(name, shown)
         st.caption("Made-up details only. Never type a real patient's name or data.")
@@ -179,9 +187,10 @@ def doctor():
 def tools():
     st.title("What a computer does to a picture")
     st.write("Simple image tools, without any AI. They are the building blocks that came before networks like ours.")
+    name = pick()
     left, right = st.columns((1, 2.6), gap="large")
     with left:
-        name, number, kind, level = choose()
+        name, number, kind, level = choose(name)
     shown, *_ = look_at(name, number, kind, level)
     with right:
         if name == "ecg":
@@ -210,9 +219,10 @@ def results():
     for k, title in SHORT.items():
         m, a = r[k]["main"]["gated"], r[k]["scores"]["gated"]["alarm"]
         rows.append({"Input": title, "AI right, clean inputs": f"{r[k]['accuracy']['clean']:.0%}", "AI right, damaged inputs": f"{r[k]['accuracy']['damaged']:.0%}",
-                     "Mistakes the light caught": f"{a['mistakes_caught']:.0%}", "False alarms, clean inputs": f"{a['false_alarms_clean']:.0%}", "Does the quality check help?": m["verdict"]})
+                     "Mistakes the light caught": f"{a['mistakes_caught']:.0%}", "False alarms, clean inputs": f"{a['false_alarms_clean']:.0%}", "Quality check": m["verdict"]})
     st.dataframe(rows, hide_index=True, width="stretch")
-    st.caption("Mistakes caught: on a mix of half clean and half damaged inputs. The last column compares the light with confidence alone.")
+    st.caption("Mistakes caught: on a mix of half clean and half damaged inputs. The last column says whether adding the quality check to confidence helped. "
+               "On X-ray and CT the gain came only from pixel noise.")
     picture = ROOT / "paper/figures/main_result.png"
     if picture.exists():
         st.image(str(picture), width=760)
@@ -229,4 +239,5 @@ if not all((ROOT / "app" / f).exists() for f in ("examples.npz", "settings.json"
 page.run()
 st.divider()
 st.caption(report.NOTICE)
-st.caption("Examples: X-rays from Kermany et al. 2018 via MedMNIST (CC BY 4.0), ultrasound from BUS-BRA (CC BY 4.0), ECG from the MIT-BIH databases on PhysioNet (ODC-By). Resized; damage added by this app.")
+st.caption("Examples: X-rays from Kermany et al. 2018 via MedMNIST (CC BY 4.0), ultrasound from BUS-BRA (CC BY 4.0), ECG from the MIT-BIH databases on PhysioNet (ODC-By). "
+           "CT examples, if you made them, come from LiTS via MedMNIST and stay on this computer. Resized; damage added by this app.")

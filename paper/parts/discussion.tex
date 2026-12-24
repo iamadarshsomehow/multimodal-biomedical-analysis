@@ -1,7 +1,12 @@
 % =======================================================================================
 \section{Discussion}\label{sec:discussion}
 % =======================================================================================
-@@DISCUSS@@
+\subsection{The answer}
+Does checking input quality help an AI to know when it is wrong? In our test the answer was yes for X-ray and CT, no for ultrasound, and the opposite for ECG, where the check made the light worse. A closer look makes the ``yes'' narrower. The check paid off for one kind of damage, pixel noise on X-ray and CT, where the X-ray network failed while staying sure of itself. On ultrasound, noise did little harm to the AI, and there the check hurt most. For all other damage it was useless or slightly harmful, on X-ray and CT too.
+
+One explanation covers all four inputs. A quality check adds something when damage is \emph{visible}, \emph{harmful} and \emph{silent}: the check sees it, the AI fails on it, and the AI's confidence does not show it. If the damage is harmless, as with mains hum on ECG, the check raises false alarms. If confidence already falls, there is little left to add. Even perfect knowledge of the damage does not replace knowledge of the mistake (Section~\ref{sec:room}).
+
+This also suggests a different cure. A network that has practised on noisy images might no longer fail silently, and the quality check might then lose its advantage. We did not test this.
 
 \subsection{What this means for a warning light}
 Three pieces of advice follow from the results.
@@ -24,4 +29,4 @@ The next study should use inputs that are poor by nature, not by our hand, and q
 % =======================================================================================
 \section{Conclusion}
 % =======================================================================================
-@@CONCLUDE@@
+We asked whether a check of input quality helps to find the mistakes of a medical AI, with rules fixed before the test. It helped on X-ray and CT, made no useful difference or harmed on ultrasound, and harmed on ECG. The gains came from pixel noise alone. A quality check is therefore not a safety feature that can be added to any AI without a test. It helps where damage is visible, harmful and silent, and a developer can find out whether that is the case by damaging inputs on purpose and measuring. All data, rules and code are open, so that others can repeat the test with better measures, other networks and, above all, inputs that are poor by nature.

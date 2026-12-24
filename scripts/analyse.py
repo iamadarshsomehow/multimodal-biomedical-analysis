@@ -66,6 +66,8 @@ def one(job):
         return r
     r["agreement"] = experiment.agreement(r)
     r["change"] = experiment.changes(r)
+    r["one_kind"] = experiment.one_kind_at_a_time(d)
+    r["families"] = experiment.families(d)
     r["sure_mistakes"] = experiment.sure_mistakes(d, r["temperature"])
     r["familiarity_by_neighbours"] = familiarity_check(d)
     right = d["classical_logits"].argmax(1)
@@ -100,22 +102,20 @@ def tidy(x):
 
 
 def main(folder):
+    target = ROOT / "results/results.json" if folder == ROOT / "results/predictions" else folder / "results.json"
+    part = target.with_suffix(".part")  # becomes results.json only when every input is done
     jobs = {n: (folder, n, ()) for n in NAMES if (folder / f"{n}.npz").exists()}
     if "ecg" in jobs:
         jobs["ecg_without_232"] = (folder, "ecg", (232,))
+    results = {"lungs": outline.evaluate(dict(np.load(folder / "lungs.npz")))} if (folder / "lungs.npz").exists() else {}
     with ProcessPoolExecutor(3) as pool:
-        results = dict(zip(jobs, pool.map(one, jobs.values())))
-    if (folder / "lungs.npz").exists():
-        results["lungs"] = outline.evaluate(dict(np.load(folder / "lungs.npz")))
-    target = ROOT / "results/results.json" if folder == ROOT / "results/predictions" else folder / "results.json"
-    target.write_text(json.dumps(tidy(results), indent=1), encoding="utf-8", newline="\n")
-    for n, r in results.items():
-        if n == "lungs":
-            print("lungs", {k: round(v["mean"], 3) for k, v in r["clean"].items()})
-            continue
-        print(f"{n:16} accuracy clean {r['accuracy']['clean']:.3f} damaged {r['accuracy']['damaged']:.3f} | AUGRC x1000 calibrated {1e3 * r['scores']['calibrated']['augrc']:.1f}")
-        for k, m in r["main"].items():
-            print(f"    {k:9} {1e3 * m['difference']:+7.2f} [{1e3 * m['low']:+.2f}, {1e3 * m['high']:+.2f}] {m['relative']:+.0%} {m['verdict']}")
+        for n, r in zip(jobs, pool.map(one, jobs.values())):
+            results[n] = r
+            part.write_text(json.dumps(tidy(results), indent=1), encoding="utf-8", newline="\n")  # saved as soon as it is ready
+            print(f"{n:16} accuracy clean {r['accuracy']['clean']:.3f} damaged {r['accuracy']['damaged']:.3f} | AUGRC x1000 calibrated {1e3 * r['scores']['calibrated']['augrc']:.1f}")
+            for k, m in r["main"].items():
+                print(f"    {k:9} {1e3 * m['difference']:+7.2f} [{1e3 * m['low']:+.2f}, {1e3 * m['high']:+.2f}] {m['relative']:+.0%} {m['verdict']}", flush=True)
+    part.replace(target)
 
 
 if __name__ == "__main__":

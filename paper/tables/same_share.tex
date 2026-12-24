@@ -1,0 +1,16 @@
+\begin{tabular}{lrrrrrrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{\textbf{X-ray}} & \multicolumn{3}{c}{\textbf{CT}} & \multicolumn{3}{c}{\textbf{Ultrasound}} & \multicolumn{3}{c}{\textbf{ECG}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
+\textbf{Score} & \textbf{10 \%} & \textbf{20 \%} & \textbf{30 \%} & \textbf{10 \%} & \textbf{20 \%} & \textbf{30 \%} & \textbf{10 \%} & \textbf{20 \%} & \textbf{30 \%} & \textbf{10 \%} & \textbf{20 \%} & \textbf{30 \%} \\
+\midrule
+Random & 9 & 18 & 29 & 10 & 20 & 30 & 10 & 20 & 31 & 10 & 20 & 30 \\
+Confidence, calibrated & 33 & 52 & 67 & 41 & 70 & 87 & 19 & 37 & 53 & 38 & 63 & 79 \\
+Recipe A: lower rank & 41 & 54 & 72 & 54 & 79 & 92 & 13 & 29 & 42 & 13 & 28 & 45 \\
+Recipe B: gate & 41 & 59 & 82 & 54 & 81 & 94 & 14 & 32 & 48 & 16 & 39 & 61 \\
+Familiarity alone & 39 & 67 & 85 & 53 & 81 & 93 & 19 & 34 & 47 & 31 & 54 & 71 \\
+Recipe B with familiarity & 36 & 58 & 71 & 49 & 72 & 87 & 20 & 37 & 52 & 36 & 62 & 78 \\
+Committee of five & 29 & 52 & 68 & 39 & 75 & 94 & 21 & 40 & 55 & 39 & 63 & 78 \\
+Perfect damage detector (reference) & 33 & 54 & 67 & 43 & 73 & 86 & 19 & 36 & 48 & 34 & 50 & 56 \\
+\bottomrule
+\end{tabular}

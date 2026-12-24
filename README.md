@@ -13,14 +13,47 @@ The table shows how much a quality check changes the risk of a missed mistake (A
 with the AI's confidence alone. A verdict needs the whole error bar on one side of zero.
 
 <!-- results: written by scripts/build.py -->
+
+| Input | Recipe | Change in AUGRC (%) | 99.375 % interval | Verdict |
+|---|---|---|---|---|
+| X-ray | A, lower rank | -19 | -30 to -7 | helps |
+| X-ray | B, gate | -29 | -39 to -20 | helps |
+| CT | A, lower rank | -18 | -22 to -14 | helps |
+| CT | B, gate | -23 | -26 to -19 | helps |
+| Ultrasound | A, lower rank | +17 | +9 to +24 | harms |
+| Ultrasound | B, gate | +6 | +2 to +9 | no useful difference |
+| ECG | A, lower rank | +97 | +23 to +171 | harms |
+| ECG | B, gate | +49 | +16 to +81 | harms |
+
+| Input | Light uses | Mistakes caught (%) | Light on, clean (%) | False alarms, clean (%) | False alarms, damaged (%) |
+|---|---|---|---|---|---|
+| X-ray | confidence | 52.0 | 19.0 | 15.1 | 14.8 |
+| X-ray | recipe A | 84.8 | 14.6 | 11.1 | 56.4 |
+| X-ray | recipe B | 87.6 | 18.2 | 14.4 | 41.5 |
+| CT | confidence | 89.9 | 17.0 | 15.1 | 36.6 |
+| CT | recipe A | 95.4 | 18.1 | 16.4 | 46.6 |
+| CT | recipe B | 96.6 | 14.4 | 12.5 | 42.3 |
+| Ultrasound | confidence | 29.3 | 11.8 | 8.3 | 14.3 |
+| Ultrasound | recipe A | 44.1 | 9.5 | 7.7 | 49.9 |
+| Ultrasound | recipe B | 37.9 | 12.2 | 8.5 | 31.1 |
+| ECG | confidence | 58.4 | 16.0 | 11.2 | 14.2 |
+| ECG | recipe A | 70.7 | 21.9 | 18.5 | 73.1 |
+| ECG | recipe B | 67.3 | 16.1 | 11.3 | 46.9 |
+
 <!-- end of results -->
 
 Mistakes caught and false alarms are for a light whose limit was set to flag 10 % of clean validation inputs.
 
+**In short:** the quality check helped on X-ray and CT, made no useful difference or harmed on ultrasound, and harmed on
+ECG. The gains came only from pixel noise, where the X-ray AI was wrong and still sure of itself. A quality check helps
+when damage is visible, harmful and *silent*. Otherwise it adds false alarms. So test it for each AI; do not assume it.
+
 ![Main result](paper/figures/main_result.png)
 
-Details: [rules fixed in advance](docs/protocol.md) · [data report](docs/data_report.md) · [ECG circuit](docs/ecg_circuit.md) ·
-[plan](docs/plan.md) · papers in [`paper/`](paper/)
+Papers: [short paper](paper/short.pdf) · [long manuscript](paper/manuscript.pdf)
+
+Details: [rules fixed in advance](docs/protocol.md) · [model card](docs/model_card.md) · [data report](docs/data_report.md) · [ECG circuit](docs/ecg_circuit.md) ·
+[plan](docs/plan.md)
 
 ## Try the demo
 

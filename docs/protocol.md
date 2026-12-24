@@ -152,3 +152,7 @@ Nothing above this line was changed after the test set was opened.
   outlines, was saved on the Colab machine at 04:01 UTC.
 - **Storage only.** Large prediction files are cut into pieces, because GitHub refuses files above 100 MB. The arrays are
   identical to the tested ones; the script that cuts them checks this.
+- **Analyses added after the test set was opened.** They have no verdict and are marked in the papers: how well "looks
+  bad" matches "accuracy lost" (`agreement`), the share of mistakes made with at least 90 % confidence
+  (`sure_mistakes`), the main comparison with one damage type at a time (`one_kind_at_a_time`), and with pixel noise
+  against all other damage (`families`). They explain the main result. They do not change it.

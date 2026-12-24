@@ -1,4 +1,5 @@
 """Tables of the papers and the README, made from results.json so that no number is typed by hand."""
+from itertools import accumulate, groupby
 
 INPUTS = {"xray": "X-ray", "ct": "CT", "ultrasound": "Ultrasound", "ecg": "ECG"}
 SCORES = {"random": "Random", "quality": "Quality alone", "familiarity": "Familiarity alone", "combined": "Recipe A: lower rank", "gated": "Recipe B: gate", "mean_rank": "Mean of ranks",
@@ -38,7 +39,7 @@ def main(r):
 
 
 def alarm(r):
-    head = ["Input", "Light uses", "Mistakes caught (%)", "Light on, clean (%)", "False alarms, clean (%)", "False alarms, damaged (%)"]
+    head = ["Input", "Light uses", "Mistakes\ncaught (%)", "Light on,\nclean (%)", "False alarms,\nclean (%)", "False alarms,\ndamaged (%)"]
     rows = []
     for n in used(r):
         for c, label in (("calibrated", "confidence"), ("combined", "recipe A"), ("gated", "recipe B")):
@@ -48,7 +49,7 @@ def alarm(r):
 
 
 def accuracy(r):
-    head = ["Input", "Test inputs", "Groups", "Clean (%)", "Damaged (%)", "Committee, clean (%)", "Simple method, clean (%)", "Calibration error, clean / damaged (%)"]
+    head = ["Input", "Test\ninputs", "Groups", "Clean\n(%)", "Damaged\n(%)", "Committee,\nclean (%)", "Simple method,\nclean (%)", "Calibration error,\nclean / damaged (%)"]
     return head, [[INPUTS[n], f"{r[n]['n_test']:,}", f"{r[n]['n_groups']:,}", pct(r[n]["accuracy"]["clean"]), pct(r[n]["accuracy"]["damaged"]), pct(r[n]["accuracy"]["committee_clean"]), pct(r[n]["classical"]["clean"]),
                    f"{pct(r[n]['calibration_error']['calibrated_clean'])} / {pct(r[n]['calibration_error']['calibrated_damaged'])}"] for n in used(r)]
 
@@ -60,14 +61,14 @@ def scores(r):
 
 
 def same_share(r):
-    head = ["Score"] + [f"{INPUTS[n]}, {s} %" for n in used(r) for s in ("10", "20", "30")]
+    head = ["Score"] + [f"{INPUTS[n]}|{s} %" for n in used(r) for s in ("10", "20", "30")]
     rows = [[SCORES[c]] + [pct(r[n]["scores"][c]["caught_when_flagging"][s], 0) for n in used(r) for s in ("10", "20", "30")] for c in ("random", "calibrated", "combined", "gated", "familiarity", "familiarity_gated", "committee", "damage_detector")]
     return head, rows
 
 
 def ledger(r):
     parts = ("clean mistake, clean right", "clean mistake, damaged right", "damaged mistake, clean right", "damaged mistake, damaged right")
-    head = ["Input", "Recipe"] + [p.replace("mistake", "mistake").replace(", ", " / ") for p in parts] + ["Sum"]
+    head = ["Input", "Recipe"] + [p.capitalize().replace(", ", ",\n") for p in parts] + ["Sum"]
     rows = []
     for n in used(r):
         for c, label in (("combined", "A"), ("gated", "B")):
@@ -77,13 +78,21 @@ def ledger(r):
 
 
 def outside(r):
-    head = ["Set", "Images", "Accuracy (%)", "Balanced (%)", "AUGRC, confidence", "Recipe B minus confidence", "Light on (%)"]
+    head = ["Set", "Images", "Accuracy\n(%)", "Balanced\n(%)", "AUGRC,\nconfidence", "Recipe B minus\nconfidence", "Light on\n(%)"]
     rows = []
     for key, label in (("busi", "Curated BUSI"), ("breast", "BrEaST")):
         o = r["ultrasound"]["outside"][key]
         g = o["gated - calibrated"]
         rows.append([label, str(o["n"]), pct(o["accuracy"]), pct(o["balanced"]), k(o["scores"]["calibrated"]["augrc"]), f"{k(g['difference'], 1, True)} ({span(g['low'], g['high'], k, sign=True)})", pct(o["flagged"]["gated"])])
     return head, rows
+
+
+FAMILY = {"noise": "pixel noise only", "hum_or_converter": "mains hum and coarse converter only", "other": "all other damage"}
+
+
+def families(r):
+    cell = lambda m: f"{pct(m['relative'], 0, True)} ({span(m['relative_low'], m['relative_high'], pct, digits=0, sign=True)})"
+    return ["Input", "Damage in the mix", "Recipe A", "Recipe B"], [[INPUTS[n], FAMILY[f], cell(v["combined"]), cell(v["gated"])] for n in used(r) for f, v in r[n]["families"].items()]
 
 
 def sure(r):
@@ -121,7 +130,8 @@ def data(audit):
 
 
 def latex(table, columns=None):
-    """A booktabs table. The first column repeats only when it changes."""
+    """A booktabs table. The first column repeats only when it changes. In a heading, "a|b" puts b under the shared
+    heading a, and a line break wraps it."""
     head, rows = table
     safe = lambda s: s.replace("%", r"\%").replace("+", r"$+$").replace("-", r"$-$") if any(ch.isdigit() for ch in s) else s.replace("%", r"\%")
     out, last = [], None
@@ -131,9 +141,18 @@ def latex(table, columns=None):
             out.append(r"\addlinespace")
         last = row[0]
         out.append(" & ".join([first] + [safe(c) for c in row[1:]]) + r" \\")
-    return "\n".join([r"\begin{tabular}{" + (columns or "l" + "r" * (len(head) - 1)) + "}", r"\toprule", " & ".join(r"\textbf{" + h.replace("%", r"\%") + "}" for h in head) + r" \\", r"\midrule", *out, r"\bottomrule", r"\end{tabular}", ""])
+    bold = lambda s: r"\textbf{" + s.replace("%", r"\%") + "}"
+    wrap = lambda s: r"\begin{tabular}[b]{@{}r@{}}" + r"\\".join(bold(x) for x in s.split("\n")) + r"\end{tabular}" if "\n" in s else bold(s)
+    top = []
+    if any("|" in h for h in head):
+        groups = [(g, len(list(same))) for g, same in groupby(h.split("|")[0] if "|" in h else "" for h in head)]
+        ends = list(accumulate(size for _, size in groups))
+        top = [" & ".join(rf"\multicolumn{{{size}}}{{c}}{{{bold(g)}}}" if g else " & " * (size - 1) for g, size in groups) + r" \\",
+               "".join(rf"\cmidrule(lr){{{end - size + 1}-{end}}}" for (g, size), end in zip(groups, ends) if g)]
+    return "\n".join([r"\begin{tabular}{" + (columns or "l" + "r" * (len(head) - 1)) + "}", r"\toprule", *top, " & ".join(wrap(h.split("|")[-1]) for h in head) + r" \\", r"\midrule", *out, r"\bottomrule", r"\end{tabular}", ""])
 
 
 def markdown(table):
     head, rows = table
+    head = [h.replace("|", ", ").replace("\n", " ") for h in head]
     return "\n".join(["| " + " | ".join(head) + " |", "|" + "---|" * len(head), *("| " + " | ".join(r) + " |" for r in rows)])

@@ -1,0 +1,67 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\input{style.tex}
+\title{\textbf{When does an input-quality check help to find the mistakes of a medical AI? A controlled test on X-ray, CT, ultrasound and ECG}}
+\input{authors.tex}
+\hypersetup{pdftitle={When does an input-quality check help to find the mistakes of a medical AI?}}
+\begin{document}
+\maketitle
+\begin{abstract}\noindent
+A medical AI should warn when its answer may be wrong. Its own confidence is the usual signal. A check of input quality seems a natural second one.
+On a mix of clean and damaged inputs, does adding a quality check to confidence lower the risk of a missed mistake, and does one recipe work for X-ray, CT, ultrasound and ECG?
+We trained five networks for each of four public benchmark tasks and tested them on clean inputs and on five levels of artificial damage. Two recipes combined calibrated confidence with four simple quality measures per input, learned from clean inputs only. The main measure was the area under the generalised risk--coverage curve (AUGRC; lower is better). Scores, measure and the words of the verdict were fixed before the test data were used.
+The better recipe changed AUGRC by \val{xray.main.gated.relative|pct0}~\% on X-ray (99.375~\% interval \val{xray.main.gated.relative_low|pct0} to \val{xray.main.gated.relative_high|pct0}) and \val{ct.main.gated.relative|pct0}~\% on CT (\val{ct.main.gated.relative_low|pct0} to \val{ct.main.gated.relative_high|pct0}), made no useful difference on ultrasound (\val{ultrasound.main.gated.relative|+pct0}~\%), and made the light worse on ECG (\val{ecg.main.gated.relative|+pct0}~\%, \val{ecg.main.gated.relative_low|+pct0} to \val{ecg.main.gated.relative_high|+pct0}). In a later analysis, the gains on X-ray and CT came only from pixel noise, on which the X-ray networks failed while staying confident. With all other damage the check slightly harmed there too.
+A quality check helps when damage is visible, harmful and not reflected in the AI's confidence. Otherwise it adds false alarms. It should be tested for each AI and each input, not assumed. The damage was artificial, and nothing was tested in a clinic.
+\end{abstract}
+
+\section{Question}
+A medical AI should say when not to trust it. Its own confidence is the usual signal~\citep{Hendrycks2017}, and it is hard to beat~\citep{Jaeger2023,Bernhardt2022}. A second signal seems natural: be careful when the input is blurred, noisy or badly exposed. We asked whether adding such a quality check to confidence lowers the risk of a missed mistake on a mix of clean and damaged inputs, and whether one recipe works for X-ray, CT, ultrasound and ECG.
+
+\citet{Steinmetz2026} compared many confidence scores on damaged medical images, but no measures of input quality and no ECG. For ECG, \citet{Sathvik2026} found that adding signal quality did slightly worse than confidence alone. We tested one recipe under one protocol on all four inputs, and looked for the reason behind the result.
+
+\section{Methods}
+\paragraph{Data and AIs.} We used public data: children's chest X-rays (normal or pneumonia)~\citep{Kermany2018,Yang2023MedMNIST}, abdominal CT slices (which of 11 organs)~\citep{Bilic2023LiTS,Yang2023MedMNIST}, breast ultrasound (benign or malignant)~\citep{GomezFlores2024} and single heartbeats (normal, S or V)~\citep{Moody2001,deChazal2004}. No known patient is in both training and test data; X-ray and CT have no patient numbers. For each input we trained five networks on clean data: ResNet-18~\citep{He2016} for images and a small one-dimensional network for ECG.
+
+\paragraph{Damage.} Every test input was used clean and at five levels of each damage type: 13 types for X-ray and CT and seven for ultrasound, with the published MedMNIST-C strengths~\citep{DiSalvo2024}, and six for ECG, including recorded drift, muscle and electrode noise~\citep{Moody1984}. In the main mix, clean inputs carry half of the weight.
+
+\paragraph{Scores.} \emph{Confidence} is the highest softmax value after temperature scaling~\citep{Guo2017}. \emph{Quality} uses four simple measures per input, such as sharpness and noise, and takes the one that lies furthest from the clean inputs. Both are turned into ranks among clean inputs. \emph{Recipe A} takes the lower rank. \emph{Recipe B} does the same but lets quality speak only when it is among the worst 5~\% of clean inputs. Nothing was tuned on damaged inputs.
+
+\paragraph{Measure and rules.} The measure is AUGRC~\citep{Traub2024}, the average risk of accepting a wrong answer; lower is better. Error bars come from resampling patients (ultrasound, ECG) or images, at a level of 99.375~\% to correct for eight comparisons. A change below 10~\% counts as too small to matter. Scores, measure and the words of the verdict were committed to the repository before any AI was run on test data, but after the pilots. The long manuscript lists all rules, changes and further results.
+
+\section{Results}
+\begin{figure}[t]\centering
+\includegraphics[width=0.94\textwidth]{main_result.pdf}
+\caption{Change in AUGRC when a quality check is added to confidence. Left of zero, the light got better. Bars: 99.375~\% intervals. Grey: changes too small to matter.}
+\label{fig:main}
+\end{figure}
+
+\begin{table}[t]\centering\small
+\caption{A light with a limit set to flag 10~\% of clean validation inputs. Mistakes caught: on the mix of clean and damaged inputs.}
+\label{tab:alarm}\tab{alarm}
+\end{table}
+
+\paragraph{The answer depends on the input} (Figure~\ref{fig:main}). On X-ray both recipes helped; recipe B changed AUGRC by \val{xray.main.gated.relative|pct0}~\% (\val{xray.main.gated.relative_low|pct0} to \val{xray.main.gated.relative_high|pct0}~\%). On CT both helped as well (recipe B \val{ct.main.gated.relative|pct0}~\%, \val{ct.main.gated.relative_low|pct0} to \val{ct.main.gated.relative_high|pct0}~\%). On ultrasound recipe A harmed (\val{ultrasound.main.combined.relative|+pct0}~\%) and recipe B made no useful difference (\val{ultrasound.main.gated.relative|+pct0}~\%). On ECG both harmed; recipe B changed AUGRC by \val{ecg.main.gated.relative|+pct0}~\% (\val{ecg.main.gated.relative_low|+pct0} to \val{ecg.main.gated.relative_high|+pct0}~\%). At its fixed limit, the light with recipe B caught \val{xray.scores.gated.alarm.mistakes_caught|pct0}~\% of X-ray mistakes instead of \val{xray.scores.calibrated.alarm.mistakes_caught|pct0}~\% (Table~\ref{tab:alarm}).
+
+\paragraph{Only pixel noise paid off.} We repeated the comparison with parts of the damage (added after the test). With the four noise types alone, recipe B changed AUGRC by \val{xray.families.noise.gated.relative|+pct0}~\% on X-ray and \val{ct.families.noise.gated.relative|+pct0}~\% on CT. With all other damage together it changed AUGRC by \val{xray.families.other.gated.relative|+pct0}~\% and \val{ct.families.other.gated.relative|+pct0}~\%, a small loss. On ultrasound, speckle cost the AI little, and the check raised AUGRC by \val{ultrasound.families.noise.gated.relative|pct0}~\%. What counts is not the kind of damage but what it does to the AI.
+
+\paragraph{Why.} A quality check needs two things. First, damage that looks bad must also hurt the AI (Figure~\ref{fig:why}). This held for X-ray and CT (rank correlation \val{xray.agreement.rank_correlation|f2} and \val{ct.agreement.rank_correlation|f2}) but not for ECG (\val{ecg.agreement.rank_correlation|f2}). Mains hum, for example, set off the quality check on nearly every beat, while the filter in front of the AI removed most of it. Second, the AI must fail \emph{silently}. On damaged X-rays \val{xray.sure_mistakes.damaged|pct0}~\% of the mistakes were made with a confidence of at least 90~\%, against \val{ultrasound.sure_mistakes.damaged|pct0}~\% on ultrasound. With light Gaussian noise the X-ray networks called nearly every child ill, and confidence flagged only \val{xray.kinds.gaussian_noise.1.calibrated.flagged|pct0}~\% of these images.
+
+\paragraph{A better recipe would not change this.} Even a detector that knows for certain which inputs are damaged changed AUGRC by \val{ultrasound.change.damage_detector|+pct0}~\% on ultrasound and \val{ecg.change.damage_detector|+pct0}~\% on ECG when used as the gate. A model trained on damaged data also gained nothing from our quality measures on these two inputs.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{why.pdf}
+\caption{One point per damage type and level: accuracy lost against the share of inputs flagged by the quality check alone (dashed: the share on clean inputs). Points at the top left are damage that looks bad but does no harm. This comparison was added after the test.}
+\label{fig:why}
+\end{figure}
+
+\section{Discussion}
+A quality check helps when damage is visible, harmful and silent: the check sees it, the AI fails on it, and confidence does not show it. Otherwise it adds false alarms. Knowing that an input is damaged is not the same as knowing that the answer is wrong. Such a check is therefore not a safety feature that can be added to any AI without a test. A developer can test it by damaging inputs on purpose and drawing a plot like Figure~\ref{fig:why}. It also seems wise to keep two messages apart: ``this recording is poor, please repeat it'' and ``do not trust this answer''.
+
+Our ECG result agrees with \citet{Sathvik2026}, and like \citet{Steinmetz2026} we found no single score that is best everywhere. A network trained on noisy images might no longer fail silently, and the check might then lose its advantage. We did not test this.
+
+\paragraph{Limits.} The damage is artificial and equally shared between types; real damage differs. The quality measures are simple and were chosen knowing the damage list. ECG has only 22 test patients, beat positions came from experts, and our ECG networks find few of the rare S beats (\val{ecg.accuracy.clean_by_class.1|pct0}~\%). X-ray and CT have no patient numbers, so their intervals may be too narrow. Most ultrasound images carry measuring marks. The CT task names organs, not disease. Nothing here has been tested in a clinic, and the software must not be used for patients.
+
+\input{parts/closing.tex}
+\bibliographystyle{unsrtnat}
+{\small\bibliography{references}}
+\end{document}

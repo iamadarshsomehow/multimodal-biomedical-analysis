@@ -42,3 +42,8 @@ Images have 224 pixels. % 999 in a comment
 It caught 73.5\,\% of mistakes with ResNet-18.
 \includegraphics[width=0.8\textwidth]{fig1.pdf}"""
     assert paper.stray_numbers(tex, allowed={"224": "image size", "ResNet-18": "name"}) == ["73.5"]
+
+
+def test_layout_lengths_and_drawing_positions_are_not_numbers_in_the_text():
+    tex = r"\begin{tabular}{@{}p{0.36\textwidth}l@{}} \node[box, text width=30mm] (in) at (4.6,-1.1) {Input}; [leftmargin=1.2em] we saw 17 cases"
+    assert paper.stray_numbers(tex, {}) == ["17"]

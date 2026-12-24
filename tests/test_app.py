@@ -20,7 +20,10 @@ def text(t):
     return " ".join(str(m.value) for m in t.markdown)
 
 
-@pytest.mark.parametrize("name", ["xray", "ultrasound", "ecg"])
+CT = pytest.param("ct", marks=pytest.mark.skipif(not (ROOT / "app/examples_ct.npz").exists(), reason="CT examples are not in the repository"))
+
+
+@pytest.mark.parametrize("name", ["xray", CT, "ultrasound", "ecg"])
 def test_every_input_gives_an_answer_and_a_light(name):
     for level in (0, 5):
         t = start(name, level)

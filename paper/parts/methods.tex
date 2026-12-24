@@ -4,7 +4,7 @@
 All data are public and carry no names. Table~\ref{tab:data} gives the numbers of inputs, and the data report in the repository gives the class counts, the licences and the search for copies.
 
 \begin{table}[t]\centering\small
-\caption{Inputs in each part. ECG counts are heartbeats of the three classes used. ``Unknown'' means that the dataset does not say which images belong to the same patient. For CT, 2,000 test images were drawn at random once.}
+\caption{Inputs in each part. ECG counts are heartbeats of the three classes used in the main database; with the two further databases the ECG AIs were trained on \val{training.ecgplus.train_size|int} beats. ``Unknown'' means that the dataset does not say which images belong to the same patient. For CT, 2,000 test images were drawn at random once.}
 \label{tab:data}
 \tab{data}
 \end{table}
@@ -44,7 +44,7 @@ For X-ray, CT and ultrasound we trained ResNet-18 networks~\citep{He2016}, start
 
 For ECG we trained a small one-dimensional convolutional network. Its input is a window of \SI{3}{\second} around the beat, after a 0.5 to \SI{40}{\hertz} filter, at 180 samples per second. It has one plain convolution, four residual blocks and a final layer that keeps coarse timing, because S beats differ from normal beats mainly by coming early. Rare classes received a higher weight.
 
-For each input we trained five AIs that differ only in the random seed. The last pass was always kept, so no ``best'' pass was picked. As a simple comparison we fitted logistic regression to histograms of edge directions, or to the ECG window itself.
+For each input we trained five AIs that differ only in the random seed. The last pass was always kept, so no ``best'' pass was picked. As a simple comparison we fitted logistic regression to histograms of edge directions, or to the ECG window itself, using at most \val{training.ct.classical.train_size|int} training inputs.
 
 \subsection{Damage}\label{sec:damage}
 Every test input was used clean and at five levels of every damage type (Figure~\ref{fig:gallery}).
@@ -77,7 +77,7 @@ The quality score $Q$ is therefore set by the most unusual measure. The clean in
 \subsection{Warning scores}\label{sec:scores}
 A higher score means that the AI's answer looks more trustworthy.
 
-\paragraph{Confidence.} With logits $z_k$ and temperature $T$, the calibrated confidence is $C=\max_k \mathrm{softmax}(z/T)_k$~\citep{Hendrycks2017}. The temperature is fitted on clean validation data~\citep{Guo2017}.
+\paragraph{Confidence.} The calibrated confidence~\citep{Hendrycks2017} is $C=\max_k \mathrm{softmax}(z/T)_k$, where $z$ are the outputs of the network and $T$ is a temperature. The temperature is fitted on clean validation data~\citep{Guo2017}.
 
 \paragraph{Recipe A, lower rank.} Let $r(C)$ and $r(Q)$ be the shares of clean inputs with a lower score. Recipe A takes $\min\{r(C),\,r(Q)\}$: an input is trusted only if both confidence and quality look normal.
 

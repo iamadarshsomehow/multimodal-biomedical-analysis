@@ -18,3 +18,12 @@ def test_latex_has_real_minus_signs_and_escaped_percent():
 
 def test_markdown():
     assert "| X-ray | B, gate | -20 | -31 to -11 | helps |" in tables.markdown(tables.main(R))
+
+
+def test_long_headings_wrap_and_groups_share_one_heading():
+    table = (["Score", "X-ray|10 %", "X-ray|20 %", "CT|10 %", "Mistakes\ncaught (%)"], [["a", "1", "2", "3", "4"]])
+    tex = tables.latex(table)
+    assert r"\multicolumn{2}{c}{\textbf{X-ray}} & \multicolumn{1}{c}{\textbf{CT}}" in tex
+    assert r"\cmidrule(lr){2-3}" in tex and r"\cmidrule(lr){4-4}" in tex
+    assert tex.count("X-ray") == 1 and r"\textbf{Mistakes}\\\textbf{caught (\%)}" in tex
+    assert tables.markdown(table).startswith("| Score | X-ray, 10 % | X-ray, 20 % | CT, 10 % | Mistakes caught (%) |")

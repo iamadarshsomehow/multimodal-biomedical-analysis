@@ -49,8 +49,16 @@ def definitions(results, texts):
 # parts of the source that hold digits but are not statements of a number
 _SKIP = [
     r"\\(?:val|ref|eqref|autoref|label|cite[a-z]*|input|include|bibliography|url|href|doi|usepackage|documentclass|includegraphics|vspace|hspace|setlength|definecolor|graphicspath|pdfoutput|newcommand|renewcommand)\*?(?:\[[^\]]*\])*(?:\{[^{}]*\})+",
+    r"-?[\d.]+(?:\\textwidth|mm\b|cm\b|em\b|pt\b)",  # lengths
+    r"\bat\s*\([^)]*\)",  # positions in drawings
+    r"!\d+",  # colour shades
     r"\\begin\{(?:tabular|tabularx|longtable|minipage|figure|table|thebibliography)\*?\}(?:\[[^\]]*\])?(?:\{[^{}]*\})*",
 ]
+
+
+def allowed_for(listed, name):
+    """Allowed numbers of one source file: those for every file plus its own."""
+    return listed["every file"] | listed.get(name, {})
 
 
 def stray_numbers(tex, allowed):

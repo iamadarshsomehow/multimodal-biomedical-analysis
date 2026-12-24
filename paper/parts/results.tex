@@ -25,7 +25,13 @@ Figure~\ref{fig:main} and Table~\ref{tab:main} answer the question. The answer d
 \label{tab:main}\tab{main}
 \end{table}
 
-@@MAIN@@
+\begin{itemize}
+\item \textbf{X-ray: both recipes helped.} Recipe B changed AUGRC by \val{xray.main.gated.relative|pct0}~\% (interval \val{xray.main.gated.relative_low|pct0} to \val{xray.main.gated.relative_high|pct0}~\%) and recipe A by \val{xray.main.combined.relative|pct0}~\%.
+\item \textbf{CT: both recipes helped.} Recipe B changed AUGRC by \val{ct.main.gated.relative|pct0}~\% (\val{ct.main.gated.relative_low|pct0} to \val{ct.main.gated.relative_high|pct0}~\%) and recipe A by \val{ct.main.combined.relative|pct0}~\%.
+\item \textbf{Ultrasound: no useful gain.} Recipe A harmed (\val{ultrasound.main.combined.relative|+pct0}~\%). With recipe B the interval, \val{ultrasound.main.gated.relative_low|+pct0} to \val{ultrasound.main.gated.relative_high|+pct0}~\%, lies inside the margin. The verdict is ``\val{ultrasound.main.gated.verdict|word}'', on the unfavourable side of zero.
+\item \textbf{ECG: both recipes harmed.} Recipe B changed AUGRC by \val{ecg.main.gated.relative|+pct0}~\% (\val{ecg.main.gated.relative_low|+pct0} to \val{ecg.main.gated.relative_high|+pct0}~\%) and recipe A by \val{ecg.main.combined.relative|+pct0}~\%.
+\end{itemize}
+No recipe works for all four inputs. The gate (recipe B) did better than the plain lower rank (recipe A) on every input.
 
 \subsection{The light in practice}\label{sec:alarm}
 Table~\ref{tab:alarm} and Figure~\ref{fig:levels} show what a user would see, with the limit set to flag 10~\% of clean validation inputs.
@@ -41,27 +47,51 @@ Table~\ref{tab:alarm} and Figure~\ref{fig:levels} show what a user would see, wi
 \label{fig:levels}
 \end{figure}
 
-@@ALARM@@
+On X-ray, confidence alone caught \val{xray.scores.calibrated.alarm.mistakes_caught|pct0}~\% of the mistakes and recipe B \val{xray.scores.gated.alarm.mistakes_caught|pct0}~\%. The price was more false alarms on damaged images: \val{xray.scores.gated.alarm.false_alarms_damaged|pct0}~\% instead of \val{xray.scores.calibrated.alarm.false_alarms_damaged|pct0}~\%. On ECG the same change caught \val{ecg.scores.gated.alarm.mistakes_caught|pct0}~\% instead of \val{ecg.scores.calibrated.alarm.mistakes_caught|pct0}~\% of the mistakes, but false alarms on damaged signals rose from \val{ecg.scores.calibrated.alarm.false_alarms_damaged|pct0} to \val{ecg.scores.gated.alarm.false_alarms_damaged|pct0}~\%.
+
+A light that is on more often always catches more. The fair comparison lets every score flag the same share (Table~\ref{tab:share} in the appendix). When 20~\% of the mix is flagged, recipe B catches \val{xray.scores.gated.caught_when_flagging.20|pct0}~\% of X-ray mistakes against \val{xray.scores.calibrated.caught_when_flagging.20|pct0}~\% for confidence, but only \val{ecg.scores.gated.caught_when_flagging.20|pct0}~\% of ECG mistakes against \val{ecg.scores.calibrated.caught_when_flagging.20|pct0}~\%.
+
+The limit was meant to flag 10~\% of clean inputs. With confidence alone it flagged \val{xray.scores.calibrated.alarm.flagged_clean|pct0}~\% of clean X-ray test images, \val{ct.scores.calibrated.alarm.flagged_clean|pct0}~\% of CT images, \val{ultrasound.scores.calibrated.alarm.flagged_clean|pct0}~\% of ultrasound images and \val{ecg.scores.calibrated.alarm.flagged_clean|pct0}~\% of heartbeats. A limit set on one set of clean data did not carry over exactly to the next.
 
 \subsection{Why it helps in one place and harms in another}\label{sec:why}
-A quality check can only help if the inputs that \emph{look} bad are also the ones on which the AI \emph{is} bad. Figure~\ref{fig:why} compares the two for every damage type and level. This comparison was added after the test set was opened.
+A quality check can only help if the inputs that \emph{look} bad are also the ones on which the AI \emph{is} bad, and if the AI does not already know it. The comparisons in this section were added after the test set was opened.
+
+\paragraph{Only pixel noise paid off.} Figure~\ref{fig:onekind} mixes clean inputs with one damage type at a time. On X-ray and CT, the quality check gained noticeably only on the four noise types. Table~\ref{tab:families} repeats the main comparison with noise alone and with everything else. With noise, recipe B changed AUGRC by \val{xray.families.noise.gated.relative|+pct0}~\% on X-ray and \val{ct.families.noise.gated.relative|+pct0}~\% on CT. With all other damage together it changed AUGRC by \val{xray.families.other.gated.relative|+pct0}~\% and \val{ct.families.other.gated.relative|+pct0}~\%, a small loss. The verdict ``helps'' in Table~\ref{tab:main} thus rests on noise being four of the 13 damage types in our mix. On ultrasound, speckle had the opposite effect: it cost the AI little, and the check raised AUGRC by \val{ultrasound.families.noise.gated.relative|pct0}~\%. What counts is therefore not the kind of damage but what it does to the AI.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{one_kind.pdf}
+\caption{The main comparison repeated with clean inputs and one damage type at a time (half and half). Points left of zero: the quality check made the light better.}
+\label{fig:onekind}
+\end{figure}
+
+\begin{table}[t]\centering\small
+\caption{Change in AUGRC (\%) when only one family of damage is in the mix, with 95~\% intervals. Added after the test set was opened.}
+\label{tab:families}\tab{families}
+\end{table}
+
+\paragraph{Noise breaks the X-ray AI silently.} With the weakest Gaussian noise, X-ray accuracy fell to \val{xray.kinds.gaussian_noise.1.accuracy|pct0}~\%. That is close to the share of pneumonia in the test set: the AI called nearly every image pneumonia. Yet confidence alone flagged only \val{xray.kinds.gaussian_noise.1.calibrated.flagged|pct0}~\% of these images, fewer than of the clean ones. Quality flagged \val{xray.kinds.gaussian_noise.1.quality.flagged|pct0}~\%. Over all damage, \val{xray.sure_mistakes.damaged|pct0}~\% of the X-ray mistakes were made with a confidence of at least 90~\% (Table~\ref{tab:sure}). This is a silent failure, and it is where an outside check pays. The CT AI noticed noise better, as confidence already flagged \val{ct.kinds.gaussian_noise.1.calibrated.flagged|pct0}~\% of such images, so less was left to gain.
+
+\begin{table}[t]\centering\small
+\caption{Share of mistakes made with a calibrated confidence of at least 90~\%. Added after the test set was opened.}
+\label{tab:sure}\tab{sure}
+\end{table}
+
+\paragraph{Elsewhere, damage was easy to see but did little harm.} Figure~\ref{fig:why} compares accuracy lost with the share of inputs flagged by quality. On X-ray and CT the two went together (rank correlation \val{xray.agreement.rank_correlation|f2} and \val{ct.agreement.rank_correlation|f2}). On ultrasound the link was weaker (\val{ultrasound.agreement.rank_correlation|f2}): even the weakest speckle set off the check on \val{ultrasound.kinds.speckle_noise.1.quality.flagged|pct0}~\% of the images, but cost the AI only a few points of accuracy. On ECG there was no link (\val{ecg.agreement.rank_correlation|f2}): in \val{ecg.agreement.harmless_but_flagged|pct0}~\% of the settings, quality flagged more than half of the beats although accuracy fell by less than two percentage points. Mains hum is the clearest case. The check flagged \val{ecg.kinds.mains_hum.1.quality.flagged|pct0}~\% of the beats even at the lowest level, while the accuracy of the AI hardly changed, because its input filter removes most of the hum. Every such beat is a false alarm that pushes real mistakes down the list.
 
 \begin{figure}[t]\centering
 \includegraphics[width=\textwidth]{why.pdf}
-\caption{One point per damage type and level: accuracy lost against the share of inputs flagged by the quality check alone (dashed: the share on clean inputs). A useful quality check would put its points on a rising line. Points at the top left are damage that looks bad but does no harm.}
+\caption{One point per damage type and level: accuracy lost against the share of inputs flagged by the quality check alone (dashed: the share on clean inputs). Points at the top left are damage that looks bad but does little harm.}
 \label{fig:why}
 \end{figure}
 
-\begin{figure}[t]\centering
-\includegraphics[width=\textwidth]{damage_map.pdf}
-\caption{Difference in AUGRC between recipe B and confidence alone within each damage type and level. Here all inputs of a cell carry the same damage, so the quality check cannot gain anything by telling clean from damaged inputs.}
-\label{fig:map}
-\end{figure}
-
-@@WHY@@
+\paragraph{Gains and losses.} The pairs behind AUGRC tell the same story (Table~\ref{tab:ledger} in the appendix). On every input, the quality check moved mistakes on damaged inputs below right answers on clean ones, which is a gain. On every input it also moved harmless damaged inputs below mistakes on clean ones, which is a loss. The balance decides the verdict. When all inputs carried the same damage, the gate gained little or nothing (Figure~\ref{fig:map} in the appendix). Its gain comes from telling noisy from clean images, not from ranking equally damaged ones.
 
 \subsection{How much could a quality check add?}\label{sec:room}
-@@ROOM@@
+Perhaps our recipes are poor and a better one would help everywhere. Two references test this.
+
+The \emph{perfect damage detector} knows exactly which inputs were damaged. Put into the gate's place, it changed AUGRC by \val{xray.change.damage_detector|+pct0}~\% on X-ray, \val{ct.change.damage_detector|+pct0}~\% on CT, \val{ultrasound.change.damage_detector|+pct0}~\% on ultrasound and \val{ecg.change.damage_detector|+pct0}~\% on ECG. Knowing that an input is damaged is thus not the same as knowing that the answer is wrong.
+
+The \emph{trained reference} learned from damaged validation inputs how to weigh confidence and quality. Compared with the same model without quality, adding quality changed AUGRC by \val{xray.change.quality_when_trained|+pct0}~\% on X-ray, \val{ct.change.quality_when_trained|+pct0}~\% on CT, \val{ultrasound.change.quality_when_trained|+pct0}~\% on ultrasound and \val{ecg.change.quality_when_trained|+pct0}~\% on ECG. On X-ray and CT the untrained gate came close to it (X-ray: \val{xray.scores.gated.augrc|k1} against \val{xray.scores.reference.augrc|k1}, AUGRC~$\times$~1000). On ultrasound and ECG our quality measures did not help even after training on damaged inputs of other types. The limit there is what the measures know, not how the two signals are combined.
 
 \subsection{Other scores}\label{sec:rivals}
 \begin{figure}[t]\centering
@@ -70,7 +100,12 @@ A quality check can only help if the inputs that \emph{look} bad are also the on
 \label{fig:all}
 \end{figure}
 
-@@RIVALS@@
+Figure~\ref{fig:all} shows every score. Three findings stand out; like all secondary results, they carry no verdict.
+\begin{itemize}
+\item \textbf{The committee} with plain confidence had a lower AUGRC than a single AI on every input (\val{xray.change.committee|+pct0}~\% on X-ray, \val{ct.change.committee|+pct0}~\% on CT, \val{ultrasound.change.committee|+pct0}~\% on ultrasound, \val{ecg.change.committee|+pct0}~\% on ECG). Part of this comes from its higher accuracy. It costs five times the computing.
+\item \textbf{Familiarity,} the distance to training examples in the AI's own features, was a gentler partner than input quality. In recipe A it changed AUGRC by \val{xray.change.familiarity_combined|+pct0}~\% on X-ray, \val{ct.change.familiarity_combined|+pct0}~\% on CT, \val{ultrasound.change.familiarity_combined|+pct0}~\% on ultrasound and \val{ecg.change.familiarity_combined|+pct0}~\% on ECG. It looks at the input through the AI's eyes, so it ignores damage that the AI ignores.
+\item \textbf{Averaging} ranks or z-scores was worse than the gate on every input, although not clearly so for ranks on ECG.
+\end{itemize}
 
 \subsection{Calibration under damage}
 \begin{figure}[t]\centering
@@ -78,7 +113,7 @@ A quality check can only help if the inputs that \emph{look} bad are also the on
 \caption{Calibration error by damage level, after the temperature was fitted on clean validation inputs.}
 \label{fig:calibration}
 \end{figure}
-@@CALIBRATION@@
+Temperature scaling was fitted on clean inputs, and it did not protect against damage (Figure~\ref{fig:calibration}). At the highest damage level the calibration error reached \val{xray.levels.5.calibration_error|pct0}~\% on X-ray, \val{ct.levels.5.calibration_error|pct0}~\% on CT, \val{ultrasound.levels.5.calibration_error|pct0}~\% on ultrasound and \val{ecg.levels.5.calibration_error|pct0}~\% on ECG. ``90~\% sure'' then no longer means right nine times out of ten.
 
 \subsection{Other shares of damaged inputs}
 \begin{figure}[t]\centering
@@ -86,17 +121,25 @@ A quality check can only help if the inputs that \emph{look} bad are also the on
 \caption{Change in AUGRC against the share of damaged inputs in the mix. The main result uses 50~\%. Grey: the 10~\% margin.}
 \label{fig:mix}
 \end{figure}
-@@MIX@@
+Figure~\ref{fig:mix} varies the share of damaged inputs. On clean inputs alone, recipe B changed almost nothing on any input, as intended by its design, while recipe A cost something on every input. On X-ray and CT, recipe B already helped when 10~\% of the inputs were damaged (X-ray: AUGRC~$\times$~1000 of \val{xray.scores.gated.augrc_10_damaged|k1} against \val{xray.scores.calibrated.augrc_10_damaged|k1}). On ECG its harm grew with the share of damaged signals.
 
 \subsection{Outside ultrasound images}\label{sec:outside}
 \begin{table}[t]\centering\small
 \caption{Ultrasound images from other hospitals, without added damage. AUGRC~$\times$~1000; intervals are 95~\%.}
 \label{tab:outside}\tab{outside}
 \end{table}
-@@OUTSIDE@@
+On images from two other sources the AIs kept most of their accuracy (Table~\ref{tab:outside}). The quality check did not carry over to Curated BUSI: these images look different from BUS-BRA, so quality alone flagged \val{ultrasound.outside.busi.flagged.quality|pct0}~\% of them, although nothing was wrong with them, and recipe B raised AUGRC. On BrEaST the difference was close to zero. A check of ``normal'' quality has to be taught again for each new scanner or hospital. Within BUS-BRA, accuracy ranged from \val{ultrasound.scanner_range.low|pct0} to \val{ultrasound.scanner_range.high|pct0}~\% between the three scanners with more than 30 test images.
 
 \subsection{Checks of the result}\label{sec:checks}
-@@CHECKS@@
+\begin{itemize}
+\item \textbf{Record 232} holds most of the S beats. Without it, recipe B still harmed on ECG (\val{ecg_without_232.main.gated.relative|+pct0}~\%, interval \val{ecg_without_232.main.gated.relative_low|+pct0} to \val{ecg_without_232.main.gated.relative_high|+pct0}~\%).
+\item \textbf{Single AIs.} On X-ray, ultrasound and ECG, all five AIs agreed on the direction of the change with either recipe. On CT, four AIs gained and one did not. The five CT networks differ only in their random seed, so luck in training matters.
+\item \textbf{Single patients or images.} Leaving out any one of them never changed the direction of a difference.
+\item \textbf{Random score.} As it should, a random score did much worse than confidence on every input.
+\item \textbf{Number of neighbours.} Familiarity with 1, 10 or 50 neighbours gave similar results (AUGRC~$\times$~1000 on X-ray: \val{xray.familiarity_by_neighbours.1|k1}, \val{xray.familiarity_by_neighbours.10|k1} and \val{xray.familiarity_by_neighbours.50|k1}).
+\item \textbf{Clean ECG patients.} The quality check was meant to flag 10~\% of clean beats. It flagged between \val{ecg.patient_range.low|pct0} and \val{ecg.patient_range.high|pct0}~\% depending on the patient (Figure~\ref{fig:patients}). What is normal differs from person to person, and 21 patients are too few to learn it.
+\item \textbf{F beats.} Fusion beats are not a class of our task. The AIs called \val{ecg.f_beats_called.N|pct0}~\% of them N and \val{ecg.f_beats_called.V|pct0}~\% V.
+\end{itemize}
 
 \begin{figure}[t]\centering
 \includegraphics[width=0.92\textwidth]{patients.pdf}
@@ -109,7 +152,7 @@ A quality check can only help if the inputs that \emph{look} bad are also the on
 \caption{Automatic beat detector on the 22 test recordings: missed beats / false beats, both in per cent of the true number of beats.}
 \label{tab:detector}\tab{detector}
 \end{table}
-@@BEATS@@
+On the undamaged recordings the detector missed \val{ecg.detector.clean.missed|pct2}~\% of the beats and reported \val{ecg.detector.clean.false_per_beat|pct2}~\% false ones, close to published results~\citep{Pan1985}. Strong damage broke it (Table~\ref{tab:detector}). Electrode motion at \SI{0}{\decibel} led to \val{ecg.detector.electrode_motion:5.false_per_beat|pct0} false beats per 100 true ones. In a real system these errors would come on top of the classification errors reported above.
 
 \subsection{Outlining the lungs}\label{sec:lungs}
 \begin{table}[t]\centering\small

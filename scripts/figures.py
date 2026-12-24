@@ -92,6 +92,23 @@ def damage_map():
     look.save(fig, OUT, "damage_map")
 
 
+def one_kind():
+    fig, axes = panels(1, 3.2, sharex=True)
+    for ax, n in zip(axes[0], USED):
+        v = R[n]["one_kind"]
+        order = sorted(v, key=lambda k: -v[k]["gated"])
+        ax.axvspan(-10, 10, color="#efefef", lw=0)
+        ax.axvline(0, color=AXIS, lw=1)
+        for r, (label, colour) in RECIPE.items():
+            ax.plot([100 * v[k][r] for k in order], range(len(order)), "o", color=colour, ms=5, mec="white", mew=0.8, label=f"Recipe {label}")
+        ax.set(title=NAMES[n], yticks=range(len(order)), yticklabels=[KIND[k] for k in order], ylim=(-0.6, len(order) - 0.4))
+        ax.tick_params(axis="y", length=0, labelsize=6.3, labelcolor=INK)
+        ax.grid(axis="y", visible=False)
+    fig.supxlabel("Change in AUGRC on clean inputs mixed with one damage type (%)", fontsize=8, color=SOFT)
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), ncols=2, loc="outside upper center")
+    look.save(fig, OUT, "one_kind")
+
+
 def why():
     fig, axes = panels(1, 2.2, sharey=True, sharex=True)
     for ax, n in zip(axes[0], USED):
@@ -150,7 +167,8 @@ def calibration():
     fig, axes = panels(1, 2.0, sharey=True, sharex=True)
     for ax, n in zip(axes[0], USED):
         ax.plot(range(6), [100 * R[n]["levels"][str(i)]["calibration_error"] for i in range(6)], "o-", color=BLUE, ms=4)
-        ax.set(title=NAMES[n], xticks=range(6), ylim=(0, None))
+        ax.set(title=NAMES[n], xticks=range(6))
+    axes[0, 0].set_ylim(0, None)  # after all four inputs are drawn, since they share the axis
     axes[0, 0].set_ylabel("Calibration error (%)")
     fig.supxlabel("Damage level (0 is undamaged)", fontsize=8, color=SOFT)
     look.save(fig, OUT, "calibration")
@@ -221,7 +239,7 @@ def gallery(folder):
 GALLERY_ULTRASOUND = 144
 
 if __name__ == "__main__":
-    for draw in (main_result, levels, damage_map, why, mix, all_scores, calibration):
+    for draw in (main_result, levels, damage_map, one_kind, why, mix, all_scores, calibration):
         draw()
     if "lungs" in R:
         lungs()

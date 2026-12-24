@@ -26,3 +26,4 @@ __pycache__/
 /paper/*.out
 /paper/*.blg
 /paper/*.toc
+results/*.part

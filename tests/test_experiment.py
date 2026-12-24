@@ -139,3 +139,30 @@ def test_changes_are_relative_to_confidence_alone():
     c = experiment.changes(r)
     assert c["committee"] == pytest.approx(-0.10)
     assert c["quality_when_trained"] == pytest.approx(-0.20)
+
+
+def test_one_damage_type_at_a_time():
+    """In the made-up world the quality check should gain most where damage causes the mistakes."""
+    d = world(True, n=600)
+    r = experiment.one_kind_at_a_time(d)
+    kinds = {str(c).split(":")[0] for c in d["conditions"]} - {"clean"}
+    assert set(r) == kinds
+    use = [i for i, c in enumerate(d["conditions"]) if str(c) == "clean" or str(c).startswith(sorted(kinds)[0] + ":")]
+    small = d | {"conditions": np.array(d["conditions"])[use]} | {k: d[k][use] for k in ("logits", "quality", "familiarity") if k in d}
+    small = {k: v for k, v in small.items() if not k.startswith("learn")}
+    table = experiment.warning_scores(small, 0)
+    w = experiment.mix_weights(list(small["conditions"]), len(d["labels"]), 0.5).ravel()
+    want = {k: np.mean([scores.augrc(row["test"].ravel(), row["wrong"].ravel(), w) for row in table[k]]) for k in ("calibrated", "gated")}
+    assert r[sorted(kinds)[0]]["gated"] == pytest.approx(want["gated"] / want["calibrated"] - 1)
+
+
+def test_noise_and_other_damage_are_compared_with_error_bars():
+    d = world(True, n=400)
+    names = [str(c) for c in d["conditions"]]
+    first = next(c.split(":")[0] for c in names if c != "clean")
+    d = d | {"conditions": np.array([c.replace(first + ":", "gaussian_noise:") for c in names])}
+    r = experiment.families(d, draws=200)
+    assert set(r) == {"noise", "other"}
+    one = experiment.one_kind_at_a_time(d)
+    assert r["noise"]["gated"]["relative"] == pytest.approx(one["gaussian_noise"]["gated"])
+    assert r["noise"]["gated"]["relative_low"] < r["noise"]["gated"]["relative"] < r["noise"]["gated"]["relative_high"]

@@ -279,3 +279,68 @@ def changes(result):
     trained reference with quality to the one without."""
     s = {k: v["augrc"] for k, v in result["scores"].items()}
     return {k: v / s["calibrated"] - 1 for k, v in s.items()} | {"quality_when_trained": s["reference"] / s["reference_confidence"] - 1}
+
+
+FAMILIES = {"noise": ("gaussian_noise", "speckle_noise", "impulse_noise", "shot_noise"), "hum_or_converter": ("mains_hum", "coarse_adc")}
+
+
+def _three_scores(d):
+    """Calibrated confidence and both recipes for every AI in turn, with the mistakes."""
+    quality = scores.QualityScore(d["quality_reference"])
+    q, qr = quality(d["quality"]), quality(d["quality_reference"])
+    for i in range(d["logits"].shape[1]):
+        valid = d["valid_logits"][i].astype(float)
+        t = scores.fit_temperature(valid, d["valid_labels"])
+        c, cv = scores.softmax(d["logits"][:, i].astype(float) / t).max(-1), scores.softmax(valid / t).max(-1)
+        yield {"calibrated": c, "combined": scores.combine(c, q, cv, qr), "gated": scores.gate(c, q, cv, qr)}, d["logits"][:, i].argmax(-1) != d["labels"]
+
+
+def _with_clean(d, kinds):
+    """Rows and weights of a mix of clean inputs and the given damage types, half and half."""
+    names = [str(c) for c in d["conditions"]]
+    use = [j for j, name in enumerate(names) if name == "clean" or name.split(":")[0] in kinds]
+    return use, mix_weights([names[j] for j in use], len(d["labels"]), 0.5).ravel()
+
+
+def _kinds(d):
+    return list(dict.fromkeys(str(c).split(":")[0] for c in d["conditions"] if str(c) != "clean"))
+
+
+def one_kind_at_a_time(d):
+    """Exploratory, added after the test set was opened: the main comparison on clean inputs mixed with a single
+    damage type. Relative change in AUGRC of both recipes for every type, averaged over the AIs."""
+    total = {k: dict.fromkeys(("calibrated", *RECIPES), 0.0) for k in _kinds(d)}
+    for table, wrong in _three_scores(d):
+        for kind in total:
+            use, w = _with_clean(d, (kind,))
+            for name, s in table.items():
+                total[kind][name] += scores.augrc(s[use].ravel(), wrong[use].ravel(), w)
+    return {kind: {r: v[r] / v["calibrated"] - 1 for r in RECIPES} for kind, v in total.items()}
+
+
+def families(d, draws=DRAWS, seed=0):
+    """Exploratory, added after the test set was opened: the main comparison with one family of damage and with
+    all the other types, with 95 % intervals."""
+    ids = np.unique(d["group"])
+    counts = np.concatenate([np.random.default_rng(seed).multinomial(len(ids), np.ones(len(ids)) / len(ids), draws), 1 - np.eye(len(ids))])
+    family = next((f for f, kinds in FAMILIES.items() if set(kinds) & set(_kinds(d))), None)
+    if family is None:
+        return {}
+    split = {family: FAMILIES[family], "other": [k for k in _kinds(d) if k not in FAMILIES[family]]}
+    value = {f: {k: [] for k in ("calibrated", *RECIPES)} for f in split}
+    boot = {f: {k: 0 for k in ("calibrated", *RECIPES)} for f in split}
+    for table, wrong in _three_scores(d):
+        for f, kinds in split.items():
+            use, w = _with_clean(d, kinds)
+            for name, s in table.items():
+                value[f][name].append(scores.augrc(s[use].ravel(), wrong[use].ravel(), w))
+                boot[f][name] = boot[f][name] + augrc_draws(s[use].ravel(), wrong[use].ravel(), w, np.tile(d["group"], len(use)), counts) / d["logits"].shape[1]
+    out = {}
+    for f in split:
+        base = np.mean(value[f]["calibrated"])
+        out[f] = {}
+        for r in RECIPES:
+            change = boot[f][r] - boot[f]["calibrated"]
+            m = _wide_interval(np.mean(value[f][r]) - base, change[:draws], change[draws:], 0.95)
+            out[f][r] = {"relative": m["difference"] / base, "relative_low": m["low"] / base, "relative_high": m["high"] / base}
+    return out

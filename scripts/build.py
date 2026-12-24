@@ -47,7 +47,7 @@ def checksums():
 
 def write_tables(r):
     audit = {n: load(ROOT / f"results/audit/{n}.json") for n in ("xray", "ct", "ultrasound", "ecg", "lungs")}
-    made = {n: getattr(tables, n)(r) for n in ("main", "alarm", "accuracy", "scores", "same_share", "ledger", "outside", "sure", "detector", "lungs")}
+    made = {n: getattr(tables, n)(r) for n in ("main", "alarm", "accuracy", "scores", "same_share", "ledger", "outside", "sure", "families", "detector", "lungs")}
     made |= {"data": tables.data(audit)} | {f"damage_{n}": tables.by_damage(r, n) for n in tables.used(r)}
     out = PAPER / "tables"
     out.mkdir(exist_ok=True)
@@ -95,7 +95,7 @@ def papers(r):
     allowed = load(PAPER / "allowed_numbers.json")
     for n, text in (sources | parts).items():
         body = text.split(r"\begin{document}", 1)[-1]
-        stray = paper.stray_numbers(body, allowed)
+        stray = paper.stray_numbers(body, paper.allowed_for(allowed, n))
         if stray:
             sys.exit(f"{n}.tex has numbers without a source: {sorted(set(stray))}")
     if not latex_tool("pdflatex"):
