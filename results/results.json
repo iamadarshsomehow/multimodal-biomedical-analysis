@@ -5626,19 +5626,6 @@
    "committee_gated": -0.33464255,
    "quality_when_trained": -0.38773115
   },
-  "sure_mistakes": {
-   "clean": 0.52150538,
-   "damaged": 0.80162734
-  },
-  "familiarity_by_neighbours": {
-   "1": 0.02227656,
-   "10": 0.02177526,
-   "50": 0.02193978
-  },
-  "classical": {
-   "clean": 0.88405797,
-   "clean_balanced": 0.85122242
-  },
   "one_kind": {
    "pixelate": {
     "combined": 0.24008314,
@@ -5718,6 +5705,19 @@
      "relative_high": 0.09557137
     }
    }
+  },
+  "sure_mistakes": {
+   "clean": 0.52150538,
+   "damaged": 0.80162734
+  },
+  "familiarity_by_neighbours": {
+   "1": 0.02227656,
+   "10": 0.02177526,
+   "50": 0.02193978
+  },
+  "classical": {
+   "clean": 0.88405797,
+   "clean_balanced": 0.85122242
   }
  },
  "ct": {
@@ -9403,19 +9403,6 @@
    "committee_gated": -0.29710155,
    "quality_when_trained": -0.3105147
   },
-  "sure_mistakes": {
-   "clean": 0.51648352,
-   "damaged": 0.57439936
-  },
-  "familiarity_by_neighbours": {
-   "1": 0.01727018,
-   "10": 0.01769251,
-   "50": 0.01837048
-  },
-  "classical": {
-   "clean": 0.807,
-   "clean_balanced": 0.7766742
-  },
   "one_kind": {
    "pixelate": {
     "combined": 0.70803411,
@@ -9495,6 +9482,19 @@
      "relative_high": 0.04756298
     }
    }
+  },
+  "sure_mistakes": {
+   "clean": 0.51648352,
+   "damaged": 0.57439936
+  },
+  "familiarity_by_neighbours": {
+   "1": 0.01727018,
+   "10": 0.01769251,
+   "50": 0.01837048
+  },
+  "classical": {
+   "clean": 0.807,
+   "clean_balanced": 0.7766742
   }
  },
  "ultrasound": {
@@ -12229,6 +12229,62 @@
    "committee_gated": -0.04912119,
    "quality_when_trained": 0.06213359
   },
+  "one_kind": {
+   "pixelate": {
+    "combined": 0.01494465,
+    "gated": 0.00498194
+   },
+   "jpeg": {
+    "combined": 0.11727223,
+    "gated": -0.00871878
+   },
+   "speckle_noise": {
+    "combined": 0.24182486,
+    "gated": 0.19259814
+   },
+   "motion_blur": {
+    "combined": 0.1761517,
+    "gated": 0.03246221
+   },
+   "brightness_up": {
+    "combined": 0.27268083,
+    "gated": 0.03274947
+   },
+   "brightness_down": {
+    "combined": 0.18350107,
+    "gated": -0.00056032
+   },
+   "contrast_down": {
+    "combined": 0.14332565,
+    "gated": -0.00929297
+   }
+  },
+  "families": {
+   "noise": {
+    "combined": {
+     "relative": 0.24182486,
+     "relative_low": 0.17965959,
+     "relative_high": 0.30399013
+    },
+    "gated": {
+     "relative": 0.19259814,
+     "relative_low": 0.14124963,
+     "relative_high": 0.24394665
+    }
+   },
+   "other": {
+    "combined": {
+     "relative": 0.12202908,
+     "relative_low": 0.06757795,
+     "relative_high": 0.17648021
+    },
+    "gated": {
+     "relative": 0.00244302,
+     "relative_low": -0.01988556,
+     "relative_high": 0.02257833
+    }
+   }
+  },
   "sure_mistakes": {
    "clean": 0.19642857,
    "damaged": 0.13946303
@@ -12461,62 +12517,6 @@
       -0.00031637,
       0.0012171
      ]
-    }
-   }
-  },
-  "one_kind": {
-   "pixelate": {
-    "combined": 0.01494465,
-    "gated": 0.00498194
-   },
-   "jpeg": {
-    "combined": 0.11727223,
-    "gated": -0.00871878
-   },
-   "speckle_noise": {
-    "combined": 0.24182486,
-    "gated": 0.19259814
-   },
-   "motion_blur": {
-    "combined": 0.1761517,
-    "gated": 0.03246221
-   },
-   "brightness_up": {
-    "combined": 0.27268083,
-    "gated": 0.03274947
-   },
-   "brightness_down": {
-    "combined": 0.18350107,
-    "gated": -0.00056032
-   },
-   "contrast_down": {
-    "combined": 0.14332565,
-    "gated": -0.00929297
-   }
-  },
-  "families": {
-   "noise": {
-    "combined": {
-     "relative": 0.24182486,
-     "relative_low": 0.17965959,
-     "relative_high": 0.30399013
-    },
-    "gated": {
-     "relative": 0.19259814,
-     "relative_low": 0.14124963,
-     "relative_high": 0.24394665
-    }
-   },
-   "other": {
-    "combined": {
-     "relative": 0.12202908,
-     "relative_low": 0.06757795,
-     "relative_high": 0.17648021
-    },
-    "gated": {
-     "relative": 0.00244302,
-     "relative_low": -0.01988556,
-     "relative_high": 0.02257833
     }
    }
   }
@@ -15228,6 +15228,58 @@
    "committee_gated": 0.31904066,
    "quality_when_trained": 0.10046736
   },
+  "one_kind": {
+   "baseline_wander": {
+    "combined": 1.14613718,
+    "gated": 0.19961317
+   },
+   "muscle": {
+    "combined": 0.95865742,
+    "gated": 0.25399054
+   },
+   "electrode_motion": {
+    "combined": 0.39685734,
+    "gated": 0.02135599
+   },
+   "mains_hum": {
+    "combined": 1.61214567,
+    "gated": 1.21329383
+   },
+   "dropout": {
+    "combined": 0.41322147,
+    "gated": 0.07058347
+   },
+   "coarse_adc": {
+    "combined": 0.96426526,
+    "gated": 0.70952944
+   }
+  },
+  "families": {
+   "hum_or_converter": {
+    "combined": {
+     "relative": 1.30248376,
+     "relative_low": 0.61390403,
+     "relative_high": 1.99106349
+    },
+    "gated": {
+     "relative": 0.9882464,
+     "relative_low": 0.46005316,
+     "relative_high": 1.51643964
+    }
+   },
+   "other": {
+    "combined": {
+     "relative": 0.70231048,
+     "relative_low": 0.24205109,
+     "relative_high": 1.16256988
+    },
+    "gated": {
+     "relative": 0.13538698,
+     "relative_low": 0.02722624,
+     "relative_high": 0.25125024
+    }
+   }
+  },
   "sure_mistakes": {
    "clean": 0.4710214,
    "damaged": 0.45131903
@@ -15356,58 +15408,6 @@
   "patient_range": {
    "low": 0.00370828,
    "high": 0.98509867
-  },
-  "one_kind": {
-   "baseline_wander": {
-    "combined": 1.14613718,
-    "gated": 0.19961317
-   },
-   "muscle": {
-    "combined": 0.95865742,
-    "gated": 0.25399054
-   },
-   "electrode_motion": {
-    "combined": 0.39685734,
-    "gated": 0.02135599
-   },
-   "mains_hum": {
-    "combined": 1.61214567,
-    "gated": 1.21329383
-   },
-   "dropout": {
-    "combined": 0.41322147,
-    "gated": 0.07058347
-   },
-   "coarse_adc": {
-    "combined": 0.96426526,
-    "gated": 0.70952944
-   }
-  },
-  "families": {
-   "hum_or_converter": {
-    "combined": {
-     "relative": 1.30248376,
-     "relative_low": 0.61390403,
-     "relative_high": 1.99106349
-    },
-    "gated": {
-     "relative": 0.9882464,
-     "relative_low": 0.46005316,
-     "relative_high": 1.51643964
-    }
-   },
-   "other": {
-    "combined": {
-     "relative": 0.70231048,
-     "relative_low": 0.24205109,
-     "relative_high": 1.16256988
-    },
-    "gated": {
-     "relative": 0.13538698,
-     "relative_low": 0.02722624,
-     "relative_high": 0.25125024
-    }
-   }
   }
  },
  "ecg_without_232": {
