@@ -17,6 +17,7 @@ def analysis_finds(tmp_path, monkeypatch):
     (tmp_path / "results/predictions.json").write_text("{}")
     results = tmp_path / "results/results.json"
     results.write_bytes(STORED)
+    (tmp_path / "results/training_luck.json").write_bytes(b"{}")
     monkeypatch.setattr(build, "ROOT", tmp_path)
     monkeypatch.setattr(build, "RESULTS", results)
     for step in ("write_tables", "write_readme", "papers"):
@@ -27,6 +28,8 @@ def analysis_finds(tmp_path, monkeypatch):
             for name, *folder in jobs:
                 if name == "analyse.py":
                     (build.Path(folder[0]) / "results.json" if folder else results).write_bytes(content)
+                if name == "training_luck.py" and folder:
+                    build.Path(folder[0]).write_bytes(b"{}")
 
         monkeypatch.setattr(build, "script", script)
         return results

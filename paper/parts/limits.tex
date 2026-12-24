@@ -6,15 +6,20 @@
 \textbf{Limit} & \textbf{Likely effect} \\
 \midrule
 Damage is artificial and equally shared between types & Real damage is rarer and of other kinds. The balance between catching mistakes and false alarms would differ. \\
-Four hand-made quality measures per input & They barely react to some damage (X-ray pixelation, CT compression, mild tone changes). Better measures could do better; the references in Section~\ref{sec:room} bound this only for our measures. \\
+Four hand-made quality measures per input & They barely react to some damage (X-ray pixelation, CT compression, mild tone changes). Better measures could do better. \\
 Measures were chosen knowing the damage list & Favours the quality check. \\
 22 ECG test patients, 5 for validation & Wide intervals; the alarm limit is rough. \\
-No patient numbers for X-ray and CT & Images of one patient may be counted as independent, so intervals may be too narrow. \\
+Normal beats (N) include bundle branch block & ``Normal'' means the AAMI group, not a healthy heart. \\
+No patient numbers for X-ray and CT & Images of one patient may be counted as independent, so intervals may be too narrow. The CT test images come from only 70 scans~\citep{Yang2023MedMNIST}. \\
 X-ray validation images are easier than the test images & The alarm limit fits the test set badly. We report the real share of flagged inputs. \\
 Marks and text on most ultrasound images & The AI may use them as a shortcut~\citep{Geirhos2020}, and accuracy elsewhere may be lower. \\
 Beat positions given by experts & ECG results are too good for a system that must find the beats itself (Section~\ref{sec:beats}). \\
 Mains hum is weakened by the AI's filter but not for the quality check & The quality check sees damage that hardly reaches the AI, which works against it. \\
-Five AIs of one design per input & Error bars describe new patients for these AIs, not new designs or new training runs. \\
+Five AIs of one design per input & The fixed error bars describe new patients for these AIs. With training runs counted, all four results are unclear (Section~\ref{sec:luck}). Other designs were not tested. \\
+No noise in training & The gains on noisy X-ray and CT images may vanish for networks that practised on noise. \\
+X-rays of children from one hospital~\citep{Kermany2018} & Nothing can be said about adults or other hospitals. \\
+No check of fairness & Age, sex and origin are mostly unknown, so differences between groups of patients could not be tested. \\
+Damage added to finished 8-bit images & Real noise arises before the image is processed and looks different. Patient movement is missing for X-ray and CT. \\
 Rules were written after the pilots & The rules cannot have been fitted to test results, but they were not written blind to validation results. \\
 \bottomrule
 \end{tabular}

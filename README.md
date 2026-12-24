@@ -11,8 +11,10 @@ were fixed before the test data were opened, and the result is reported whicheve
 ## The result
 
 **In short:** the quality check helped on X-ray and CT, made no useful difference or harmed on ultrasound, and harmed on
-ECG. The gains came only from pixel noise, where the X-ray AI was wrong and still sure of itself. A quality check helps
-when damage is visible, harmful and *silent*. Otherwise it adds false alarms. So test it for each AI; do not assume it.
+ECG. The gains came only from pixel noise, which our AIs had never seen in training. These verdicts hold for the five AIs we
+tested per input. With only five training runs, none is certain for a newly trained AI. So test a quality check for each
+AI; do not assume that it helps. A second round with noise training and new data has its rules fixed
+([protocol_2.md](docs/protocol_2.md)).
 
 ![Main result](paper/figures/main_result.png)
 
@@ -30,7 +32,8 @@ means that the whole interval is within 10 % of zero.
 
 The second table shows the light in use. Its limit was set to switch on for 10 % of clean validation inputs.
 "Confidence" is how sure the AI is. The lights do not come on equally often, so a light that catches more
-mistakes may also give more false alarms.
+mistakes may also give more false alarms. The last column is the fair comparison: mistakes caught when every light flags
+exactly 20 % of the inputs.
 
 <!-- results: written by scripts/build.py -->
 
@@ -45,20 +48,20 @@ mistakes may also give more false alarms.
 | ECG | A, lower rank | +97 | +23 to +171 | harms |
 | ECG | B, gate | +49 | +16 to +81 | harms |
 
-| Input | Light uses | Mistakes caught (%) | Light on, clean (%) | False alarms, clean (%) | False alarms, damaged (%) |
-|---|---|---|---|---|---|
-| X-ray | confidence | 52.0 | 19.0 | 15.1 | 14.8 |
-| X-ray | recipe A | 84.8 | 14.6 | 11.1 | 56.4 |
-| X-ray | recipe B | 87.6 | 18.2 | 14.4 | 41.5 |
-| CT | confidence | 89.9 | 17.0 | 15.1 | 36.6 |
-| CT | recipe A | 95.4 | 18.1 | 16.4 | 46.6 |
-| CT | recipe B | 96.6 | 14.4 | 12.5 | 42.3 |
-| Ultrasound | confidence | 29.3 | 11.8 | 8.3 | 14.3 |
-| Ultrasound | recipe A | 44.1 | 9.5 | 7.7 | 49.9 |
-| Ultrasound | recipe B | 37.9 | 12.2 | 8.5 | 31.1 |
-| ECG | confidence | 58.4 | 16.0 | 11.2 | 14.2 |
-| ECG | recipe A | 70.7 | 21.9 | 18.5 | 73.1 |
-| ECG | recipe B | 67.3 | 16.1 | 11.3 | 46.9 |
+| Input | Light uses | Light on, mix (%) | Mistakes caught (%) | False alarms, clean (%) | False alarms, damaged (%) | Same share: mistakes caught (%) |
+|---|---|---|---|---|---|---|
+| X-ray | confidence | 20 | 52 | 15 | 15 | 52 |
+| X-ray | recipe A | 39 | 85 | 11 | 56 | 54 |
+| X-ray | recipe B | 35 | 88 | 14 | 42 | 59 |
+| CT | confidence | 34 | 90 | 15 | 37 | 70 |
+| CT | recipe A | 39 | 95 | 16 | 47 | 79 |
+| CT | recipe B | 36 | 97 | 12 | 42 | 81 |
+| Ultrasound | confidence | 15 | 29 | 8 | 14 | 37 |
+| Ultrasound | recipe A | 31 | 44 | 8 | 50 | 29 |
+| Ultrasound | recipe B | 24 | 38 | 9 | 31 | 32 |
+| ECG | confidence | 18 | 58 | 11 | 14 | 63 |
+| ECG | recipe A | 48 | 71 | 18 | 73 | 28 |
+| ECG | recipe B | 34 | 67 | 11 | 47 | 39 |
 
 <!-- end of results -->
 

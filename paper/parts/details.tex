@@ -16,6 +16,21 @@ Coarse converter & bits over $\pm$\SI{5}{\milli\volt} & 8 & 7 & 6 & 5 & 4 \\
 \end{tabular}
 \end{table}
 
+\begin{table}[h]\centering\small
+\caption{Training settings. All networks: AdamW with weight decay 0.01, one-cycle learning rate with the peak after 20~\% of the steps, last pass kept, seeds 0 to 4. ECG layers: one convolution (32 channels, width 15), four residual blocks (32, 64, 64 and 96 channels, width 7, each halving the length), averages over 12 time steps, dropout 0.3 and one linear layer. Its class weights are one over the square root of the class size.}
+\label{tab:training}
+\begin{tabular}{@{}llrrrl@{}}
+\toprule
+\textbf{Input} & \textbf{Network} & \textbf{Passes} & \textbf{Learning rate} & \textbf{Batch} & \textbf{Class weights} \\
+\midrule
+X-ray & ResNet-18, ImageNet start & 6 & 0.0002 & 64 & equal \\
+CT & ResNet-18, ImageNet start & 4 & 0.0003 & 128 & equal \\
+Ultrasound & ResNet-18, ImageNet start & 7 & 0.0002 & 32 & equal \\
+ECG & 1-D network, random start & 8 & 0.002 & 256 & rare classes count more \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \begin{table}[h]\centering\small\caption{X-ray: right answers / flagged by confidence / flagged by recipe B (\%).}\label{tab:dxray}\tab{damage_xray}\end{table}
 \begin{table}[h]\centering\small\caption{CT: right answers / flagged by confidence / flagged by recipe B (\%).}\label{tab:dct}\tab{damage_ct}\end{table}
 \begin{table}[h]\centering\small\caption{Ultrasound: right answers / flagged by confidence / flagged by recipe B (\%).}\label{tab:dus}\tab{damage_ultrasound}\end{table}

@@ -49,16 +49,17 @@ def checksums():
 
 
 def analysis_again():
-    """The results of a new analysis, made in a temporary folder."""
+    """Both results files of a new analysis, made in a temporary folder."""
     with tempfile.TemporaryDirectory() as folder:
         shutil.copytree(ROOT / "results/predictions", folder, dirs_exist_ok=True)
         script(["analyse.py", folder])
-        return (Path(folder) / "results.json").read_bytes()
+        script(["training_luck.py", f"{folder}/training_luck.json"])
+        return [(Path(folder) / name).read_bytes() for name in ("results.json", "training_luck.json")]
 
 
 def write_tables(r):
     audit = {n: load(ROOT / f"results/audit/{n}.json") for n in ("xray", "ct", "ultrasound", "ecg", "lungs")}
-    made = {n: getattr(tables, n)(r) for n in ("main", "alarm", "accuracy", "scores", "same_share", "ledger", "outside", "sure", "families", "detector", "lungs")}
+    made = {n: getattr(tables, n)(r) for n in ("main", "alarm", "luck", "accuracy", "scores", "same_share", "ledger", "outside", "sure", "families", "detector", "lungs")}
     made |= {"data": tables.data(audit)} | {f"damage_{n}": tables.by_damage(r, n) for n in tables.used(r)}
     out = PAPER / "tables"
     out.mkdir(exist_ok=True)
@@ -102,6 +103,8 @@ def papers(r):
         return
     parts = {p.stem: p.read_text(encoding="utf-8") for p in sorted((PAPER / "parts").glob("*.tex"))}
     r = r | {"data": {n: load(ROOT / f"results/audit/{n}.json") for n in ("xray", "ct", "ultrasound", "ecg", "lungs", "extra_ecg")}, "training": load(ROOT / "results/training.json")}
+    beats = r["data"]["ecg"]["test"]
+    r["ecg_majority"] = {"share": beats["N"] / sum(beats[k] for k in "NSV")}  # right answers of a program that always says N
     (PAPER / "numbers.tex").write_text(paper.definitions(r, [*sources.values(), *parts.values()]), encoding="utf-8", newline="\n")
     allowed = load(PAPER / "allowed_numbers.json")
     for n, text in (sources | parts).items():
@@ -121,10 +124,11 @@ def main(options):
         checksums()
         if "--check" not in options:
             script(["analyse.py"])
-        elif analysis_again() != RESULTS.read_bytes():
-            sys.exit("the new analysis does not match results/results.json, which was left as it is")
+            script(["training_luck.py"])
+        elif analysis_again() != [RESULTS.read_bytes(), (ROOT / "results/training_luck.json").read_bytes()]:
+            sys.exit("the new analysis does not match results/results.json or training_luck.json, which were left as they are")
         script(["data_report.py"])
-    r = load(RESULTS)
+    r = load(RESULTS) | {"luck": load(ROOT / "results/training_luck.json")}
     made = write_tables(r)
     write_readme(made)
     script(["figures.py"], ["model_card.py"])

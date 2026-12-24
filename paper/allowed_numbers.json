@@ -11,7 +11,9 @@
   "22": "ECG test patients (data report)"
  },
  "short": {
-  "18": "part of a dataset name"
+  "18": "part of a dataset name",
+  "20": "flagged share fixed in tables.alarm",
+  "70": "LiTS scans behind the CT test part (MedMNIST v2 paper)"
  },
  "methods": {
   "224": "image size",
@@ -92,7 +94,8 @@
   "6": "objective number",
   "7": "objective number",
   "8": "objective number",
-  "9": "objective number"
+  "9": "objective number",
+  "12": "12-lead ECG"
  },
  "details": {
   "24": "noise setting",
@@ -108,7 +111,18 @@
   "4": "bits; level",
   "1": "level",
   "2": "level",
-  "3": "level"
+  "3": "level",
+  "0.01": "weight decay (models.fit)",
+  "0.0002": "learning rate (train.py)",
+  "0.0003": "learning rate (train.py)",
+  "0.002": "learning rate (train.py)",
+  "64": "batch or channels",
+  "128": "batch size",
+  "256": "batch size",
+  "32": "batch or channels",
+  "96": "channels",
+  "15": "filter width",
+  "0.3": "dropout"
  },
  "claim": {
   "2024": "year of the checklist",
@@ -158,5 +172,31 @@
   "43": "item number",
   "44": "item number"
  },
- "limits": {}
+ "limits": {
+  "70": "LiTS scans behind the CT test part (MedMNIST v2 paper)",
+  "8": "bits per pixel"
+ },
+ "discussion": {
+  "15": "training runs (protocol_2.md)",
+  "1,000": "marked test records, about (data preparation of round two: 1,041)"
+ },
+ "closing": {},
+ "workflow": {
+  "5.6": "model version",
+  "43": "helper agents (session records)",
+  "22": "helpers with Opus 5.6 (session records)",
+  "21": "helpers with Sonnet 5.6 (session records)",
+  "47": "minutes of classifier training (results/training.json, sum)",
+  "3.13": "Python version",
+  "4": "T4; step number",
+  "0": "layout",
+  "1": "step number",
+  "2": "step number",
+  "3": "step number",
+  "5": "step number",
+  "6": "step number",
+  "7": "step number",
+  "8": "step number",
+  "9": "step number"
+ }
 }

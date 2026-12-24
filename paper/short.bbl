@@ -1,4 +1,4 @@
-\begin{thebibliography}{18}
+\begin{thebibliography}{24}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -30,6 +30,7 @@ Paul Steinmetz, Fr{\'e}d{\'e}rique Frouin, Vincent Morard, and Ir{\`e}ne Buvat.
 \newblock {Failure detection in biomedical image classification under realistic
   distribution shifts: insights from a large-scale evaluation}.
 \newblock medRxiv preprint, v2, 2026.
+\newblock URL \url{https://doi.org/10.64898/2026.05.04.26350496}.
 
 \bibitem[Sathvik(2026)]{Sathvik2026}
 U~Hari Sathvik.
@@ -39,17 +40,9 @@ U~Hari Sathvik.
 \newblock URL \url{https://github.com/harisathvikk/ecg-abstention-sqi}.
 
 \bibitem[Kermany et~al.(2018)Kermany, Goldbaum, Cai, Valentim, Liang, Baxter,
-  McKeown, Yang, Wu, Yan, Dong, Prasadha, Pei, Ting, Zhu, Li, Hewett, Dong,
-  Ziyar, Shi, Zhang, Zheng, Hou, Shi, Fu, Duan, Huu, Wen, Zhang, Zhang, Li,
-  Wang, Singer, Sun, Xu, Tafreshi, Lewis, Xia, and Zhang]{Kermany2018}
+  et~al.]{Kermany2018}
 Daniel~S. Kermany, Michael Goldbaum, Wenjia Cai, Carolina~C.S. Valentim,
-  Huiying Liang, Sally~L. Baxter, Alex McKeown, Ge~Yang, Xiaokang Wu, Fangbing
-  Yan, Justin Dong, Made~K. Prasadha, Jacqueline Pei, Magdalene~Y.L. Ting, Jie
-  Zhu, Christina Li, Sierra Hewett, Jason Dong, Ian Ziyar, Alexander Shi, Runze
-  Zhang, Lianghong Zheng, Rui Hou, William Shi, Xin Fu, Yaou Duan, Viet~A.N.
-  Huu, Cindy Wen, Edward~D. Zhang, Charlotte~L. Zhang, Oulan Li, Xiaobo Wang,
-  Michael~A. Singer, Xiaodong Sun, Jie Xu, Ali Tafreshi, M.~Anthony Lewis,
-  Huimin Xia, and Kang Zhang.
+  Huiying Liang, Sally~L. Baxter, et~al.
 \newblock {Identifying Medical Diagnoses and Treatable Diseases by Image-Based
   Deep Learning}.
 \newblock \emph{Cell}, 172\penalty0 (5):\penalty0 1122--1131.e9, 2018.
@@ -65,45 +58,20 @@ Jiancheng Yang, Rui Shi, Donglai Wei, Zequan Liu, Lin Zhao, Bilian Ke,
 \newblock \doi{10.1038/s41597-022-01721-8}.
 
 \bibitem[Bilic et~al.(2023)Bilic, Christ, Li, Vorontsov, Ben-Cohen, Kaissis,
-  Szeskin, Jacobs, Mamani, Chartrand, Loh{\"o}fer, Holch, Sommer, Hofmann,
-  Hostettler, Lev-Cohain, Drozdzal, Amitai, Vivanti, Sosna, Ezhov, Sekuboyina,
-  Navarro, Kofler, Paetzold, Shit, Hu, Lipkov{\'a}, Rempfler, Piraud, Kirschke,
-  Wiestler, Zhang, H{\"u}lsemeyer, Beetz, Ettlinger, Antonelli, Bae, Bellver,
-  Bi, Chen, Chlebus, Dam, Dou, Fu, Georgescu, Gir{\'o}-i Nieto, Gruen, Han,
-  Heng, Hesser, Moltz, Igel, Isensee, J{\"a}ger, Jia, Kaluva, Khened, Kim, Kim,
-  Kim, Kohl, Konopczynski, Kori, Krishnamurthi, Li, Li, Li, Li, Lowengrub, Ma,
-  Maier-Hein, Maninis, Meine, Merhof, Pai, Perslev, Petersen, Pont-Tuset, Qi,
-  Qi, Rippel, Roth, Sarasua, Schenk, Shen, Torres, Wachinger, Wang, Weninger,
-  Wu, Xu, Yang, Yu, Yuan, Yue, Zhang, Cardoso, Bakas, Braren, Heinemann, Pal,
-  Tang, Kadoury, Soler, van Ginneken, Greenspan, Joskowicz, and
-  Menze]{Bilic2023LiTS}
+  et~al.]{Bilic2023LiTS}
 Patrick Bilic, Patrick Christ, Hongwei~Bran Li, Eugene Vorontsov, Avi
-  Ben-Cohen, Georgios Kaissis, Adi Szeskin, Colin Jacobs, Gabriel
-  Efrain~Humpire Mamani, Gabriel Chartrand, Fabian Loh{\"o}fer, Julian~Walter
-  Holch, Wieland Sommer, Felix Hofmann, Alexandre Hostettler, Naama Lev-Cohain,
-  Michal Drozdzal, Michal~Marianne Amitai, Refael Vivanti, Jacob Sosna, Ivan
-  Ezhov, Anjany Sekuboyina, Fernando Navarro, Florian Kofler, Johannes~C.
-  Paetzold, Suprosanna Shit, Xiaobin Hu, Jana Lipkov{\'a}, Markus Rempfler,
-  Marie Piraud, Jan Kirschke, Benedikt Wiestler, Zhiheng Zhang, Christian
-  H{\"u}lsemeyer, Marcel Beetz, Florian Ettlinger, Michela Antonelli, Woong
-  Bae, M{\'i}riam Bellver, Lei Bi, Hao Chen, Grzegorz Chlebus, Erik~B. Dam,
-  Qi~Dou, Chi-Wing Fu, Bogdan Georgescu, Xavier Gir{\'o}-i Nieto, Felix Gruen,
-  Xu~Han, Pheng-Ann Heng, J{\"u}rgen Hesser, Jan~Hendrik Moltz, Christian Igel,
-  Fabian Isensee, Paul J{\"a}ger, Fucang Jia, Krishna~Chaitanya Kaluva,
-  Mahendra Khened, Ildoo Kim, Jae-Hun Kim, Sungwoong Kim, Simon Kohl, Tomasz
-  Konopczynski, Avinash Kori, Ganapathy Krishnamurthi, Fan Li, Hongchao Li,
-  Junbo Li, Xiaomeng Li, John Lowengrub, Jun Ma, Klaus Maier-Hein,
-  Kevis-Kokitsi Maninis, Hans Meine, Dorit Merhof, Akshay Pai, Mathias Perslev,
-  Jens Petersen, Jordi Pont-Tuset, Jin Qi, Xiaojuan Qi, Oliver Rippel, Karsten
-  Roth, Ignacio Sarasua, Andrea Schenk, Zengming Shen, Jordi Torres, Christian
-  Wachinger, Chunliang Wang, Leon Weninger, Jianrong Wu, Daguang Xu, Xiaoping
-  Yang, Simon Chun-Ho Yu, Yading Yuan, Miao Yue, Liping Zhang, Jorge Cardoso,
-  Spyridon Bakas, Rickmer Braren, Volker Heinemann, Christopher Pal, An~Tang,
-  Samuel Kadoury, Luc Soler, Bram van Ginneken, Hayit Greenspan, Leo Joskowicz,
-  and Bjoern Menze.
+  Ben-Cohen, Georgios Kaissis, et~al.
 \newblock {The Liver Tumor Segmentation Benchmark (LiTS)}.
 \newblock \emph{Medical Image Analysis}, 84:\penalty0 102680, 2023.
 \newblock \doi{10.1016/j.media.2022.102680}.
+
+\bibitem[Xu et~al.(2019)Xu, Zhou, Liu, Fu, and Bai]{Xu2019}
+Xuanang Xu, Fugen Zhou, Bo~Liu, Dongshan Fu, and Xiangzhi Bai.
+\newblock {Efficient Multiple Organ Localization in CT Image Using 3D Region
+  Proposal Network}.
+\newblock \emph{IEEE Transactions on Medical Imaging}, 38\penalty0
+  (8):\penalty0 1885--1898, 2019.
+\newblock \doi{10.1109/TMI.2019.2894854}.
 
 \bibitem[G{\'o}mez-Flores et~al.(2024)G{\'o}mez-Flores, Gregorio-Calas, and
   Coelho~de Albuquerque~Pereira]{GomezFlores2024}
@@ -121,6 +89,11 @@ G.~B. Moody and R.~G. Mark.
   (3):\penalty0 45--50, 2001.
 \newblock \doi{10.1109/51.932724}.
 
+\bibitem[Moody and Mark(2005)]{MITDB}
+George Moody and Roger Mark.
+\newblock {MIT-BIH Arrhythmia Database}, 2005.
+\newblock URL \url{https://doi.org/10.13026/C2F305}.
+
 \bibitem[de~Chazal et~al.(2004)de~Chazal, O'Dwyer, and Reilly]{deChazal2004}
 P.~de~Chazal, M.~O'Dwyer, and R.~B. Reilly.
 \newblock {Automatic Classification of Heartbeats Using ECG Morphology and
@@ -128,6 +101,32 @@ P.~de~Chazal, M.~O'Dwyer, and R.~B. Reilly.
 \newblock \emph{IEEE Transactions on Biomedical Engineering}, 51\penalty0
   (7):\penalty0 1196--1206, 2004.
 \newblock \doi{10.1109/TBME.2004.827359}.
+
+\bibitem[Greenwald(1990)]{Greenwald1990}
+Scott~David Greenwald.
+\newblock \emph{{Improved detection and classification of arrhythmias in
+  noise-corrupted electrocardiograms using contextual information}}.
+\newblock PhD thesis, Harvard-MIT Division of Health Sciences and Technology,
+  1990.
+\newblock URL \url{https://dspace.mit.edu/handle/1721.1/29206}.
+\newblock SVDB data DOI 10.13026/C2V30W.
+
+\bibitem[Tihonenko et~al.(2007)Tihonenko, Khaustov, Ivanov, and
+  Rivin]{INCARTDB}
+Viktor Tihonenko, Alexander Khaustov, Sergey Ivanov, and Alexei Rivin.
+\newblock {St.-Petersburg Institute of Cardiological Technics 12-lead
+  Arrhythmia Database}, 2007.
+\newblock URL \url{https://doi.org/10.13026/C2V88N}.
+
+\bibitem[Goldberger et~al.(2000)Goldberger, Amaral, Glass, Hausdorff, Ivanov,
+  Mark, Mietus, Moody, Peng, and Stanley]{Goldberger2000}
+Ary~L. Goldberger, Luis A.~N. Amaral, Leon Glass, Jeffrey~M. Hausdorff,
+  Plamen~Ch. Ivanov, Roger~G. Mark, Joseph~E. Mietus, George~B. Moody,
+  Chung-Kang Peng, and H.~Eugene Stanley.
+\newblock {PhysioBank, PhysioToolkit, and PhysioNet: Components of a New
+  Research Resource for Complex Physiologic Signals}.
+\newblock \emph{Circulation}, 101\penalty0 (23):\penalty0 e215--e220, 2000.
+\newblock \doi{10.1161/01.CIR.101.23.e215}.
 
 \bibitem[He et~al.(2016)He, Zhang, Ren, and Sun]{He2016}
 Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian Sun.
@@ -140,6 +139,7 @@ Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian Sun.
 Francesco Di~Salvo, Sebastian Doerrich, and Christian Ledig.
 \newblock {MedMNIST-C: Comprehensive benchmark and improved classifier
   robustness by simulating realistic image corruptions}, 2024.
+\newblock URL \url{https://doi.org/10.48550/arXiv.2406.17536}.
 \newblock Accepted at the ADSMI workshop, MICCAI 2024.
 
 \bibitem[Moody et~al.(1984)Moody, Muldrow, and Mark]{Moody1984}
@@ -163,6 +163,13 @@ Jeremias Traub, Till~J. Bungert, Carsten~T. L{\"u}th, Michael Baumgartner,
 \newblock In \emph{Advances in Neural Information Processing Systems},
   volume~37, pages 2323--2347, 2024.
 \newblock \doi{10.52202/079017-0076}.
+
+\bibitem[Sun et~al.(2022)Sun, Ming, Zhu, and Li]{Sun2022}
+Yiyou Sun, Yifei Ming, Xiaojin Zhu, and Yixuan Li.
+\newblock {Out-of-Distribution Detection with Deep Nearest Neighbors}.
+\newblock In \emph{Proceedings of the 39th International Conference on Machine
+  Learning}, volume 162 of \emph{PMLR}, pages 20827--20840, 2022.
+\newblock URL \url{https://proceedings.mlr.press/v162/sun22d.html}.
 
 \bibitem[Cen(2026)]{CDSCO2026}
 \emph{{Guidance document on Medical Device Software under the Medical Devices

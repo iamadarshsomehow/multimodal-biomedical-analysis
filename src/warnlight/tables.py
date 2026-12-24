@@ -39,13 +39,22 @@ def main(r):
 
 
 def alarm(r):
-    head = ["Input", "Light uses", "Mistakes\ncaught (%)", "Light on,\nclean (%)", "False alarms,\nclean (%)", "False alarms,\ndamaged (%)"]
+    """The light at its fixed limit. The last column is the fair comparison: every light flags 20 % of the mix."""
+    head = ["Input", "Light uses", "Light on,\nmix (%)", "Mistakes\ncaught (%)", "False alarms,\nclean (%)", "False alarms,\ndamaged (%)", "Same share: mistakes\ncaught (%)"]
     rows = []
     for n in used(r):
         for c, label in (("calibrated", "confidence"), ("combined", "recipe A"), ("gated", "recipe B")):
             a = r[n]["scores"][c]["alarm"]
-            rows.append([INPUTS[n], label] + [pct(a[q]) for q in ("mistakes_caught", "flagged_clean", "false_alarms_clean", "false_alarms_damaged")])
+            rows.append([INPUTS[n], label] + [pct(a[q], 0) for q in ("flagged", "mistakes_caught", "false_alarms_clean", "false_alarms_damaged")] + [pct(r[n]["scores"][c]["caught_when_flagging"]["20"], 0)])
     return head, rows
+
+
+def luck(r):
+    """Recipe B with error bars for new patients only, and for new patients and new training runs."""
+    cell = lambda m: f"{span(m['relative_low'], m['relative_high'], pct, digits=0, sign=True)}"
+    head = ["Input", "Change", "New patients,\n99.375 %", "New patients and\ntraining runs, 99.375 %", "New patients and\ntraining runs, 95 %", "Five networks, one by one"]
+    return head, [[INPUTS[n], pct(r[n]["main"]["gated"]["relative"], 0, True), cell(r[n]["main"]["gated"]), f"{cell(v['corrected'])}, {v['corrected']['verdict']}", f"{cell(v['95'])}, {v['95']['verdict']}",
+                   ", ".join(pct(x / v["95"]["confidence"], 0, True) for x in sorted(v["95"]["by_run"]))] for n, v in r["luck"].items()]
 
 
 def accuracy(r):

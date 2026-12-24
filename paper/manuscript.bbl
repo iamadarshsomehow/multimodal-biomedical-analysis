@@ -1,4 +1,4 @@
-\begin{thebibliography}{59}
+\begin{thebibliography}{63}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -109,12 +109,28 @@ Paul Steinmetz, Fr{\'e}d{\'e}rique Frouin, Vincent Morard, and Ir{\`e}ne Buvat.
 \newblock {Failure detection in biomedical image classification under realistic
   distribution shifts: insights from a large-scale evaluation}.
 \newblock medRxiv preprint, v2, 2026.
+\newblock URL \url{https://doi.org/10.64898/2026.05.04.26350496}.
 
 \bibitem[Nazarov et~al.(2026)Nazarov, Gharib, Zazoul, and
   Chuan]{BUSBRAdeferral2026}
 Bahodir Nazarov, Zineb Gharib, Fatima Zazoul, and Luo Chuan.
 \newblock {Does Image Disagreement Help Decide Which Breast Ultrasound
   Predictions to Defer?}, 2026.
+\newblock URL \url{https://arxiv.org/abs/2611.38027}.
+
+\bibitem[Leibig et~al.(2017)Leibig, Allken, Ayhan, Berens, and
+  Wahl]{Leibig2017}
+Christian Leibig, Vaneeda Allken, Murat~Se{\c{c}}kin Ayhan, Philipp Berens, and
+  Siegfried Wahl.
+\newblock {Leveraging uncertainty information from deep neural networks for
+  disease detection}.
+\newblock \emph{Scientific Reports}, 7:\penalty0 17816, 2017.
+\newblock \doi{10.1038/s41598-017-17876-z}.
+
+\bibitem[Liang et~al.(2024)Liang, Peng, and Sun]{Liang2024}
+Hengyue Liang, Le~Peng, and Ju~Sun.
+\newblock {Selective Classification Under Distribution Shifts}.
+\newblock \emph{Transactions on Machine Learning Research}, 2024.
 
 \bibitem[Li et~al.(2008)Li, Mark, and Clifford]{Li2008}
 Q.~Li, R.~G. Mark, and G.~D. Clifford.
@@ -140,6 +156,12 @@ J.~Behar, J.~Oster, Qiao Li, and G.~D. Clifford.
   (6):\penalty0 1660--1666, 2013.
 \newblock \doi{10.1109/TBME.2013.2240452}.
 
+\bibitem[Zhang et~al.(2022)Zhang, Di, Wei, Geng, Fu, and Hong]{Zhang2022ECG}
+Wenrui Zhang, Xinxin Di, Guodong Wei, Shijia Geng, Zhaoji Fu, and Shenda Hong.
+\newblock {A Deep Bayesian Neural Network for Cardiac Arrhythmia Classification
+  with Rejection from ECG Recordings}, 2022.
+\newblock URL \url{https://arxiv.org/abs/2203.00512}.
+
 \bibitem[Sathvik(2026)]{Sathvik2026}
 U~Hari Sathvik.
 \newblock {Confidence or Signal Quality? Choosing an Abstention Signal for ECG
@@ -157,59 +179,18 @@ Jiancheng Yang, Rui Shi, Donglai Wei, Zequan Liu, Lin Zhao, Bilian Ke,
 \newblock \doi{10.1038/s41597-022-01721-8}.
 
 \bibitem[Kermany et~al.(2018)Kermany, Goldbaum, Cai, Valentim, Liang, Baxter,
-  McKeown, Yang, Wu, Yan, Dong, Prasadha, Pei, Ting, Zhu, Li, Hewett, Dong,
-  Ziyar, Shi, Zhang, Zheng, Hou, Shi, Fu, Duan, Huu, Wen, Zhang, Zhang, Li,
-  Wang, Singer, Sun, Xu, Tafreshi, Lewis, Xia, and Zhang]{Kermany2018}
+  et~al.]{Kermany2018}
 Daniel~S. Kermany, Michael Goldbaum, Wenjia Cai, Carolina~C.S. Valentim,
-  Huiying Liang, Sally~L. Baxter, Alex McKeown, Ge~Yang, Xiaokang Wu, Fangbing
-  Yan, Justin Dong, Made~K. Prasadha, Jacqueline Pei, Magdalene~Y.L. Ting, Jie
-  Zhu, Christina Li, Sierra Hewett, Jason Dong, Ian Ziyar, Alexander Shi, Runze
-  Zhang, Lianghong Zheng, Rui Hou, William Shi, Xin Fu, Yaou Duan, Viet~A.N.
-  Huu, Cindy Wen, Edward~D. Zhang, Charlotte~L. Zhang, Oulan Li, Xiaobo Wang,
-  Michael~A. Singer, Xiaodong Sun, Jie Xu, Ali Tafreshi, M.~Anthony Lewis,
-  Huimin Xia, and Kang Zhang.
+  Huiying Liang, Sally~L. Baxter, et~al.
 \newblock {Identifying Medical Diagnoses and Treatable Diseases by Image-Based
   Deep Learning}.
 \newblock \emph{Cell}, 172\penalty0 (5):\penalty0 1122--1131.e9, 2018.
 \newblock \doi{10.1016/j.cell.2018.02.010}.
 
 \bibitem[Bilic et~al.(2023)Bilic, Christ, Li, Vorontsov, Ben-Cohen, Kaissis,
-  Szeskin, Jacobs, Mamani, Chartrand, Loh{\"o}fer, Holch, Sommer, Hofmann,
-  Hostettler, Lev-Cohain, Drozdzal, Amitai, Vivanti, Sosna, Ezhov, Sekuboyina,
-  Navarro, Kofler, Paetzold, Shit, Hu, Lipkov{\'a}, Rempfler, Piraud, Kirschke,
-  Wiestler, Zhang, H{\"u}lsemeyer, Beetz, Ettlinger, Antonelli, Bae, Bellver,
-  Bi, Chen, Chlebus, Dam, Dou, Fu, Georgescu, Gir{\'o}-i Nieto, Gruen, Han,
-  Heng, Hesser, Moltz, Igel, Isensee, J{\"a}ger, Jia, Kaluva, Khened, Kim, Kim,
-  Kim, Kohl, Konopczynski, Kori, Krishnamurthi, Li, Li, Li, Li, Lowengrub, Ma,
-  Maier-Hein, Maninis, Meine, Merhof, Pai, Perslev, Petersen, Pont-Tuset, Qi,
-  Qi, Rippel, Roth, Sarasua, Schenk, Shen, Torres, Wachinger, Wang, Weninger,
-  Wu, Xu, Yang, Yu, Yuan, Yue, Zhang, Cardoso, Bakas, Braren, Heinemann, Pal,
-  Tang, Kadoury, Soler, van Ginneken, Greenspan, Joskowicz, and
-  Menze]{Bilic2023LiTS}
+  et~al.]{Bilic2023LiTS}
 Patrick Bilic, Patrick Christ, Hongwei~Bran Li, Eugene Vorontsov, Avi
-  Ben-Cohen, Georgios Kaissis, Adi Szeskin, Colin Jacobs, Gabriel
-  Efrain~Humpire Mamani, Gabriel Chartrand, Fabian Loh{\"o}fer, Julian~Walter
-  Holch, Wieland Sommer, Felix Hofmann, Alexandre Hostettler, Naama Lev-Cohain,
-  Michal Drozdzal, Michal~Marianne Amitai, Refael Vivanti, Jacob Sosna, Ivan
-  Ezhov, Anjany Sekuboyina, Fernando Navarro, Florian Kofler, Johannes~C.
-  Paetzold, Suprosanna Shit, Xiaobin Hu, Jana Lipkov{\'a}, Markus Rempfler,
-  Marie Piraud, Jan Kirschke, Benedikt Wiestler, Zhiheng Zhang, Christian
-  H{\"u}lsemeyer, Marcel Beetz, Florian Ettlinger, Michela Antonelli, Woong
-  Bae, M{\'i}riam Bellver, Lei Bi, Hao Chen, Grzegorz Chlebus, Erik~B. Dam,
-  Qi~Dou, Chi-Wing Fu, Bogdan Georgescu, Xavier Gir{\'o}-i Nieto, Felix Gruen,
-  Xu~Han, Pheng-Ann Heng, J{\"u}rgen Hesser, Jan~Hendrik Moltz, Christian Igel,
-  Fabian Isensee, Paul J{\"a}ger, Fucang Jia, Krishna~Chaitanya Kaluva,
-  Mahendra Khened, Ildoo Kim, Jae-Hun Kim, Sungwoong Kim, Simon Kohl, Tomasz
-  Konopczynski, Avinash Kori, Ganapathy Krishnamurthi, Fan Li, Hongchao Li,
-  Junbo Li, Xiaomeng Li, John Lowengrub, Jun Ma, Klaus Maier-Hein,
-  Kevis-Kokitsi Maninis, Hans Meine, Dorit Merhof, Akshay Pai, Mathias Perslev,
-  Jens Petersen, Jordi Pont-Tuset, Jin Qi, Xiaojuan Qi, Oliver Rippel, Karsten
-  Roth, Ignacio Sarasua, Andrea Schenk, Zengming Shen, Jordi Torres, Christian
-  Wachinger, Chunliang Wang, Leon Weninger, Jianrong Wu, Daguang Xu, Xiaoping
-  Yang, Simon Chun-Ho Yu, Yading Yuan, Miao Yue, Liping Zhang, Jorge Cardoso,
-  Spyridon Bakas, Rickmer Braren, Volker Heinemann, Christopher Pal, An~Tang,
-  Samuel Kadoury, Luc Soler, Bram van Ginneken, Hayit Greenspan, Leo Joskowicz,
-  and Bjoern Menze.
+  Ben-Cohen, Georgios Kaissis, et~al.
 \newblock {The Liver Tumor Segmentation Benchmark (LiTS)}.
 \newblock \emph{Medical Image Analysis}, 84:\penalty0 102680, 2023.
 \newblock \doi{10.1016/j.media.2022.102680}.
@@ -257,6 +238,7 @@ G.~B. Moody and R.~G. Mark.
 \bibitem[Moody and Mark(2005)]{MITDB}
 George Moody and Roger Mark.
 \newblock {MIT-BIH Arrhythmia Database}, 2005.
+\newblock URL \url{https://doi.org/10.13026/C2F305}.
 
 \bibitem[de~Chazal et~al.(2004)de~Chazal, O'Dwyer, and Reilly]{deChazal2004}
 P.~de~Chazal, M.~O'Dwyer, and R.~B. Reilly.
@@ -287,6 +269,7 @@ Scott~David Greenwald.
 Viktor Tihonenko, Alexander Khaustov, Sergey Ivanov, and Alexei Rivin.
 \newblock {St.-Petersburg Institute of Cardiological Technics 12-lead
   Arrhythmia Database}, 2007.
+\newblock URL \url{https://doi.org/10.13026/C2V88N}.
 
 \bibitem[Moody et~al.(1984)Moody, Muldrow, and Mark]{Moody1984}
 G.~B. Moody, W.~E. Muldrow, and R.~G. Mark.
@@ -296,6 +279,7 @@ G.~B. Moody, W.~E. Muldrow, and R.~G. Mark.
 \bibitem[Moody et~al.(1992)Moody, Muldrow, and Mark]{NSTDB}
 George~B. Moody, W.~E. Muldrow, and Roger~G. Mark.
 \newblock {The MIT-BIH Noise Stress Test Database}, 1992.
+\newblock URL \url{https://doi.org/10.13026/C2HS3T}.
 
 \bibitem[Goldberger et~al.(2000)Goldberger, Amaral, Glass, Hausdorff, Ivanov,
   Mark, Mietus, Moody, Peng, and Stanley]{Goldberger2000}
@@ -326,12 +310,9 @@ Stefan Jaeger, Sema Candemir, Sameer Antani, Y{\`i}-Xi{\'a}ng~J. W{\'a}ng,
 \newblock \doi{10.3978/j.issn.2223-4292.2014.11.20}.
 
 \bibitem[Jaeger et~al.(2014{\natexlab{b}})Jaeger, Karargyris, Candemir, Folio,
-  Siegelman, Callaghan, Xue, Palaniappan, Singh, Antani, Thoma, Wang, Lu, and
-  McDonald]{Jaeger2014TMI}
+  Siegelman, Callaghan, et~al.]{Jaeger2014TMI}
 Stefan Jaeger, Alexandros Karargyris, Sema Candemir, Les Folio, Jenifer
-  Siegelman, Fiona Callaghan, Zhiyun Xue, Kannappan Palaniappan, Rahul~K.
-  Singh, Sameer Antani, George Thoma, Yi-Xiang Wang, Pu-Xuan Lu, and Clement~J.
-  McDonald.
+  Siegelman, Fiona Callaghan, et~al.
 \newblock {Automatic Tuberculosis Screening Using Chest Radiographs}.
 \newblock \emph{IEEE Transactions on Medical Imaging}, 33\penalty0
   (2):\penalty0 233--245, 2014{\natexlab{b}}.
@@ -361,6 +342,7 @@ Carlos Aumente-Maestro, Jorge D{\'i}ez, and Beatriz Remeseiro.
   Remeseiro]{AumenteMaestro2026data}
 Carlos Aumente-Maestro, Jorge D{\'i}ez, and Beatriz Remeseiro.
 \newblock {Curated BUSI dataset - Curated Breast Ultrasound Images}, 2026.
+\newblock URL \url{https://doi.org/10.5281/zenodo.19047974}.
 
 \bibitem[Pawłowska et~al.(2024)Pawłowska, Ćwierz Pieńkowska, Domalik,
   Jaguś, Kasprzak, Matkowski, Fura, Nowicki, and Żołek]{BrEaST2024}
@@ -386,10 +368,16 @@ Jia Deng, Wei Dong, Richard Socher, Li-Jia Li, Kai Li, and Li~Fei-Fei.
   Recognition}, pages 248--255, 2009.
 \newblock \doi{10.1109/CVPR.2009.5206848}.
 
+\bibitem[Loshchilov and Hutter(2019)]{Loshchilov2019}
+Ilya Loshchilov and Frank Hutter.
+\newblock {Decoupled Weight Decay Regularization}.
+\newblock In \emph{International Conference on Learning Representations}, 2019.
+
 \bibitem[Di~Salvo et~al.(2024)Di~Salvo, Doerrich, and Ledig]{DiSalvo2024}
 Francesco Di~Salvo, Sebastian Doerrich, and Christian Ledig.
 \newblock {MedMNIST-C: Comprehensive benchmark and improved classifier
   robustness by simulating realistic image corruptions}, 2024.
+\newblock URL \url{https://doi.org/10.48550/arXiv.2406.17536}.
 \newblock Accepted at the ADSMI workshop, MICCAI 2024.
 
 \bibitem[Immerk{\ae}r(1996)]{Immerkaer1996}
@@ -440,6 +428,7 @@ Sarah Jabbour, David Fouhey, Nikola Banovic, Stephanie~D. Shepard, Ella
   Kazerooni, Michael~W. Sjoding, and Jenna Wiens.
 \newblock {Selective Prediction Reduces the Negative Effects of Automation Bias
   Overall but Increases False Negatives}, 2025.
+\newblock URL \url{https://doi.org/10.48550/arXiv.2508.07617}.
 \newblock v2, 2026.
 
 \bibitem[Luz et~al.(2016)Luz, Schwartz, C{\'a}mara-Ch{\'a}vez, and
@@ -483,38 +472,10 @@ Robert Geirhos, J{\"o}rn-Henrik Jacobsen, Claudio Michaelis, Richard Zemel,
 \newblock Technical Report IEC 60601-1:2005, International Electrotechnical
   Commission, 2005.
 
-\bibitem[Tejani et~al.(2024)Tejani, Klontzas, Gatti, Mongan, Moy, Park, Kahn,
-  Abbara, Afat, Anazodo, Andreychenko, Asselbergs, Badano, Baessler, Bold,
-  Bisdas, Brismar, Cacciamani, Carrino, Chapiro, Chiang, Cook, Cuocolo,
-  Damilakis, Daneshjou, De~Cecco, Elhalawani, Elizondo-Riojas, Fedorov, Fine,
-  Flanders, Wawira~Gichoya, Giger, Halabi, Haller, Hsu, Juluru,
-  Kalpathy-Cramer, Karantanas, Kitamura, Kocak, Koh, Kotter, Krupinski,
-  Langlotz, Lee, Maas, Madabhushi, Maier-Hein, Marias, Mart{\'i}-Bonmat{\'i},
-  Naidoo, Neri, Ochs, Papanikolaou, Papathomas, Pinker-Domenig, Pinto~dos
-  Santos, Prior, Protonotarios, Reyes, Rotemberg, Rudie, Salinas-Miranda,
-  Sardanelli, Schweitzer, Sconfienza, Sebro, Sharma, Tang, Tzortzakakis,
-  van~der Laak, van Ooijen, Venugopal, Visser, Wood, Wu, Zaharchuk, and
-  Zins]{Tejani2024CLAIM}
+\bibitem[Tejani et~al.(2024)Tejani, Klontzas, Gatti, Mongan, Moy, Park,
+  et~al.]{Tejani2024CLAIM}
 Ali~S. Tejani, Michail~E. Klontzas, Anthony~A. Gatti, John~T. Mongan, Linda
-  Moy, Seong~Ho Park, Charles~E. Kahn, Sunhy Abbara, Saif Afat, Udunna~C.
-  Anazodo, Anna Andreychenko, Folkert~W. Asselbergs, Aldo Badano, Bettina
-  Baessler, Bayarbaatar Bold, Sotirios Bisdas, Torkel~B. Brismar, Giovanni~E.
-  Cacciamani, John~A. Carrino, Julius Chapiro, Michael~F. Chiang, Tessa~S.
-  Cook, Renato Cuocolo, John Damilakis, Roxana Daneshjou, Carlo~N. De~Cecco,
-  Hesham Elhalawani, Guillermo Elizondo-Riojas, Andrey Fedorov, Benjamin Fine,
-  Adam~E. Flanders, Judy Wawira~Gichoya, Maryellen~L. Giger, Safwan~S. Halabi,
-  Sven Haller, William Hsu, Krishna Juluru, Jayashree Kalpathy-Cramer,
-  Apostolos~H. Karantanas, Felipe~C. Kitamura, Burak Kocak, Dow-Mu Koh, Elmar
-  Kotter, Elizabeth~A. Krupinski, Curtis~P. Langlotz, Cecilia~S. Lee, Mario
-  Maas, Anant Madabhushi, Lena Maier-Hein, Kostas Marias, Luis
-  Mart{\'i}-Bonmat{\'i}, Jaishree Naidoo, Emanuele Neri, Robert Ochs, Nikolaos
-  Papanikolaou, Thomas Papathomas, Katja Pinker-Domenig, Daniel Pinto~dos
-  Santos, Fred Prior, Alexandros Protonotarios, Mauricio Reyes, Veronica
-  Rotemberg, Jeffrey~D. Rudie, Emmanuel Salinas-Miranda, Francesco Sardanelli,
-  Mark~E. Schweitzer, Luca~Maria Sconfienza, Ronnie Sebro, Prateek Sharma,
-  An~Tang, Antonios Tzortzakakis, Jeroen van~der Laak, Peter M.~A. van Ooijen,
-  Vasantha~K. Venugopal, Jacob~J. Visser, Bradford~J. Wood, Carol~C. Wu, Greg
-  Zaharchuk, and Marc Zins.
+  Moy, Seong~Ho Park, et~al.
 \newblock {Checklist for Artificial Intelligence in Medical Imaging (CLAIM):
   2024 Update}.
 \newblock \emph{Radiology: Artificial Intelligence}, 6\penalty0 (4):\penalty0

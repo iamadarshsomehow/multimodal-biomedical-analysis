@@ -31,13 +31,13 @@ The project grew out of a draft plan with eleven objectives. Table~\ref{tab:obje
 1. Multimodal data acquisition & Partly & All four inputs are read from public files into one format. DICOM import and live recording are not included. \\
 2. Image preprocessing & Done & Resizing and scaling for the AIs; noise removal and contrast enhancement in the app. \\
 3. Image segmentation & Done for lungs & U-Net against two simple methods, on clean and damaged X-rays. \\
-4. Feature extraction & Done & Quality measures, edge histograms and the AIs' inner features. \\
+4. Feature extraction & Partly & Quality measures, edge histograms and the AIs' inner features. No clinical measurements of organs or findings. \\
 5. AI-based image analysis & Done & Five networks for each of three image types. \\
-6. ECG processing & Done & Filter, beat detection, beat classes and heart rate. \\
+6. ECG processing & Partly & Filter, beat detection, beat classes and heart rate for one lead. No intervals and no 12-lead reading. \\
 7. Integration of modules & Done & One code base, one protocol and one app for all four inputs. \\
-8. Automated report & Done, as a draft & Structured report; the AI's answer is withheld when the light is on. \\
+8. Automated report & Partly & Structured report; the AI's answer is withheld when the light is on. \\
 9. Hardware & On paper & ECG front end designed and simulated (Appendix~\ref{app:circuit}); not built. \\
-10. Performance evaluation & Done on public data & This paper. No clinical validation. \\
+10. Performance evaluation & Partly & This paper, on public data. No clinical validation and no timing study. \\
 11. Verification by a doctor & Done in the app & Agree, disagree or own reading, with a name and a time. Not tested with doctors. \\
 \bottomrule
 \end{tabular}

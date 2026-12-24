@@ -222,10 +222,11 @@ def results():
     for k, title in SHORT.items():
         m, a = r[k]["main"]["gated"], r[k]["scores"]["gated"]["alarm"]
         rows.append({"Input": title, "AI right, clean inputs": f"{r[k]['accuracy']['clean']:.0%}", "AI right, damaged inputs": f"{r[k]['accuracy']['damaged']:.0%}",
-                     "Mistakes the light caught": f"{a['mistakes_caught']:.0%}", "False alarms, clean inputs": f"{a['false_alarms_clean']:.0%}", "Quality check": m["verdict"]})
+                     "Mistakes the light caught": f"{a['mistakes_caught']:.0%}", "Light on": f"{a['flagged']:.0%}", "False alarms, clean inputs": f"{a['false_alarms_clean']:.0%}", "False alarms, damaged inputs": f"{a['false_alarms_damaged']:.0%}",
+                     "Same share, with quality": f"{r[k]['scores']['gated']['caught_when_flagging']['20']:.0%}", "Same share, confidence only": f"{r[k]['scores']['calibrated']['caught_when_flagging']['20']:.0%}", "Quality check": m["verdict"]})
     st.dataframe(rows, hide_index=True, width="stretch")
-    st.caption("Mistakes caught: on a mix of half clean and half damaged inputs. The last column says whether adding the quality check to confidence helped. "
-               "On X-ray and CT the gain came only from pixel noise.")
+    st.caption("Mistakes caught: on a mix of half clean and half damaged inputs. Same share: mistakes caught when the light may flag exactly 20 % of the inputs, which is the fair comparison. "
+               "The last column holds for the five AIs tested. On X-ray and CT the gain came only from pixel noise, and newly trained AIs could behave differently.")
     picture = ROOT / "paper/figures/main_result.png"
     if picture.exists():
         st.image(str(picture), width=760)
