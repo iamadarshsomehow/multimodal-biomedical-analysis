@@ -7,6 +7,7 @@ scikit-image
 scikit-learn
 torch==2.14.*
 torchvision
+matplotlib
 pandas
 requests
 nibabel
