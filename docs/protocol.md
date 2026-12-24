@@ -113,6 +113,8 @@ lungs together, with 95 % bootstrap intervals by patient, on clean images and at
 - Sathvik et al. (2026, github.com/harisathvikk/ecg-abstention-sqi) already asked our question for ECG, on the same
   recordings and noise. Adding signal quality to confidence did slightly worse than confidence alone. Our ECG
   arm is a partly independent check of a recipe that learns from clean inputs only. It is not a new question.
+- The whole chain was rehearsed once on the five ECG validation patients. Both recipes did worse than
+  confidence alone there (AUGRC 87 % and 55 % higher). Nothing was changed after seeing this.
 - On made-up data, recipe A does harm whenever damage is visible but does not cause mistakes. Recipe B
   was added for that reason.
 
