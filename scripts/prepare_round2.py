@@ -41,7 +41,7 @@ FILES = {  # name: address, published MD5
     "wrist4.zip": (FIGSHARE + "34268891", "d35abc668fcec0b5805048760fe448de"),
     "fetal.zip": (ZENODO + "3904280/files/FETAL_PLANES_ZENODO.zip/content", "2a5fcc2cefb789bcc0f6c1f73e0ea43f"),
     "ptbxl.zip": ("https://physionet.org/content/ptb-xl/get-zip/1.0.3/", None),
-    **{f"nstdb_{r}.{end}": (f"https://physionet-open.s3.amazonaws.com/nstdb/1.0.0/{r}.{end}", None) for r in ecg.RECORDED_NOISE.values() for end in ("hea", "dat")},
+    **{f"nstdb_{r}.{end}": (f"https://physionet.org/files/nstdb/1.0.0/{r}.{end}", None) for r in ecg.RECORDED_NOISE.values() for end in ("hea", "dat")},
     "ct.zip": (ZENODO + "10047292/files/Totalsegmentator_dataset_v201.zip/content", None),  # MD5 is read from Zenodo
 }
 PLANES = ("Fetal abdomen", "Fetal brain", "Fetal femur", "Fetal thorax", "Maternal cervix", "Other")
