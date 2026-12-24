@@ -7,4 +7,7 @@ scikit-image
 scikit-learn
 torch==2.14.*
 torchvision
+pandas
+requests
+nibabel
 pytest
