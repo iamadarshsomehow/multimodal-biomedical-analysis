@@ -41,21 +41,43 @@ A confidence is calibrated if it means what it says: of all answers given with 8
 \[
 p_k=\frac{e^{z_k/T}}{\sum_j e^{z_j/T}} .
 \]
-If $T$ is larger than one, the confidences are pulled down; if it is smaller than one, they are pushed up. For example, two classes with raw scores 4 and 0 give a top confidence of about 0.98 when $T=1$ and about 0.88 when $T=2$. The answer itself does not change, because the largest score stays the largest. $T$ is chosen on validation data so that the confidences fit the real share of right answers as well as possible.
+If $T$ is larger than one, the confidences are pulled down; if it is smaller than one, they are pushed up. For example, two classes with raw scores 4 and 0 give a top confidence of about 0.98 when $T=1$ and about 0.88 when $T=2$. The answer itself does not change, because the largest score stays the largest. $T$ is chosen on the $n$ validation inputs so that the right classes $y_i$ get as much probability as possible,
+\begin{equation}
+T=\arg\min_{T>0}\;-\frac1n\sum_{i=1}^{n}\log p_{i,y_i}(T).
+\label{eq:temperature}
+\end{equation}
 
-The usual measure is the calibration error: inputs are sorted into groups of similar confidence, and the gap between mean confidence and share right is averaged over the groups. On clean ultrasound test images, scaling moved it from \val{ultrasound.calibration_error.confidence_clean|pct1} to \val{ultrasound.calibration_error.calibrated_clean|pct1}~\%. On CT it did not help on the test images (\val{ct.calibration_error.confidence_clean|pct1} and \val{ct.calibration_error.calibrated_clean|pct1}~\%), although $T$ had been fitted on validation images.
+The usual measure is the calibration error: inputs are sorted into groups of similar confidence, and the gap between mean confidence and share right is averaged over the groups. With $n_b$ of the $n$ inputs in group $b$,
+\begin{equation}
+\mathrm{ECE}=\sum_{b=1}^{15}\frac{n_b}{n}\,\bigl|\,\overline{\text{right}}_b-\overline{\text{confidence}}_b\bigr| .
+\label{eq:ece}
+\end{equation} On clean ultrasound test images, scaling moved it from \val{ultrasound.calibration_error.confidence_clean|pct1} to \val{ultrasound.calibration_error.calibrated_clean|pct1}~\%. On CT it did not help on the test images (\val{ct.calibration_error.confidence_clean|pct1} and \val{ct.calibration_error.calibrated_clean|pct1}~\%), although $T$ had been fitted on validation images.
 
 Calibration can mislead in two ways. First, it is a statement about groups, not about the case in front of the doctor. A well calibrated 90~\% still means one wrong answer in ten, and nothing says which. Second, one temperature fitted on clean data does not know about damage, so it can fail exactly when a warning is most needed (Section~\ref{sec:results}). Note also that with two classes, dividing by $T$ cannot change which input is more confident than which. It helps the number to be read correctly, but not the sorting of inputs.
 
 \subsection{Accepting or handing over}\label{sec:bg:selective}
-A warning light does not correct any answer. It splits the inputs into those the AI's answer is accepted for and those that are handed to a person. This is called selective prediction~\citep{Geifman2017}. Two numbers describe such a split. The coverage is the share of inputs that are accepted. The risk is a count of the mistakes among what was accepted, and it can be counted in two ways. The selective risk is the share of accepted answers that are wrong. The generalised risk is the share of all inputs that are both accepted and wrong. The second is the one we use: it asks how many missed mistakes there are per input that arrives.
+A warning light does not correct any answer. It splits the inputs into those the AI's answer is accepted for and those that are handed to a person. This is called selective prediction~\citep{Geifman2017}. Two numbers describe such a split. The coverage is the share of inputs that are accepted. The risk is a count of the mistakes among what was accepted, and it can be counted in two ways. The selective risk is the share of accepted answers that are wrong. The generalised risk is the share of all inputs that are both accepted and wrong. The second is the one we use: it asks how many missed mistakes there are per input that arrives. In symbols, let input $i$ have the weight $w_i$ (all weights add up to one), the score $s_i$, and $e_i=1$ if the answer is wrong and $0$ if it is right. For a limit $\theta$,
+\begin{equation}
+c(\theta)=\sum_{i:\,s_i\ge\theta}w_i,\qquad
+\rho(\theta)=\sum_{i:\,s_i\ge\theta}w_i\,e_i,\qquad
+\text{selective risk}=\frac{\rho(\theta)}{c(\theta)},
+\label{eq:risk}
+\end{equation}
+where $c$ is the coverage and $\rho$ the generalised risk.
 
 The limit of the light decides the trade. A strict limit lowers coverage: fewer mistakes slip through, but the doctor gets more work and more false alarms. A lax limit does the opposite. Every limit gives one point, and the points together form a curve. A light can look good simply because it flags more inputs, so two lights are fair to compare only at the same coverage or over all of them.
 
 A further catch is that handing over is not free and not neutral. In our setting a person is assumed to be available, and the study does not measure what that person then does. An alarm that rings too often may soon be ignored.
 
 \subsection{One number for all limits: AUGRC}\label{sec:bg:augrc}
-AUGRC, the area under the generalised risk--coverage curve~\citep{Traub2024}, averages the generalised risk over all possible coverages (Section~\ref{sec:augrc}). Lower is better. To compute it, sort the inputs from most to least trusted. Accept none, then the first, then the first two, and so on. At each step note the share of all inputs that are accepted and wrong. The area under these points, joined by straight lines, is the AUGRC. Inputs with the same score are accepted together.
+AUGRC, the area under the generalised risk--coverage curve~\citep{Traub2024}, averages the generalised risk over all possible coverages (Section~\ref{sec:augrc}). Lower is better. To compute it, sort the inputs from most to least trusted. Accept none, then the first, then the first two, and so on. At each step note the share of all inputs that are accepted and wrong. The area under these points, joined by straight lines, is the AUGRC. Inputs with the same score are accepted together. With the points $(c_k,\rho_k)$ in this order and $(c_{0},\rho_{0})=(0,0)$,
+\begin{equation}
+\mathrm{AUGRC}=\int_{0}^{\,1}\rho\,\mathrm{d}c=\sum_{k\ge1}\frac{\rho_{k-1}+\rho_k}{2}\,(c_k-c_{k-1}) .
+\label{eq:augrc}
+\end{equation}
+The number has a direct meaning: it is the chance that a randomly chosen input is wrong \emph{and} is trusted at least as much as another randomly chosen one, with ties counted half. In the code it takes two lines (Code~\ref{lst:augrc}).
+
+\code{Python}{augrc}{AUGRC (\texttt{scores.py}). The function \texttt{\_accept\_curve} sorts the inputs and returns the points of equation~\eqref{eq:risk}.}
 
 \paragraph{A made-up example.} The ten answers below, a to j, are invented to show the arithmetic. They are not results. Three of them, b, h and j, are wrong. Two scores sort them. The first is the stated confidence: from a down to j it is 0.99, 0.97, 0.95, 0.93, 0.90, 0.86, 0.80, 0.71, 0.62 and 0.55. The second is another invented score that gives b only 0.50. It changes the order to a, c, d, e, f, g, h, i, b, j. Table~\ref{tab:bg:toy} follows both, step by step. The area was computed with the same function that we used for the study.
 
@@ -84,6 +106,12 @@ AUGRC, the area under the generalised risk--coverage curve~\citep{Traub2024}, av
 \end{tabular}
 \end{table}
 
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{toy_curves.pdf}
+\caption{The made-up example of Table~\ref{tab:bg:toy} as a picture. The shaded area is the AUGRC. Letters mark the wrong answers.}
+\label{fig:toy}
+\end{figure}
+
 Both scores judge the same answers, so both curves end at the same point, a risk of 0.3 when everything is accepted. They differ on the way there. The first score trusts the wrong answer b almost most of all, a mistake made with high confidence, and pays for it at every later step. The second pushes b towards the bottom and has the lower area. If the two lights flag the two least trusted answers, the first catches one of the three mistakes (j) and the second catches two (b and j).
 
 Some landmarks help to read the number. With three mistakes in ten, the best possible order, all mistakes at the bottom, gives 0.045. The worst, all mistakes at the top, gives 0.255. A random order gives 0.15 on average. The best value is not zero, because the area still counts the wrong answers that are accepted once everything is accepted. It depends on how accurate the AI is. For this reason AUGRC values of different AIs or tasks should not be compared as if they measured the light alone. We compare two scores for the same AI, where the accuracy is the same.
@@ -91,9 +119,28 @@ Some landmarks help to read the number. With three mistakes in ten, the best pos
 AUGRC has limits of its own. It averages over every possible limit, including ones that no clinic would use, such as handing over nearly everything. A light could have the better area and still be worse at the one limit that matters. That is why Section~\ref{sec:alarm} also reports the light at a fixed limit. In the manuscript the values are multiplied by 1000 where tables show them.
 
 \subsection{Ranks and the two recipes}\label{sec:bg:recipes}
-Confidence and quality are on different scales and cannot be added as they are. We therefore turn each into a rank: the share of clean inputs that score no higher. A confidence rank of 0.08 says that only 8~\% of clean inputs had a confidence this low or lower. The quality score itself is built from how far each of four measures lies from what is usual (Equation~\ref{eq:quality}). Suppose that in clean images the middle noise value is 4 and the 95th percentile is 6, and a picture measures 16. Its distance on that measure is $(16-4)/(6-4)=6$, so its quality score is $-6$ if no other measure is stranger. These numbers are invented.
+Confidence and quality are on different scales and cannot be added as they are. We therefore turn each into a rank: the share of clean inputs that score no higher. For a score $x$ and the scores $x_{1},\dots,x_n$ of $n$ clean inputs,
+\begin{equation}
+r(x)=\frac{\#\{i:\,x_i\le x\}}{n} .
+\label{eq:rank}
+\end{equation} A confidence rank of 0.08 says that only 8~\% of clean inputs had a confidence this low or lower. The quality score itself is built from how far each of four measures lies from what is usual (Equation~\ref{eq:quality}). Suppose that in clean images the middle noise value is 4 and the 95th percentile is 6, and a picture measures 16. Its distance on that measure is $(16-4)/(6-4)=6$, so its quality score is $-6$ if no other measure is stranger. These numbers are invented.
 
-Recipe A takes the lower of the two ranks. Recipe B divides the quality rank by 0.05 first (Section~\ref{sec:scores}). Any input whose quality is not among the worst 5~\% of clean inputs then gets a value of one or more from quality, so confidence decides alone. Table~\ref{tab:bg:recipes} shows four made-up inputs.
+Recipe A takes the lower of the two ranks. Recipe B divides the quality rank by 0.05 first (Section~\ref{sec:scores}). Any input whose quality is not among the worst 5~\% of clean inputs then gets a value of one or more from quality, so confidence decides alone. Written out,
+\begin{equation}
+S_\mathrm{A}=\min\{r(C),\,r(Q)\}+\varepsilon C,\qquad
+S_\mathrm{B}=\min\Bigl\{r(C),\,\frac{r(Q)}{0.05}\Bigr\}+\varepsilon C,
+\label{eq:recipes}
+\end{equation}
+where $\varepsilon$ is so small that the last term only breaks ties. Code~\ref{lst:gate} is recipe B as it was run. Figure~\ref{fig:recipes} shows both recipes for all pairs of ranks, and Table~\ref{tab:bg:recipes} four made-up inputs.
+
+\code{Python}{rank}{The rank, equation~\eqref{eq:rank} (\texttt{scores.py}).}
+\code{Python}{gate}{Recipe B. \texttt{GATE} is 0.05.}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{recipes.pdf}
+\caption{Warning score for every pair of ranks: the darker, the less trusted. Orange: all points with a score of 0.1. Recipe A distrusts every input of unusual quality. Recipe B reacts only in a thin strip at the bottom.}
+\label{fig:recipes}
+\end{figure}
 
 \begin{table}[h]\centering\small
 \caption{Four made-up inputs under the two recipes. Higher means more trusted. Ties, which do not occur here, would be broken by confidence; the tiny term that does this is left out.}
@@ -113,7 +160,14 @@ S: unusual look, AI fairly sure & 0.75 & 0.03 & 0.03 & 0.60 \\
 Recipe A orders them P, Q, S, R from most to least trusted. Recipe B orders them P, S, R, Q. For R, quality pulls down an answer the AI is sure of, which is the point of the check. For S, imagine that the unusual look does not harm the answer, like a mains hum that the AI's filter removes. Recipe A pushes S almost to the bottom, below the doubtful input Q, and creates a false alarm. Recipe B only lowers it a little. The price of the gate is that it also reacts less to real trouble: it leaves R above Q, although R may well be the more dangerous case. No recipe can know this from the two ranks. Whether an unusual look matters is a property of the AI and the damage, which is what the experiment has to find out.
 
 \subsection{Familiarity}\label{sec:bg:familiarity}
-There is another way to ask whether an input is strange. Before its last step, a network turns every input into a list of numbers, its inner features, which describe what it has noticed. Two inputs that the network treats alike get similar lists. Familiarity compares the list of a new input with those of up to 20,000 training examples and takes the distance to the 10th nearest one, with a minus sign~\citep{Sun2022}. A large distance means that the network has seen little like it.
+There is another way to ask whether an input is strange. Before its last step, a network turns every input into a list of numbers, its inner features, which describe what it has noticed. Two inputs that the network treats alike get similar lists. Familiarity compares the list of a new input with those of up to 20,000 training examples and takes the distance to the 10th nearest one, with a minus sign~\citep{Sun2022}. With the features $u$ of the new input and $u_{(k)}$ of its $k$-th nearest training example, both scaled to length one,
+\begin{equation}
+F=-\lVert u-u_{(10)}\rVert=-\sqrt{2-2\,u\cdot u_{(10)}} .
+\label{eq:familiarity}
+\end{equation}
+A large distance means that the network has seen little like it.
+
+\code{Python}{familiarity}{Familiarity (\texttt{neighbours.py}). Because all lists have length one, the nearest example is the one with the largest product.}
 
 The difference from input quality is the point of view. The quality measures look at the picture or signal itself, so they can notice damage that the network ignores. Familiarity looks through the network's eyes: what the network ignores does not move the features, and what confuses it may. It can also mislead. An input can look familiar to the network while the wrong things look familiar, and training examples that are rare or unusual may seem strange although they are correct. We report familiarity as a rival (Section~\ref{sec:rivals}).
 
@@ -125,6 +179,10 @@ We draw whole patients and not single heartbeats. The beats of one person look m
 Two cautions remain. The bootstrap cannot show what the sample does not contain: a kind of patient or scanner that is missing from the test set is missing from every draw. With few patients it also gives intervals that are too narrow~\citep{Cameron2008}, so we add a second method that leaves out one patient at a time and take the wider interval. Neither method covers the luck of training a new network.
 
 \subsection{Why correct for eight comparisons}\label{sec:bg:eight}
-An interval at a level of 95~\% will, by design, miss the true value about one time in twenty. That is a tolerable risk for one question. We ask eight: two recipes on four inputs. If each had its own one in twenty chance of a false finding, and the eight were independent, the chance of at least one false finding would be about a third. Then a lucky result on one input could be reported as a success. The simple cure, named after Bonferroni, is to split the allowed error between the comparisons, which gives intervals at 99.375~\% each (Section~\ref{sec:stats}). The chance of any false finding among the eight is then at most about one in twenty, whether or not the comparisons are independent, provided the intervals themselves are right.
+An interval at a level of 95~\% will, by design, miss the true value about one time in twenty. That is a tolerable risk for one question. We ask eight: two recipes on four inputs. If each had its own one in twenty chance of a false finding, and the eight were independent, the chance of at least one false finding would be about a third:
+\begin{equation}
+1-(1-0.05)^8\approx0.34 .
+\label{eq:bonferroni}
+\end{equation} Then a lucky result on one input could be reported as a success. The simple cure, named after Bonferroni, is to split the allowed error between the comparisons, which gives intervals at 99.375~\% each (Section~\ref{sec:stats}). The chance of any false finding among the eight is then at most about one in twenty, whether or not the comparisons are independent, provided the intervals themselves are right.
 
 The price is wider intervals, so a real but small effect is more likely to be called unclear. The correction also covers only the comparisons it was planned for. Results that we looked at after the test carry no verdict for this reason, and are labelled as such.

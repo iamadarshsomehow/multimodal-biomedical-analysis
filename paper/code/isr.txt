@@ -1,0 +1,13 @@
+ISR(TIMER1_COMPA_vect) { ADCSRA |= _BV(ADSC); }  // the timer starts every conversion
+
+ISR(ADC_vect) {
+  if (position == 0) flags[filling] = 0;
+  buffers[filling][position] = ADC;
+  if (digitalRead(LEAD_PLUS_PIN)) flags[filling] |= 1;
+  if (digitalRead(LEAD_MINUS_PIN)) flags[filling] |= 2;
+  if (++position == READINGS) {
+    position = 0;
+    filling ^= 1;
+    ready = true;
+  }
+}

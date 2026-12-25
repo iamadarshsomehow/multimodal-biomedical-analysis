@@ -1,0 +1,15 @@
+class QualityScore:
+
+    def __init__(self, clean):
+        self.middle = np.median(clean, axis=0)
+        low, high = np.percentile(clean, [5, 95], axis=0)
+        self.below = np.maximum(self.middle - low, 1e-6)
+        self.above = np.maximum(high - self.middle, 1e-6)
+
+    def parts(self, measures):
+        """Distances below and above the middle as separate columns, none negative."""
+        d = np.asarray(measures, float) - self.middle
+        return np.concatenate([np.maximum(-d / self.below, 0), np.maximum(d / self.above, 0)], axis=-1)
+
+    def __call__(self, measures):
+        return -self.parts(measures).max(axis=-1)

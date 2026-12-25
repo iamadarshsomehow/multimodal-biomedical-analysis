@@ -1,0 +1,9 @@
+\begin{tikzpicture}[font=\footnotesize, f/.style={draw=black!50, minimum height=10mm, align=center, inner sep=2pt}]
+\node[f, fill=black!6, minimum width=19mm] (a) at (0,0) {\texttt{A5 5A}\\ start};
+\node[f, fill=cblue!10, minimum width=19mm, right=0 of a] (b) {number\\ 0 to 65535};
+\node[f, fill=corange!18, minimum width=19mm, right=0 of b] (c) {flags\\ loose leads};
+\node[f, fill=cblue!10, minimum width=62mm, right=0 of c] (d) {36 readings, 0.1 seconds of signal};
+\node[f, fill=black!6, minimum width=19mm, right=0 of d] (e) {CRC-16\\ checksum};
+\foreach \n/\t in {a/2 bytes, b/2 bytes, c/1 byte, d/72 bytes, e/2 bytes} {\node[below=1pt of \n, font=\scriptsize, text=black!65] {\t};}
+\draw[decorate, decoration={brace, amplitude=4pt}] ([yshift=3pt]b.north west) -- node[above=4pt, font=\scriptsize]{covered by the checksum} ([yshift=3pt]d.north east);
+\end{tikzpicture}

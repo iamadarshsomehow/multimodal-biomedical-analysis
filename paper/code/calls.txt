@@ -1,0 +1,2 @@
+def calls(d):
+    return {k: {"log_change": v, "use": v < 0} for k, v in log_changes(d, "learn").items()}

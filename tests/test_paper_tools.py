@@ -47,3 +47,26 @@ It caught 73.5\,\% of mistakes with ResNet-18.
 def test_layout_lengths_and_drawing_positions_are_not_numbers_in_the_text():
     tex = r"\begin{tabular}{@{}p{0.36\textwidth}l@{}} \node[box, text width=30mm] (in) at (4.6,-1.1) {Input}; [leftmargin=1.2em] we saw 17 cases"
     assert paper.stray_numbers(tex, {}) == ["17"]
+
+
+CODE = 'X = 1\n\n\ndef one(a):\n    """Say what it does.\n\n    More."""\n    return a  # same\n\n\nclass Box:\n    def two(self):\n        return 2\n'
+
+
+def test_a_code_snippet_is_the_source_itself_without_its_description():
+    assert paper.snippet(CODE, "one") == "def one(a):\n    return a  # same\n"
+    assert paper.snippet(CODE, "Box.two") == "def two(self):\n    return 2\n"
+
+
+def test_a_snippet_of_other_code_runs_from_one_line_to_another():
+    assert paper.snippet("a\nstart {\n  b\n}\nc\n", ("start", "}")) == "start {\n  b\n}\n"
+
+
+@pytest.mark.parametrize("what", ["three", "Box.three", ("begin", "}")])
+def test_a_missing_snippet_stops_the_build(what):
+    with pytest.raises(KeyError):
+        paper.snippet(CODE, what)
+
+
+def test_the_number_in_a_name_like_c1_is_not_a_typed_number():
+    assert paper.stray_numbers(r"$C_1$ and $\omega_{0}$", {}) == []
+    assert paper.stray_numbers(r"$C_1=7$ and $x_10$", {}) == ["7", "10"]

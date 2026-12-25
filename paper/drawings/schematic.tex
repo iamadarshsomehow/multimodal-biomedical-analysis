@@ -1,0 +1,42 @@
+% The front end as simulated. \pv{name}{value}{unit}: tests/test_front_end_more.py compares these with src/warnlight/front_end.py.
+\begin{tikzpicture}[circuit ee IEC, font=\scriptsize, scale=0.86, net/.style={font=\scriptsize\ttfamily, text=cblue}, circ/.style={circle, fill, inner sep=1.1pt}, small circuit symbols]
+% ---- (a) electrodes and chip
+\node[font=\small\bfseries, anchor=west] at (-0.6,10.0) {(a) Electrodes and chip};
+\draw[thick] (5.6,-0.4) rectangle (9.2,8.6);
+\node[align=center, font=\small] at (6.75,4.4) {\textbf{AD8232}\\[2pt] amplifier\\ $\times$100};
+\foreach \y/\p in {7.6/+IN, 5.4/-IN, 2.6/RLDFB, 1.0/RLD} {\node[anchor=west, font=\scriptsize\ttfamily] at (5.65,\y) {\p};}
+\foreach \y/\p in {8.0/HPDRIVE, 7.4/HPSENSE, 6.8/IAOUT, 6.2/SW, 5.2/REFIN, 4.6/REFOUT, 3.6/OPAMP+, 3.0/OPAMP-, 2.4/OUT, 1.2/LO+, 0.6/LO-} {\node[anchor=east, font=\scriptsize\ttfamily] at (9.15,\y) {\p}; \draw (9.2,\y) -- (9.6,\y);}
+\foreach \y/\p in {8.0/HPDRIVE, 7.4/HPSENSE, 6.8/IAOUT, 6.2/SW, 5.2/REFIN, 4.6/REFOUT, 3.6/OPAMP+, 3.0/OPAMP-} {\node[net, anchor=west] at (9.6,\y) {\p};}
+\node[anchor=west] at (9.6,2.4) {to Nano A0}; \node[anchor=west] at (9.6,1.2) {to Nano D10}; \node[anchor=west] at (9.6,0.6) {to Nano D11};
+\draw (7.4,8.6) -- (7.4,9.0) node[above] {+VS, FR: \SI{3.3}{\volt}};
+\draw (7.4,-0.4) -- (7.4,-0.7) node[ground, rotate=-90, anchor=input] {}; \node[anchor=west] at (7.6,-0.75) {GND, AC/DC};
+\foreach \y/\e in {7.6/LA, 5.4/RA, 1.0/RL} {\draw (0,\y) circle (0.22); \fill (0,\y) circle (0.08); \node[anchor=east, font=\small] at (-0.25,\y) {\e};}
+\draw (0.22,7.6) -- (1.6,7.6) to[resistor={info={\pv{r_la}{180}{k}}}] (5.6,7.6);
+\draw (0.22,5.4) -- (1.6,5.4) to[resistor={info={\pv{r_ra}{180}{k}}}] (5.6,5.4);
+\draw (1.6,7.6) node[circ] {} to[resistor={info={\pv{r_up_la}{10}{M}}}] (1.6,9.3) node[above] {+VS};
+\draw (1.6,5.4) node[circ] {} to[resistor={info'={\pv{r_up_ra}{10}{M}}}] (1.6,3.7) node[below] {+VS};
+\draw (0.22,1.0) to[resistor={info={\pv{r_rl}{360}{k}}}] (4.6,1.0) node[circ] {} -- (5.6,1.0);
+\draw (4.6,1.0) to[capacitor={info={\pv{c_rld}{1}{n}}}] (4.6,2.6) -- (5.6,2.6);
+% ---- (d) reference and supply
+\node[font=\small\bfseries, anchor=west] at (12.3,10.0) {(b) Middle voltage};
+\draw (13.4,9.2) node[above] {+VS} to[resistor={info={\pv{r_ref1}{10}{M}}}] (13.4,7.5) node[circ] {} to[resistor={info={\pv{r_ref2}{10}{M}}}] (13.4,5.8) node[ground, rotate=-90, anchor=input] {};
+\draw (13.4,7.5) -- (15.4,7.5) node[circ] {} to[capacitor={info={\pv{c_ref}{0.1}{u}}}] (15.4,5.8) node[ground, rotate=-90, anchor=input] {};
+\draw (15.4,7.5) -- (16.0,7.5) node[net, right] {REFIN};
+\draw (13.4,3.9) node[above] {+VS} to[capacitor={info={\pv{c_vs}{0.1}{u}}}] (13.4,2.2) node[ground, rotate=-90, anchor=input] {};
+\node[align=left, anchor=west] at (15.0,3.1) {close to the\\ supply pin};
+% ---- (b) high-pass
+\node[font=\small\bfseries, anchor=west] at (-0.6,-1.9) {(c) High-pass network};
+\draw (0.6,-5.0) node[net, below] {HPDRIVE} to[capacitor={info={\pv{c1}{0.33}{u}}}] (2.6,-5.0) node[circ] {} to[resistor={info={\pv{r1}{10}{M}}}] (4.8,-5.0) node[circ] {} to[resistor={info={\pv{r2}{10}{M}}}] (7.0,-5.0) node[net, below] {IAOUT};
+\node[net, below] at (2.6,-5.0) {HPSENSE}; \node[below] at (4.8,-5.05) {$V_\mathrm{m}$};
+\draw (4.8,-5.0) to[resistor={info={\pv{r_comp}{1.4}{M}}}] (4.8,-3.0) node[circ] {} to[capacitor={info={\pv{c2}{0.33}{u}}}] (6.8,-3.0) node[net, right] {REFOUT};
+\draw (4.8,-3.0) -- (4.0,-3.0) node[net, left] {SW};
+% ---- (c) low-pass
+\node[font=\small\bfseries, anchor=west] at (8.4,-1.9) {(d) Second stage};
+\draw[thick] (13.4,-4.1) -- (13.4,-5.9) -- (15.1,-5.0) -- cycle; \node at (13.65,-4.63) {$+$}; \node at (13.65,-5.4) {$-$};
+\draw (8.7,-4.63) node[net, below] {IAOUT} to[resistor={info={\pv{r3}{1.1}{M}}}] (10.6,-4.63) node[circ] {} to[resistor={info={\pv{r4}{1.1}{M}}}] (12.0,-4.63) node[circ] {} -- (13.4,-4.63);
+\draw (12.0,-4.63) to[capacitor={info'={\pv{c4}{5.6}{n}}}] (12.0,-6.6) node[net, below] {REFOUT};
+\draw (10.6,-4.63) -- (10.6,-3.0) to[capacitor={info={\pv{c3}{2.2}{n}}}] (16.0,-3.0) -- (16.0,-5.0);
+\draw (15.1,-5.0) -- (16.0,-5.0) node[circ] {} -- (16.5,-5.0) node[net, right] {OUT};
+\draw (13.4,-5.4) -- (13.1,-5.4) -- (13.1,-6.9) node[circ] {} to[resistor={info={\pv{r_top}{300}{k}}}] (16.0,-6.9) -- (16.0,-5.0);
+\draw (13.1,-6.9) to[resistor={info={\pv{r_bottom}{100}{k}}}] (13.1,-8.8) node[net, below] {REFOUT};
+\end{tikzpicture}

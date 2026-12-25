@@ -38,7 +38,8 @@ Only these saved outputs travel to the laptop. The raw outputs are stored as who
 \texttt{trial} & The calls, tests and error bars of the second study. \\
 \texttt{light} & The warning light for one input, as used in the app. \\
 \texttt{report} & The draft report and the rules built into it. \\
-\texttt{front\_end} & The simulation of the planned ECG amplifier. \\
+\texttt{front\_end} & The simulation of the planned ECG amplifier: filters, part errors, noise, hum and converter. \\
+\texttt{stream} & The data link of the ECG front end: packets, checksum, gaps and the forced light. \\
 \texttt{store} & Saves arrays in pieces and reads them back unchanged. \\
 \texttt{tables} & Makes the tables of the papers and the README from the results. \\
 \texttt{paper} & Looks up numbers by name and finds numbers typed by hand. \\
@@ -85,6 +86,8 @@ Only these saved outputs travel to the laptop. The raw outputs are stored as who
 \texttt{build.py} & Runs the laptop part with one command. \\
 \texttt{app\_data.py} & Packs examples and settings for the demo app. \\
 \texttt{ecg\_circuit.py} & Simulates the planned amplifier on two recordings. \\
+\texttt{ecg\_front\_end.py} & Simulates part errors, noise and the data link, and tests the networks behind the circuit. \\
+\texttt{pictures.py} & Draws the example pictures of this manuscript. \\
 \texttt{calls.py}* & Writes down the trial's advice before the test. \\
 \texttt{analyse\_round2.py}* & Computes the six tests. \\
 \texttt{check\_round2.py}* & Repeats the main numbers with separate code. \\
@@ -97,6 +100,12 @@ On each of the first three pages the user picks one of the four inputs, an examp
 
 \paragraph{Fool the AI.} This page is a game. The task is to find an input for which the AI is wrong while the light stays off. The page shows the input, the answer with its stated confidence, the state of the light, the result of each of the two checks and up to two notes on quality. The right answer is hidden until the user asks for it. The page then says which of four cases occurred (fooled, caught, false alarm or all good) and keeps a tally. A confidence above 99~\% is shown as ``more than 99\%'', so that it is never rounded up to certainty. This page shows the AI's answer even when the light is on, because its purpose is to teach what the light does.
 
+\begin{figure}[ht]\centering
+\includegraphics[width=0.92\textwidth]{app_fool.png}
+\caption{The page ``Fool the AI'' with an undamaged example. The light is off, but the card already says that the picture is a little unusual.}
+\label{fig:appfool}
+\end{figure}
+
 \paragraph{Report and doctor.} This page imitates how the output might be used. The user enters a made-up age and reason, sees the draft report and records a decision in a form. No decision is selected in advance. The rules of the report are given below.
 
 \paragraph{Image tools.} This page uses no AI. It applies a median filter, contrast enhancement, edge detection and a split by brightness to the chosen image, or shows an ECG before and after the 0.5 to \SI{40}{\hertz} filter.
@@ -106,6 +115,12 @@ On each of the first three pages the user picks one of the four inputs, an examp
 Four design rules run through these pages. The answer of the dataset is withheld until asked for, so that the user judges the AI before knowing whether it was right. The two reasons for the light are named separately, because ``the AI is unsure'' and ``the input looks strange'' are different messages. A green card appears only if the light is off and no quality note applies; otherwise the card is amber or red. And when the light is on, the report does not print the AI's opinion. None of these rules has been tested with users.
 
 \subsection{The draft report}\label{sy:report}
+\begin{figure}[ht]\centering
+\includegraphics[width=0.80\textwidth]{app_report.png}
+\caption{Top part of the page ``Report and doctor''. Left: the case with made-up details. Right: the doctor's form and the draft, which stays a draft until the form is approved. X-ray:~\citep{Kermany2018}.}
+\label{fig:appreport}
+\end{figure}
+
 The report is one self-contained web page, built by \texttt{report.py} and offered as a download. Its fields are listed in Table~\ref{sy:fields}. Typed text cannot add code to the page.
 
 \begin{table}[h]\centering\small
@@ -135,23 +150,26 @@ The DRAFT mark is removed only by the function that records a review. It refuses
 \subsection{Setting and showing the light}\label{sy:light}
 For the app, \texttt{light.py} keeps everything the light needs as plain numbers: the recipe (recipe B), the temperature, the alarm limit, the clean confidence and quality values used for the ranks, and the median and spread of each quality measure. All are learned from clean inputs. The temperature is fitted on validation outputs, the usual range of quality on the clean reference inputs, and the limit is the value below which 10~\% of the clean validation scores lie. To save space, the app keeps at most 1,000 evenly spaced clean values for each rank.
 
-For a new input the code computes the calibrated confidence and the quality score, combines them and switches the light on if the result is below the limit. To name the reason, it repeats the calculation twice: once as if quality were perfect, and once as if confidence were the best possible. Whichever run still falls below the limit is reported. Tests check that it decides as the study's code does.
+For a new input the code computes the calibrated confidence and the quality score, combines them and switches the light on if the result is below the limit. To name the reason, it repeats the calculation twice: once as if quality were perfect, and once as if confidence were the best possible. Whichever run still falls below the limit is reported. Tests check that it decides as the study's code does (Code~\ref{lst:judge}).
+
+\code{Python}{judge}{The light for one input (\texttt{light.py}).}
 
 \subsection{How a number gets into this paper}\label{sy:numbers}
-A measured result is not typed into the text. The source names it, as a path into a results file and a format. When the paper is built, \texttt{paper.py} looks up each name, formats the value and writes the definitions that \LaTeX{} then uses. A name that does not exist stops the build. The tables are generated from the same files, and the build rewrites the two result tables in the README.
+A measured result is not typed into the text. The source names it, as a path into a results file and a format. When the paper is built, \texttt{paper.py} looks up each name, formats the value and writes the definitions that \LaTeX{} then uses. A name that does not exist stops the build. The tables are generated from the same files, and the build rewrites the two result tables in the README. The pieces of code in this manuscript are copied from the source at every build, without the descriptions at their top, so they show what was run.
 
-Other digits, such as settings, dates and figures quoted from other studies, are typed by hand. Each must be listed with its source in \texttt{paper/allowed\_numbers.json}; the build stops at any other. This guard has limits. It does not read numbers written as words, it cannot tell whether an allowed number is used with its listed meaning, and it cannot tell whether the sentence around a correct number is true. Those checks need a reader.
+Other digits, such as settings, dates and figures quoted from other studies, are typed by hand. Each must be listed with its source in \texttt{paper/allowed\_numbers.json}; the build stops at any other. This guard has limits. It does not read the drawings or numbers written as words, it cannot tell whether an allowed number is used with its listed meaning, and it cannot tell whether the sentence around a correct number is true. Those checks need a reader.
 
 The script \texttt{build.py} has three modes. In full, it confirms that the saved predictions are the tested ones, repeats the analysis, rebuilds tables, figures and reports, and compiles both papers, stopping at an undefined reference or citation. With \texttt{--quick} it keeps the existing results. With \texttt{--check} it repeats the analysis in a temporary folder and stops unless both results files come out identical, byte for byte, to the stored ones; it never overwrites them. Without a \LaTeX{} installation the text is still checked but not compiled.
 
 \subsection{What the automatic tests guard}\label{sy:tests}
-The folder \texttt{tests} holds 26 files whose names begin with \texttt{test\_}, with 185 test functions, counted as lines that begin with \texttt{def test\_}. A function that is run for several cases counts once. The tests fall into these groups.
+The folder \texttt{tests} holds 28 files whose names begin with \texttt{test\_}, with 205 test functions, counted as lines that begin with \texttt{def test\_}. A function that is run for several cases counts once. The tests fall into these groups.
 
 \begin{itemize}
-\item \textbf{Arithmetic against hand-worked examples:} AUGRC, ranks, the two recipes, the Dice overlap, the filters and gain of the simulated amplifier.
+\item \textbf{Arithmetic against hand-worked examples:} AUGRC, ranks, the two recipes, the Dice overlap, the filters, noise and gain of the simulated amplifier, and the values drawn in its schematic.
 \item \textbf{Made-up worlds with a known truth:} the analysis must say ``helps'' when quality sees the damage and must not when quality is pure noise. Repeating every picture of a patient must not narrow an error bar.
 \item \textbf{Damage and measures:} added noise has the requested strength, image noise strengths equal the published ones, damaged ECG keeps the recorder's steps and each quality measure reacts to its fault.
 \item \textbf{Guards against leakage and silent change:} no patient is in two parts, a changed network or data file is refused, the test inputs of the second study stay closed, and a failed check of the results fails again when repeated.
+\item \textbf{The data link:} the draft programs for the two boards are compiled, fed with made-up readings and compared with the Python version; damaged, lost and repeated packets must not shift a later beat.
 \item \textbf{Behaviour that a reader sees:} the report withholds the answer when the light is on, no report is final without a named doctor, and typed numbers are caught.
 \end{itemize}
 
@@ -160,4 +178,4 @@ On GitHub the tests run automatically after most uploads, once all Python files 
 \subsection{Known gaps}\label{sy:gaps}
 The route from saved predictions to the paper is complete; the longer route from the public downloads is not. The README lists what is missing. The networks that were tested are copies with half the number of digits, and no script makes these copies. No script collects the training record or the data audit files. The checksums of newly trained networks have to be entered by hand, and training again does not give identical networks.
 
-The demo app needs the trained networks, which are too large for the repository and cannot be downloaded at present, and its CT examples must be made locally from the prepared data. Our own code is under the MIT licence; the datasets, and the code of others that we follow, keep their own terms. Beyond the README, the app and report have no medical file format, no live recording, no user accounts and no timing study, and no doctor has tried them. The planned ECG hardware exists only as a design and a simulation (Appendix~\ref{app:circuit}).
+The demo app needs the trained networks, which are too large for the repository and cannot be downloaded at present, and its CT examples must be made locally from the prepared data. Our own code is under the MIT licence; the datasets, and the code of others that we follow, keep their own terms. Beyond the README, the app and report have no medical file format, no live recording, no user accounts and no timing study, and no doctor has tried them. The planned ECG hardware exists only as a design and a simulation (Section~\ref{sec:circuit}).

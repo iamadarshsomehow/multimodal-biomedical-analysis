@@ -12,7 +12,7 @@ when its input is of poor quality.
 > **Not for clinical use.** This is research and teaching software, not a medical device. Never use it to diagnose or
 > treat anyone, and never enter a real patient's data.
 
-**Read:** [short paper](paper/short.pdf) (8 pages) · [long manuscript](paper/manuscript.pdf) (62 pages) · rules fixed before each test: [round one](docs/protocol.md), [round two](docs/protocol_2.md) · [model card](docs/model_card.md) · [data report](docs/data_report.md)
+**Read:** [short paper](paper/short.pdf) (8 pages) · [long manuscript](paper/manuscript.pdf) (81 pages) · rules fixed before each test: [round one](docs/protocol.md), [round two](docs/protocol_2.md) · [model card](docs/model_card.md) · [data report](docs/data_report.md)
 
 ## The result
 
@@ -114,7 +114,7 @@ Examples from the training data of [Kermany et al.](https://doi.org/10.1016/j.ce
 | Both rounds, papers and demo app | Done, as drafts |
 | Rules of round two | [Time-stamped](docs/protocol_2.md) before the data were downloaded; the trial's [advice](docs/calls.json) before any test input was scored |
 | Reading and approval by both authors | Still open |
-| ECG hardware | [Designed and simulated](docs/ecg_circuit.md), not built |
+| ECG hardware | [Designed and simulated](docs/ecg_circuit.md) from the electrodes to the light, with [draft programs](firmware/) for both boards; not built |
 | Test with doctors | Not done |
 
 ## What you can do with this repository
@@ -189,6 +189,7 @@ level 2, `python scripts/app_data.py FOLDER` makes them.
 |---|---|
 | `src/warnlight/` | The code: damage, quality measures, warning scores, statistics, ECG tools, report |
 | `scripts/` | One script per step; `build.py` runs the laptop part |
+| `firmware/` | Draft programs for the ECG boards; tested on a computer, never on a board |
 | `tests/` | Automatic checks on made-up data |
 | `app/` | Demo app |
 | `results/` | Predictions, training record, data checks and `results.json` |

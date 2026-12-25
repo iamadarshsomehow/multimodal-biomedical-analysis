@@ -1,0 +1,12 @@
+void loop() {
+  if (!ready) return;
+  uint16_t readings[READINGS];
+  uint8_t packet[PACKET_SIZE];
+  noInterrupts();
+  uint8_t full = filling ^ 1, state = flags[full];
+  for (uint8_t i = 0; i < READINGS; i++) readings[i] = buffers[full][i];
+  ready = false;
+  interrupts();
+  writePacket(packet, number++, state, readings);
+  Serial.write(packet, PACKET_SIZE);
+}

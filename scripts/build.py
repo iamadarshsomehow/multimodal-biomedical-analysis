@@ -25,6 +25,16 @@ from warnlight import paper, tables  # noqa: E402
 
 RESULTS, PAPER = ROOT / "results/results.json", ROOT / "paper"
 PAPERS = ("short", "manuscript")
+SNIPPETS = {  # code shown in the manuscript, copied from the source at every build
+    "rank": ("src/warnlight/scores.py", "rank"), "gate": ("src/warnlight/scores.py", "gate"), "augrc": ("src/warnlight/scores.py", "augrc"),
+    "quality": ("src/warnlight/scores.py", "QualityScore"), "image_quality": ("src/warnlight/quality.py", "image_quality"),
+    "scale_noise": ("src/warnlight/ecg.py", "scale_noise"), "familiarity": ("src/warnlight/neighbours.py", "familiarity"),
+    "bar": ("src/warnlight/trial.py", "bar"), "calls": ("src/warnlight/trial.py", "calls"), "unlock": ("scripts/predict_round2.py", "unlock"),
+    "judge": ("src/warnlight/light.py", "judge"), "low_pass": ("src/warnlight/front_end.py", "low_pass"), "convert": ("src/warnlight/front_end.py", "convert"),
+    "notch": ("src/warnlight/front_end.py", "notch_design"), "forced": ("src/warnlight/stream.py", "light_forced"), "assemble": ("src/warnlight/stream.py", "assemble"),
+    "isr": ("firmware/nano_ecg/nano_ecg.ino", ("ISR(TIMER1", "}")), "setup": ("firmware/nano_ecg/nano_ecg.ino", ("void setup", "}")),
+    "loop": ("firmware/nano_ecg/nano_ecg.ino", ("void loop", "}")), "crc": ("firmware/nano_ecg/packet.h", ("inline uint16_t crc16", "}")),
+}
 START, END = "<!-- results: written by scripts/build.py -->", "<!-- end of results -->"
 
 
@@ -67,6 +77,13 @@ def write_tables(r):
     for name, t in made.items():
         (out / f"{name}.tex").write_text(tables.latex(t), encoding="utf-8", newline="\n")
     return made
+
+
+def write_snippets():
+    out = PAPER / "code"
+    out.mkdir(exist_ok=True)
+    for name, (path, what) in SNIPPETS.items():
+        (out / f"{name}.txt").write_text(paper.snippet((ROOT / path).read_text(encoding="utf-8"), what), encoding="ascii", newline="\n")
 
 
 def write_readme(made):
@@ -129,10 +146,12 @@ def main(options):
         elif analysis_again() != [RESULTS.read_bytes(), (ROOT / "results/training_luck.json").read_bytes()]:
             sys.exit("the new analysis does not match results/results.json or training_luck.json, which were left as they are")
         script(["data_report.py"])
-    r = load(RESULTS) | {"luck": load(ROOT / "results/training_luck.json"), "two": load(ROOT / "results/results_2.json"), "two_check": load(ROOT / "results/round2_check.json")}
+    r = load(RESULTS) | {"luck": load(ROOT / "results/training_luck.json"), "two": load(ROOT / "results/results_2.json"), "two_check": load(ROOT / "results/round2_check.json"),
+                          "front": load(ROOT / "results/ecg_front_end.json"), "circuit": load(ROOT / "results/ecg_circuit.json")}
     made = write_tables(r)
     write_readme(made)
     script(["figures.py"], ["model_card.py"])
+    write_snippets()
     papers(r)
     print("BUILD-DONE")
 

@@ -33,6 +33,14 @@ Figure~\ref{fig:main} and Table~\ref{tab:main} answer the question. The answer d
 \end{itemize}
 No recipe works for all four inputs. These verdicts hold for the five networks we trained; Section~\ref{sec:luck} asks what they say about newly trained ones. The gate (recipe B) did better than the plain lower rank (recipe A) on every input.
 
+Figure~\ref{fig:riskcurves} shows the curves behind these numbers. The check lowers the curve on X-ray and CT over most of its length. On ECG it raises it: inputs with harmless damage are pushed down the list, and mistakes move up in their place.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{risk_curves.pdf}
+\caption{Generalised risk--coverage curves on the main mix, averaged over the five networks. The area under a curve is its AUGRC. All curves of one input end at the same point, because the networks are the same.}
+\label{fig:riskcurves}
+\end{figure}
+
 \subsection{The light in practice}\label{sec:alarm}
 Table~\ref{tab:alarm} and Figure~\ref{fig:levels} show what a user would see, with the limit set to flag 10~\% of clean validation inputs.
 

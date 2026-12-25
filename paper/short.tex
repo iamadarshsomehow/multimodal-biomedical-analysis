@@ -84,6 +84,7 @@ Like \citet{Steinmetz2026} we found no single score that is best everywhere. Ste
 \paragraph{Limits.} Except for the ECG recordings of test 5, the damage is artificial and equally shared between types; real damage differs. The tasks of round two differ from those of round one, so part of the difference may come from the task. A planned second look at the old test sets with noise-trained networks was not made. The quality measures are simple and were chosen knowing the damage list. In round one, ECG has only 22 test patients, beat positions came from experts, and our ECG networks find few of the rare S beats (\val{ecg.accuracy.clean_by_class.1|pct0}~\%). Always answering ``normal'' would be right for \val{ecg_majority.share|pct1}~\% of the ECG test beats, about as often as our networks (\val{ecg.accuracy.clean|pct1}~\%), and normal beats include bundle branch block. The X-ray and CT sets of round one have no patient numbers, so their intervals may be too narrow; the CT test images come from only 70 scans~\citep{Yang2023MedMNIST}. The X-rays of each round show children from one hospital~\citep{Kermany2018,Nagy2022}. We could not check fairness between groups of patients. Most ultrasound images carry measuring marks. The CT task names organs, not disease. Nothing here has been tested in a clinic, and the software must not be used for patients.
 
 \input{parts/closing.tex}
+\input{parts/people.tex}
 \bibliographystyle{unsrtnat}
 {\small\bibliography{references}}
 \end{document}

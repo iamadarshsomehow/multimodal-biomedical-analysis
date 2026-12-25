@@ -5,6 +5,12 @@
   \providecommand{\doi}[1]{doi: #1}\else
   \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
 
+\bibitem[{International Committee of Medical Journal Editors}(2026)]{ICMJE2026}
+{International Committee of Medical Journal Editors}.
+\newblock {Use of artificial intelligence by authors}, 2026.
+\newblock URL
+  \url{https://www.icmje.org/recommendations/browse/artificial-intelligence/ai-use-by-authors.html}.
+
 \bibitem[Litjens et~al.(2017)Litjens, Kooi, Bejnordi, Setio, Ciompi,
   Ghafoorian, van~der Laak, van Ginneken, and S{\'a}nchez]{Litjens2017}
 Geert Litjens, Thijs Kooi, Babak~Ehteshami Bejnordi, Arnaud Arindra~Adiyoso
@@ -480,6 +486,17 @@ Patrick Wagner, Nils Strodthoff, Ralf-Dieter Bousseljot, Dieter Kreiseler,
 \newblock \emph{Scientific Data}, 7:\penalty0 154, 2020.
 \newblock \doi{10.1038/s41597-020-0495-6}.
 
+\bibitem[Ana()]{AD8232}
+\emph{{AD8232: Single-Lead, Heart Rate Monitor Front End. Data Sheet, Rev. A}}.
+\newblock Analog Devices, Norwood, MA.
+
+\bibitem[{IEC}(2005)]{IEC60601}
+{IEC}.
+\newblock {Medical electrical equipment -- Part 1: General requirements for
+  basic safety and essential performance}.
+\newblock Technical Report IEC 60601-1:2005, International Electrotechnical
+  Commission, 2005.
+
 \bibitem[Geirhos et~al.(2020)Geirhos, Jacobsen, Michaelis, Zemel, Brendel,
   Bethge, and Wichmann]{Geirhos2020}
 Robert Geirhos, J{\"o}rn-Henrik Jacobsen, Claudio Michaelis, Richard Zemel,
@@ -493,23 +510,6 @@ Robert Geirhos, J{\"o}rn-Henrik Jacobsen, Claudio Michaelis, Richard Zemel,
 \emph{{Guidance document on Medical Device Software under the Medical Devices
   Rules, 2017 (CDSCO/MD/GD/MDSW/01/2026)}}.
 \newblock Central Drugs Standard Control Organisation, New Delhi, 2026.
-
-\bibitem[{International Committee of Medical Journal Editors}(2026)]{ICMJE2026}
-{International Committee of Medical Journal Editors}.
-\newblock {Use of artificial intelligence by authors}, 2026.
-\newblock URL
-  \url{https://www.icmje.org/recommendations/browse/artificial-intelligence/ai-use-by-authors.html}.
-
-\bibitem[Ana()]{AD8232}
-\emph{{AD8232: Single-Lead, Heart Rate Monitor Front End. Data Sheet, Rev. A}}.
-\newblock Analog Devices, Norwood, MA.
-
-\bibitem[{IEC}(2005)]{IEC60601}
-{IEC}.
-\newblock {Medical electrical equipment -- Part 1: General requirements for
-  basic safety and essential performance}.
-\newblock Technical Report IEC 60601-1:2005, International Electrotechnical
-  Commission, 2005.
 
 \bibitem[Tejani et~al.(2024)Tejani, Klontzas, Gatti, Mongan, Moy, Park,
   et~al.]{Tejani2024CLAIM}

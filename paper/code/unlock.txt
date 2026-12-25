@@ -1,0 +1,6 @@
+def unlock(networks, closed):
+    calls = json.loads((ROOT / "docs/calls.json").read_text())
+    assert (ROOT / "docs/calls.json.ots").exists(), "the calls have no time stamp"
+    assert calls["protocol"] == sha256(ROOT / "docs/protocol_2.md"), "the rules have changed"
+    assert {p.name: sha256(p) for p in networks}.items() <= calls["networks"].items(), "a network is not the one in the calls"
+    assert calls["test_files"][closed.name] == sha256(closed), "the test inputs have changed"

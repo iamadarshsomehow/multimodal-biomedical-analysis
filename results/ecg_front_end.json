@@ -1,0 +1,166 @@
+{
+ "status": "simulated, not built",
+ "theory": {
+  "high_pass_hz": 0.42629,
+  "damping": 0.70711,
+  "low_pass_hz": 41.22134,
+  "q": 0.76304,
+  "settling_s": 3.6608
+ },
+ "tolerance": {
+  "boards": 2000,
+  "gain_10_hz": {
+   "low": 388.65243,
+   "middle": 402.9658,
+   "high": 415.81408
+  },
+  "low_corner_hz": {
+   "low": 0.38599,
+   "middle": 0.42286,
+   "high": 0.46857
+  },
+  "high_corner_hz": {
+   "low": 34.62994,
+   "middle": 44.11292,
+   "high": 53.95994
+  },
+  "at_50_hz": {
+   "low": 0.4855,
+   "middle": 0.60048,
+   "high": 0.81599
+  }
+ },
+ "noise_uv": {
+  "chip": 2.12121,
+  "resistors": 0.51719,
+  "second stage": 0.01212,
+  "converter": 2.32575,
+  "total": 3.19003
+ },
+ "common_mode_uv": {
+  "chip": 10.0,
+  "mismatch": 9.42478
+ },
+ "notch": {
+  "b": [
+   0.95817,
+   -1.23179,
+   0.95817
+  ],
+  "a": [
+   1.0,
+   -1.23179,
+   0.91633
+  ],
+  "hum_after_circuit": 0.59913
+ },
+ "link": {
+  "packets": 36000,
+  "lost": 342,
+  "readings_in_place": true,
+  "beats_with_forced_light": 0.24833,
+  "bytes_per_second": 790.0
+ },
+ "ai": {
+  "beats": 11635,
+  "patients": 5,
+  "by_class": [
+   10866,
+   182,
+   587
+  ],
+  "setups": {
+   "none": {
+    "accuracy": 0.97612,
+    "accuracy_by_class": [
+     0.98469,
+     0.63407,
+     0.92368
+    ],
+    "same_answer": 1.0,
+    "light_on": 0.09999,
+    "poor_quality": 0.01384,
+    "missed_beats": 15,
+    "false_beats": 0
+   },
+   "none, hum": {
+    "accuracy": 0.97781,
+    "accuracy_by_class": [
+     0.98649,
+     0.63846,
+     0.92232
+    ],
+    "same_answer": 0.99625,
+    "light_on": 0.40215,
+    "poor_quality": 1.0,
+    "missed_beats": 15,
+    "false_beats": 0
+   },
+   "datasheet": {
+    "accuracy": 0.98052,
+    "accuracy_by_class": [
+     0.99444,
+     0.63516,
+     0.82998
+    ],
+    "same_answer": 0.97557,
+    "light_on": 0.11189,
+    "poor_quality": 0.9731,
+    "missed_beats": 13,
+    "false_beats": 0
+   },
+   "ours": {
+    "accuracy": 0.97136,
+    "accuracy_by_class": [
+     0.98474,
+     0.63407,
+     0.82828
+    ],
+    "same_answer": 0.9731,
+    "light_on": 0.15022,
+    "poor_quality": 0.63197,
+    "missed_beats": 15,
+    "false_beats": 0
+   },
+   "ours, notch": {
+    "accuracy": 0.97021,
+    "accuracy_by_class": [
+     0.98239,
+     0.64505,
+     0.84566
+    ],
+    "same_answer": 0.97222,
+    "light_on": 0.1193,
+    "poor_quality": 1.0,
+    "missed_beats": 15,
+    "false_beats": 0
+   },
+   "ours, notch, in step": {
+    "accuracy": 0.9763,
+    "accuracy_by_class": [
+     0.98463,
+     0.62967,
+     0.92947
+    ],
+    "same_answer": 0.9972,
+    "light_on": 0.1014,
+    "poor_quality": 1.0,
+    "missed_beats": 15,
+    "false_beats": 0
+   },
+   "esp32": {
+    "accuracy": 0.97308,
+    "accuracy_by_class": [
+     0.98649,
+     0.63626,
+     0.8293
+    ],
+    "same_answer": 0.97312,
+    "light_on": 0.14556,
+    "poor_quality": 1.0,
+    "missed_beats": 15,
+    "false_beats": 0
+   }
+  }
+ }
+}

@@ -1,0 +1,8 @@
+inline uint16_t crc16(const uint8_t *data, uint8_t count) {  // CRC-16/CCITT-FALSE
+  uint16_t crc = 0xFFFF;
+  while (count--) {
+    crc ^= (uint16_t)(*data++) << 8;
+    for (uint8_t bit = 0; bit < 8; bit++) crc = (crc & 0x8000) ? (crc << 1) ^ 0x1021 : crc << 1;
+  }
+  return crc;
+}

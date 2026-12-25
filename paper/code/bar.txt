@@ -1,0 +1,3 @@
+def bar(estimate, draws, left_out, level=LEVEL):
+    reach = student.ppf((1 + level) / 2, len(left_out) - 1) * np.sqrt(np.var(draws, ddof=1) + run_variance(left_out))
+    return float(estimate - reach), float(estimate + reach)

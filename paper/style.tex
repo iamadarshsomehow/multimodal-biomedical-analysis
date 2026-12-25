@@ -12,7 +12,8 @@
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{caption}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing,circuits.ee.IEC}
+\usepackage{listings}
 \usepackage{xcolor}
 \usepackage{adjustbox}
 \usepackage{enumitem}
@@ -29,3 +30,15 @@
 \input{numbers.tex}
 \newcommand{\tab}[1]{\begin{adjustbox}{max width=\textwidth}\input{tables/#1.tex}\end{adjustbox}}
 \newcommand{\repo}{\url{https://github.com/iamadarshsomehow/multimodal-biomedical-analysis}}
+% Part values in the schematic: \pv{name}{value}{unit}. Names that start with c are capacitors.
+\makeatletter
+\newcommand{\pv}[3]{\ensuremath{#2}\,\pv@unit#1\@nil{#3}}
+\def\pv@unit#1#2\@nil#3{\ifx#1c\ifx u#3\ensuremath{\mu}\else#3\fi F\else#3\ensuremath{\Omega}\fi}
+\makeatother
+% Code shown in the paper is copied from the source by scripts/build.py: \code{language}{name}{caption}
+\lstset{basicstyle=\ttfamily\fontsize{8.2}{10}\selectfont, columns=fullflexible, keepspaces=true, breaklines=true, breakindent=24pt, frame=leftline, framerule=1.5pt, rulecolor=\color{cblue}, xleftmargin=8pt, framesep=6pt,
+ commentstyle=\color{black!55}, keywordstyle=\color{cblue!80!black}\bfseries, stringstyle=\color{corange!85!black}, showstringspaces=false, captionpos=t, aboveskip=8pt, belowskip=8pt}
+\renewcommand{\lstlistingname}{Code}
+\newcommand{\code}[3]{\par\smallskip\noindent\begin{minipage}{\textwidth}\lstinputlisting[language=#1,caption={#3},label=lst:#2]{code/#2.txt}\end{minipage}\par\smallskip}
+\newcommand{\drawing}[1]{\resizebox{\textwidth}{!}{\input{drawings/#1.tex}}}
+\newcommand{\abouthead}[1]{\section*{#1}}

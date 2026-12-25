@@ -1,0 +1,6 @@
+def familiarity(features, bank, k, batch=4096):
+    out = []
+    for i in range(0, len(features), batch):
+        nearest = (features[i : i + batch] @ bank.T).topk(k, dim=1).values[:, -1]
+        out.append(-(2 - 2 * nearest).clamp(min=0).sqrt().cpu())
+    return torch.cat(out).numpy().astype(np.float32)

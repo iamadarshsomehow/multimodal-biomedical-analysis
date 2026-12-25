@@ -1,0 +1,15 @@
+\begin{tikzpicture}[font=\footnotesize, box/.style={draw=black!45, rounded corners=2pt, align=center, minimum height=13mm, text width=24mm, fill=white}, arr/.style={-{Stealth[length=2mm]}, thick, black!65}, lab/.style={font=\scriptsize, text=black!65, align=center}]
+\node[box] (e) at (0,0) {Three electrodes, current-limiting resistors};
+\node[box] (a) at (3.5,0) {AD8232: $\times$100, high-pass};
+\node[box] (l) at (7.0,0) {Second stage: $\times$4, low-pass};
+\node[box] (n) at (10.5,0) {Arduino Nano: converter, packets};
+\node[box] (s) at (14.0,0) {ESP32: check and send};
+\node[box, fill=cblue!8] (r) at (14.0,-2.6) {Laptop: order packets, mark gaps};
+\node[box, fill=cblue!8] (h) at (10.5,-2.6) {Remove mains hum, put parts back in step};
+\node[box, fill=cblue!8] (f) at (7.0,-2.6) {Filter, find beats, cut windows};
+\node[box, fill=cblue!8] (c) at (3.5,-2.6) {Network and quality check};
+\node[box, draw=corange, very thick] (w) at (0,-2.6) {\textbf{Warning light}};
+\draw[arr] (e)--(a); \draw[arr] (a)--(l); \draw[arr] (l)--(n); \draw[arr] (n)--(s); \draw[arr] (s)--node[right,lab]{Wi-Fi}(r); \draw[arr] (r)--(h); \draw[arr] (h)--(f); \draw[arr] (f)--(c); \draw[arr] (c)--(w);
+\draw[arr, corange] (a.north) -- ++(0,0.55) -| node[pos=0.25, above, lab]{loose electrode} (n.north);
+\draw[arr, corange] (r.south) -- ++(0,-0.55) -| node[pos=0.25, below, lab]{loose electrode or lost packet: light on, whatever the network says} (w.south);
+\end{tikzpicture}

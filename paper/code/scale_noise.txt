@@ -1,0 +1,3 @@
+def scale_noise(sig, beats, noise, snr_db):
+    ratio = signal_power(sig, beats[:300]) / noise_power(noise[: 300 * FS])
+    return noise * np.sqrt(ratio / 10 ** (snr_db / 10))

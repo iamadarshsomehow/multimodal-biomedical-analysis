@@ -3,10 +3,15 @@
 \input{style.tex}
 \title{\textbf{A warning light for medical AI: does checking input quality help to find the mistakes of deep-learning classifiers for X-ray, CT, ultrasound and ECG?}}
 \input{authors.tex}
+\renewcommand{\abouthead}[1]{\subsection{#1}}
 \hypersetup{pdftitle={A warning light for medical AI}}
 \begin{document}
 \maketitle
 \input{parts/abstract.tex}
+\bigskip
+{\setcounter{tocdepth}{1}\small\tableofcontents}
+\clearpage
+\input{parts/about.tex}
 \input{parts/intro.tex}
 \input{parts/concepts.tex}
 \input{parts/methods.tex}
@@ -14,6 +19,7 @@
 \input{parts/second.tex}
 \input{parts/inputs.tex}
 \input{parts/system.tex}
+\input{parts/ecgcircuit.tex}
 \input{parts/discussion.tex}
 \input{parts/closing.tex}
 \bibliographystyle{unsrtnat}

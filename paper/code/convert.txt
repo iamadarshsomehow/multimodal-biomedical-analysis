@@ -1,0 +1,4 @@
+def convert(volts, converter):
+    v = np.clip(np.asarray(volts) + SUPPLY / 2, converter["low"], converter["high"])
+    top = 2 ** converter["bits"]
+    return np.minimum(np.floor(v / converter["reference"] * top), top - 1).astype(int)

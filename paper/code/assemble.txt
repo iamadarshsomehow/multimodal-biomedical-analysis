@@ -1,0 +1,13 @@
+def assemble(packets):
+    signal, good, last = [], [], None
+    for number, flags, readings in packets:
+        step = 1 if last is None else (number - last) & 0xFFFF
+        if step == 0 or step >= 0x8000:  # a repeated or late packet
+            continue
+        missing = (step - 1) * READINGS
+        signal += [signal[-1]] * missing if missing else []
+        good += [False] * missing
+        signal += readings
+        good += [flags == 0] * READINGS
+        last = number
+    return np.array(signal, int), np.array(good, bool)

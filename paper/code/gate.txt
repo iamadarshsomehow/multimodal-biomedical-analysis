@@ -1,0 +1,3 @@
+def gate(confidence, quality, clean_confidence, clean_quality):
+    worse = np.minimum(rank(confidence, clean_confidence), rank(quality, clean_quality) / GATE)
+    return worse + 0.5 / (len(clean_confidence) * len(clean_quality)) * np.asarray(confidence)

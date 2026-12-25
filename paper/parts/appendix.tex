@@ -36,22 +36,9 @@ The project grew out of a draft plan with eleven objectives. Table~\ref{tab:obje
 6. ECG processing & Partly & Filter, beat detection, beat classes and heart rate for one lead. No intervals and no 12-lead reading. \\
 7. Integration of modules & Done & One code base, one protocol and one app for all four inputs. \\
 8. Automated report & Partly & Structured report; the AI's answer is withheld when the light is on. \\
-9. Hardware & On paper & ECG front end designed and simulated (Appendix~\ref{app:circuit}); not built. \\
+9. Hardware & On paper & ECG front end, data link and board programs designed and simulated (Section~\ref{sec:circuit}); not built. \\
 10. Performance evaluation & Partly & This paper, on public data. No clinical validation and no timing study. \\
 11. Verification by a doctor & Done in the app & Agree, disagree or own reading, with a name and a time. Not tested with doctors. \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-% =======================================================================================
-\section{ECG front end}\label{app:circuit}
-% =======================================================================================
-The repository documents a single-lead front end based on the AD8232 chip~\citep{AD8232}, with a simulation of its filters and of two common microcontrollers (Figure~\ref{fig:circuit}). It passes 0.42 to \SI{44}{\hertz}. The simulation shows two things worth knowing before anyone builds it. With the datasheet's gain of 1100, the microcontroller cuts off the tallest beats of some patients, so our design uses a gain of 400. And the filter still lets through about 60~\% of \SI{50}{\hertz} hum. The circuit has not been built. A version connected to a person must run from a battery, be isolated from the mains and meet the safety standard for medical electrical equipment~\citep{IEC60601}.
-
-\begin{figure}[h]\centering
-\includegraphics[width=\textwidth]{ecg_circuit.pdf}
-\caption{Simulated ECG front end.}
-\label{fig:circuit}
-\end{figure}
-
-\input{parts/circuit.tex}

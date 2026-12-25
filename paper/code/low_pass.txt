@@ -1,0 +1,4 @@
+def low_pass(f, stage=LOW):
+    s = 2j * np.pi * np.asarray(f, float)
+    r, c1, c2, g = stage["r"], stage["c_feedback"], stage["c_ground"], stage["gain"]
+    return g / (1 + s * r * (2 * c2 + c1 * (1 - g)) + (s * r) ** 2 * c1 * c2)

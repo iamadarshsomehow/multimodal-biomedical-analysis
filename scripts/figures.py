@@ -266,8 +266,79 @@ def gallery(folder):
 
 GALLERY_ULTRASOUND = 144
 
+
+def recipes():
+    """The warning score of both recipes for every pair of ranks. Lines: equal scores. Dark: least trusted."""
+    c, q = np.meshgrid(np.linspace(0, 1, 401), np.linspace(0, 1, 401))
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.4), layout="constrained", sharey=True)
+    paint = plt.matplotlib.colors.LinearSegmentedColormap.from_list("t", ["#0e3d7e", "#338ced", "#f3f7fc"])
+    for ax, v, title in zip(axes, (c, np.minimum(c, q), np.minimum(c, q / 0.05)), ("Confidence alone", "Recipe A, lower rank", "Recipe B, gate")):
+        ax.imshow(np.minimum(v, 1), origin="lower", extent=(0, 1, 0, 1), cmap=paint, vmin=0, vmax=1, aspect="auto")
+        ax.contour(c, q, v, levels=[0.1], colors=ORANGE, linewidths=1.6)
+        ax.set(title=title, xlabel="Rank of confidence", xticks=(0, 0.5, 1), yticks=(0, 0.5, 1))
+        ax.grid(False)
+    axes[0].set_ylabel("Rank of quality")
+    look.save(fig, OUT, "recipes")
+
+
+def toy_curves():
+    """The invented example of the background section: ten answers, of which b, h and j are wrong."""
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.2), layout="constrained", sharey=True)
+    for ax, order, colour, title in zip(axes, ("abcdefghij", "acdefghibj"), (ORANGE, BLUE), ("First score: b is trusted early", "Second score: b is trusted late")):
+        risk = np.r_[0, np.cumsum([x in "bhj" for x in order])] / 10
+        cover = np.arange(11) / 10
+        ax.fill_between(cover, risk, color=colour, alpha=0.18, lw=0)
+        ax.plot(cover, risk, "o-", color=colour, ms=4)
+        for i, x in enumerate(order, 1):
+            if x in "bhj":
+                ax.annotate(x, (cover[i], risk[i]), (-3, 5), textcoords="offset points", fontsize=8, ha="right")
+        ax.text(0.03, 0.31, f"area {np.trapezoid(risk, cover):.3f}", fontsize=8, color=SOFT)
+        ax.set(title=title, xlabel="Share of answers accepted", ylim=(0, 0.35))
+    axes[0].set_ylabel("Accepted and wrong")
+    look.save(fig, OUT, "toy_curves")
+
+
+def silent():
+    """Mistakes on damaged inputs that were made while sure, in both rounds (networks trained without noise)."""
+    check = json.loads((ROOT / "results/round2_check.json").read_text(encoding="utf-8"))
+    two = json.loads((ROOT / "results/results_2.json").read_text(encoding="utf-8"))["inputs"]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(WIDTH, 2.5), width_ratios=(1, 1.25), layout="constrained")
+    for i, n in enumerate(list(USED)[::-1]):
+        for shift, v, colour in ((0.19, R[n]["sure_mistakes"]["damaged"], GREY), (-0.19, check[n]["clean"]["sure_mistakes_damaged"], BLUE)):
+            a.barh(i + shift, 100 * v, height=0.34, color=colour)
+            a.text(100 * v + 1.5, i + shift, f"{100 * v:.0f}", va="center", fontsize=7)
+    a.set(title="Mistakes made while sure (%)", yticks=range(len(USED)), yticklabels=[USED[n] for n in list(USED)[::-1]], xlim=(0, 95))
+    a.grid(axis="y", visible=False)
+    a.tick_params(axis="y", length=0, labelcolor=INK)
+    a.legend([plt.Rectangle((0, 0), 1, 1, color=c) for c in (GREY, BLUE)], ["round one", "round two"], loc="lower right")
+    for n, style in (("xray", "-"), ("ct", "--")):
+        for v, colour, words in (("clean", GREY, "trained without noise"), ("noise", ORANGE, "trained with noise")):
+            y = [two[n][v]["accuracy"]["clean"]] + [two[n][v]["kinds"]["gaussian_noise"]["accuracy"][lv] for lv in "135"]
+            b.plot((0, 1, 3, 5), 100 * np.array(y), style, marker="o", ms=4, color=colour, label=f"{USED[n]}, {words}")
+    b.set(title="Right answers under Gaussian noise, round two (%)", xlabel="Level of noise (0 is none)", xticks=(0, 1, 3, 5), ylim=(40, 102))
+    b.legend(fontsize=6.5, loc="lower left")
+    look.save(fig, OUT, "silent")
+
+
+def foretold():
+    """Round two: the change that the trial saw on validation inputs against the change measured on test inputs."""
+    two = json.loads((ROOT / "results/results_2.json").read_text(encoding="utf-8"))["inputs"]
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.8), layout="constrained")
+    for ax, version, title in zip(axes, ("clean", "noise"), ("Networks trained without noise", "Networks trained with noise")):
+        for (n, words), colour in zip(NAMES.items(), (BLUE, ORANGE, AQUA, YELLOW)):
+            k = two[n][version]["kinds"].values()
+            ax.plot([c["trial"] for c in k], [c["measured"] for c in k], "o", color=colour, ms=5, mec="white", mew=0.7, label=words)
+        ends = ax.get_xlim()
+        ax.axhline(0, color=AXIS, lw=1)
+        ax.axvline(0, color=AXIS, lw=1)
+        ax.plot(ends, ends, color=SOFT, lw=1, ls=(0, (6, 4)))
+        ax.set(title=title, xlabel="Foretold by the trial (log change)")
+    axes[0].set_ylabel("Measured on test inputs")
+    axes[0].legend(loc="upper left")
+    look.save(fig, OUT, "foretold")
+
 if __name__ == "__main__":
-    for draw in (main_result, two_rounds, levels, damage_map, one_kind, why, mix, all_scores, calibration):
+    for draw in (main_result, recipes, toy_curves, silent, foretold, two_rounds, levels, damage_map, one_kind, why, mix, all_scores, calibration):
         draw()
     if "lungs" in R:
         lungs()

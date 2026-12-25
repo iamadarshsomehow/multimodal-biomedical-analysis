@@ -1,0 +1,5 @@
+def light_forced(good, beats, window=540):
+    bad = np.r_[0, np.cumsum(~np.asarray(good, bool))]
+    beats = np.asarray(beats)
+    low, high = np.clip(beats - window, 0, len(good)), np.clip(beats + window, 0, len(good))
+    return bad[high] > bad[low]

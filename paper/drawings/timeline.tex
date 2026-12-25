@@ -1,0 +1,6 @@
+% Times from the commit history, India Standard Time.
+\begin{tikzpicture}[font=\scriptsize, ev/.style={align=center, text width=25mm}]
+\draw[thick, black!55, -{Stealth[length=2mm]}] (-0.6,0) -- (15.9,0);
+\foreach \x/\d/\t in {0/23 Dec 21:19/Set-up of the project, 3.8/24 Dec 09:28/Rules of round one revised, 7.6/24 Dec 10:59/First results and drafts, 11.4/24 Dec 17:56/Corrections after the review, 15.0/25 Dec 09:53/Results of round two} {\fill[cblue] (\x,0) circle (2.4pt); \node[ev, above] at (\x,0.15) {\textbf{\d}\\ \t};}
+\foreach \x/\d/\t in {1.9/23 Dec 22:32/Rules of round one approved, 5.7/24 Dec 09:31/Test of round one opened, 9.5/24 Dec 12:10/Rules of round two time-stamped, 13.2/24 Dec 22:19/Advice of the trial time-stamped} {\fill[corange] (\x,0) circle (2.4pt); \node[ev, below] at (\x,-0.15) {\textbf{\d}\\ \t};}
+\end{tikzpicture}

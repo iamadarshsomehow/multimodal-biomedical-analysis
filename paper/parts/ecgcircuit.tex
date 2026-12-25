@@ -1,0 +1,340 @@
+% =======================================================================================
+\section{An ECG front end for the warning light}\label{sec:circuit}
+% =======================================================================================
+So far every input came from a public file. The project's original plan also asked for hardware: a small device that records an ECG itself. This section gives its design, from the electrodes to the light, and tests as much of it as can be tested without building it. \textbf{Everything here is a design and a simulation. No board has been built, no software has run on a real board, and nothing has been connected to a person.} The section gives no instructions for connecting anyone.
+
+The design has a purpose beyond recording. The light of the earlier sections has to guess from the signal alone whether something is wrong with it. A device knows more: it can sense a loose electrode, and it can count the pieces of signal that were lost on the way. Such facts need no statistics. Figure~\ref{fig:chain} shows where they enter.
+
+\begin{figure}[ht]\centering
+\drawing{chain}
+\caption{From the electrodes to the light. White: hardware. Blue: programs on the laptop. Orange: two kinds of fault that switch on the light directly.}
+\label{fig:chain}
+\end{figure}
+
+\subsection{What the circuit has to do}\label{ci:need}
+A heartbeat reaches the skin as about \SI{1}{\milli\volt}. It arrives together with three much larger companions. The contact between electrode and skin adds a nearly steady voltage of up to a few hundred millivolts. Breathing and movement make it wander. And the body picks up the mains, which in India alternates at \SI{50}{\hertz}. The circuit must enlarge the heartbeat, refuse the steady part, weaken what is too slow or too fast to come from the heart, and hand over numbers that the network was trained to read.
+
+The networks of round one learned from recordings with 360 readings per second. They look at the band from 0.5 to \SI{40}{\hertz}. This fixes the targets of the design: pass that band, take 360 readings per second, and keep the added noise far below the size of a heartbeat.
+
+\subsection{The circuit}\label{ci:schematic}
+Figure~\ref{fig:schematic} shows the whole front end. It is the ``cardiac monitor'' of the AD8232 datasheet (Figure~66 there)~\citep{AD8232} with one change of ours in the second stage.
+
+\begin{figure}[p]\centering
+\drawing{schematic}
+\caption{The front end. Blue names are connections: equal names are joined. Panels (a) to (c) follow Figure~66 of the AD8232 datasheet~\citep{AD8232}; panel (d) has our values. LA, RA and RL are the electrodes of the left arm, the right arm and the right leg. An automatic test compares the values of the signal path in this drawing with those used in the simulation. A design, not a building plan: nothing here has been built.}
+\label{fig:schematic}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Electrodes and resistors.} Two electrodes sense the heart's voltage. The third is driven by the chip (Section~\ref{ci:hum}). Resistors of \SI{180}{\kilo\ohm} and \SI{360}{\kilo\ohm} limit any current through the body.
+\item \textbf{Loose electrodes.} Resistors of \SI{10}{\mega\ohm} pull each sensing input gently towards the supply. If its electrode falls off, the input rises and the chip reports it on its pins LO+ and LO$-$.
+\item \textbf{First amplifier.} The chip enlarges the difference of the two inputs by a fixed factor of 100 and, with the network in panel (c), removes the steady part.
+\item \textbf{Second stage.} The chip's spare amplifier enlarges the signal again and weakens fast noise, with the network in panel (d).
+\item \textbf{Middle voltage.} The chip runs from a single supply of \SI{3.3}{\volt}, but a heartbeat swings both ways. Two equal resistors create a middle voltage of \SI{1.65}{\volt}, which serves as zero.
+\end{itemize}
+
+\subsection{Removing the steady part: the high-pass filter}\label{ci:highpass}
+The steady electrode voltage can be hundreds of times larger than the heartbeat. Enlarged 100 times it would drive the amplifier to its limit, so it has to be removed inside the first amplifier and not after it. The chip does this with feedback. A second amplifier inside it adds up the output over time (an integrator) and subtracts the sum from the input. Anything steady is cancelled after a while; anything quick passes before the sum can follow.
+
+Let $A=100$ be the gain, $R=\SI{10}{\mega\ohm}$, $R_\mathrm{c}=\SI{1.4}{\mega\ohm}$ and $C=\SI{0.33}{\micro\farad}$, and let $s={2}\pi\mathrm{i}f$ stand for the frequency $f$. The integrator input is held at zero, so the voltage in the middle of the two large resistors is
+\begin{equation}
+\frac{V_\mathrm{m}}{V_\mathrm{out}}=k(s)=\frac{1}{2+\dfrac{R}{R_\mathrm{c}+1/(sC)}}
+=\frac{1+sR_\mathrm{c}C}{2+s(R+{2}R_\mathrm{c})C} .
+\label{eq:node}
+\end{equation}
+The integrator returns $k(s)/(sRC)$ of the output to the input, and a feedback loop with gain $A$ gives
+\begin{equation}
+H_\mathrm{hp}(s)=\frac{A}{1+A\,\dfrac{k(s)}{sRC}}
+=\frac{A\,sRC\,\bigl[2+s(R+{2}R_\mathrm{c})C\bigr]}{s^{2}R(R+{2}R_\mathrm{c})C^2+s({2}R+AR_\mathrm{c})C+A} .
+\label{eq:hp}
+\end{equation}
+For $s=0$ this is zero: a steady voltage is removed completely. For fast signals it tends to $A$. The denominator is that of an ordinary filter of second order, $s^2+{2}\zeta\omega_0s+\omega_0^2$, with
+\begin{equation}
+\omega_0=\frac{1}{C}\sqrt{\frac{A}{R(R+{2}R_\mathrm{c})}},\qquad
+\zeta=\frac{{2}R+AR_\mathrm{c}}{2\sqrt{A\,R(R+{2}R_\mathrm{c})}} .
+\label{eq:hpcorner}
+\end{equation}
+With the values above, $\omega_0/{2}\pi=\val{front.theory.high_pass_hz|f2}$~Hz and $\zeta=\val{front.theory.damping|f3}$. The second number explains an odd-looking value in the datasheet. A damping of $1/\sqrt{2}\approx0.707$ gives the flattest possible pass band, and the resistor of \SI{1.4}{\mega\ohm} is exactly what is needed to reach it. The datasheet's short rule, $10/({2}\pi RC)$, gives \SI{0.48}{\hertz}; the full formula agrees with the simulated corner of \val{circuit.designs.ours.low_corner_hz|f2}~Hz.
+
+The price of a low corner is patience. After an electrode is attached, a step of \SI{300}{\milli\volt} needs \val{front.theory.settling_s|f1} seconds in our model until less than \SI{0.1}{\milli\volt} of it is left. The real chip has a ``fast restore'' switch (pin SW) that shortens this wait. The model leaves it out, and it also ignores that the amplifier is at its limit during the first moments.
+
+\subsection{Second stage: more gain, less noise}\label{ci:lowpass}
+The second stage is a Sallen--Key filter, a standard circuit that needs one amplifier, two equal resistors $R=\SI{1.1}{\mega\ohm}$ and two capacitors, $C_1=\SI{2.2}{\nano\farad}$ in the feedback path and $C_2=\SI{5.6}{\nano\farad}$ to the middle voltage. Its gain $G=1+300/100=4$ is set by two more resistors. Writing down the currents at its two inner points and solving gives
+\begin{equation}
+H_\mathrm{lp}(s)=\frac{G}{1+sR\,\bigl[{2}C_2+C_1(1-G)\bigr]+s^{2}R^{2}C_1C_2},
+\label{eq:lp}
+\end{equation}
+\begin{equation}
+f_0=\frac{1}{2\pi R\sqrt{C_1C_2}}=\val{front.theory.low_pass_hz|f1}~\text{Hz},\qquad
+q=\frac{\sqrt{C_1C_2}}{{2}C_2+C_1(1-G)}=\val{front.theory.q|f2} .
+\label{eq:lpcorner}
+\end{equation}
+The quality factor $q$ is slightly above $1/\sqrt{2}$, so the pass band stays level almost to its end (Figure~\ref{fig:circuit}, left). The formula also shows a danger. The gain appears in the denominator with a minus sign: with these capacitors, a gain above $1+{2}C_2/C_1\approx6$ would make the bracket negative, and the filter would swing by itself. Lowering the gain has the opposite effect. With the datasheet's capacitors and a gain of 4, $q$ would drop to about 0.25, and the pass band would sag long before \SI{40}{\hertz}. That is why the capacitors were chosen anew when the gain was lowered; one cannot simply exchange a single resistor. Code~\ref{lst:low_pass} is the same formula in the simulation.
+
+\code{Python}{low_pass}{The second stage in the simulation (\texttt{front\_end.py}).}
+
+The whole circuit is the product of both parts, $H(f)=H_\mathrm{hp}(f)\,H_\mathrm{lp}(f)$. It has a gain of 400 in the middle and passes \val{circuit.designs.ours.low_corner_hz|f2} to \val{circuit.designs.ours.high_corner_hz|f0}~Hz, measured where the gain has dropped by \SI{3}{\decibel}.
+
+\subsection{Why not the datasheet's gain}\label{ci:gain}
+The datasheet's second stage has a gain of 11, which makes 1100 in total. The more gain, the finer the converter can see, but the sooner a tall beat is cut off. A converter with $b$ bits and a range of $V_\mathrm{ref}$ sees steps and limits, expressed at the electrodes, of
+\begin{equation}
+\Delta=\frac{V_\mathrm{ref}}{2^{b}\,AG},\qquad v_\mathrm{max}=\frac{V_\mathrm{ref}/2}{AG} .
+\label{eq:step}
+\end{equation}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{ecg_circuit.pdf}
+\caption{Left: gain of the datasheet's circuit and of ours. Right: beats of a real recording after the simulated circuit. With the datasheet's gain the tall beats are cut flat.}
+\label{fig:circuit}
+\end{figure}
+
+To see what this means for real hearts, two recordings of the MIT-BIH database, 119 from training and 223 from validation, were passed through the simulated circuit with \SI{0.1}{\milli\volt} of mains hum added (Table~\ref{tab:sy:circuit}). No test recording was used. The Arduino Nano has 10 bits from 0 to \SI{3.3}{\volt}. The ESP32 has 12 bits, but its datasheet gives only 0.15 to \SI{2.45}{\volt} as the range to rely on.
+
+\begin{table}[ht]\centering\small
+\caption{Two converters and two gains, simulated with recordings 119 and 223.}\label{tab:sy:circuit}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Datasheet gain 1100}} & \multicolumn{2}{c}{\textbf{Our gain 400}} \\
+& Nano & ESP32 & Nano & ESP32 \\
+\midrule
+Smallest step at the electrodes (\si{\micro\volt}) & \val{circuit.designs.datasheet.converters.nano.step_uv|f1} & \val{circuit.designs.datasheet.converters.esp32.step_uv|f1} & \val{circuit.designs.ours.converters.nano.step_uv|f1} & \val{circuit.designs.ours.converters.esp32.step_uv|f1} \\
+Largest negative signal (\si{\milli\volt}) & \val{circuit.designs.datasheet.converters.nano.low_mv|f1} & \val{circuit.designs.datasheet.converters.esp32.low_mv|f1} & \val{circuit.designs.ours.converters.nano.low_mv|f1} & \val{circuit.designs.ours.converters.esp32.low_mv|f1} \\
+Largest positive signal (\si{\milli\volt}) & \val{circuit.designs.datasheet.converters.nano.high_mv|f1} & \val{circuit.designs.datasheet.converters.esp32.high_mv|f1} & \val{circuit.designs.ours.converters.nano.high_mv|f1} & \val{circuit.designs.ours.converters.esp32.high_mv|f1} \\
+Readings cut off, 119 (\%) & \val{circuit.records.119.datasheet, nano.clipped_share|pct1} & \val{circuit.records.119.datasheet, esp32.clipped_share|pct1} & \val{circuit.records.119.ours, nano.clipped_share|pct1} & \val{circuit.records.119.ours, esp32.clipped_share|pct1} \\
+Readings cut off, 223 (\%) & \val{circuit.records.223.datasheet, nano.clipped_share|pct1} & \val{circuit.records.223.datasheet, esp32.clipped_share|pct1} & \val{circuit.records.223.ours, nano.clipped_share|pct1} & \val{circuit.records.223.ours, esp32.clipped_share|pct1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With our gain and the Nano, nothing is cut off on these two recordings. The step grows to \val{circuit.designs.ours.converters.nano.step_uv|f1}~\si{\micro\volt}, a little coarser than the \SI{5}{\micro\volt} of the training recordings. A person whose beats are taller than \val{circuit.designs.ours.converters.nano.high_mv|f1}~mV would still be cut off. The ESP32 has finer steps but loses the top of tall beats even with the lower gain, so in this design it only passes data on. The beat detector is no judge of this choice: it found as many beats with the high gain, although their tops were flat. Finding a beat and keeping its shape are different things.
+
+\subsection{Real parts miss their values}\label{ci:tolerance}
+A resistor marked \SI{1.1}{\mega\ohm} may be 1~\% off, and a cheap capacitor 10~\%. To see how much this matters, \val{front.tolerance.boards|int} imagined boards were simulated. Every part $x$ of a board got its own random error,
+\begin{equation}
+x=x_\mathrm{marked}\,(1+\epsilon),\qquad \epsilon\sim U(-\tau,\tau),\qquad \tau=0.01\ \text{(resistors)},\ 0.10\ \text{(capacitors)},
+\label{eq:tolerance}
+\end{equation}
+where $U$ means that all errors in the range are equally likely.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{ecg_tolerance.pdf}
+\caption{Effect of part tolerances. Left: gain of 60 of the imagined boards; black: exact parts. Middle and right: where the pass band begins and ends on all \val{front.tolerance.boards|int} boards.}
+\label{fig:tolerance}
+\end{figure}
+
+In 95 of 100 boards the gain at \SI{10}{\hertz} lies between \val{front.tolerance.gain_10_hz.low|f0} and \val{front.tolerance.gain_10_hz.high|f0}, and the lower corner between \val{front.tolerance.low_corner_hz.low|f2} and \val{front.tolerance.low_corner_hz.high|f2}~Hz (Figure~\ref{fig:tolerance}). Both are harmless. The upper corner is less certain, from \val{front.tolerance.high_corner_hz.low|f0} to \val{front.tolerance.high_corner_hz.high|f0}~Hz. The reason is in equation~\eqref{eq:lpcorner}: the bracket ${2}C_2+C_1(1-G)$ is a small difference of larger numbers, so small errors of the capacitors weigh heavily. For the same reason the share of \SI{50}{\hertz} hum that gets through varies from \val{front.tolerance.at_50_hz.low|pct0} to \val{front.tolerance.at_50_hz.high|pct0}~\%. Capacitors with a tolerance of 5~\% or better would be money well spent in this one place. It also follows that hum must not be left to the circuit.
+
+\subsection{How much noise the electronics add}\label{ci:noise}
+Random noise from independent sources adds as squares. Expressed at the electrodes, the sources are the first amplifier, the thermal noise of the two series resistors, the second stage divided by the gain before it, and the rounding of the converter:
+\begin{equation}
+\sigma^2=\sigma_\mathrm{chip}^2+{4}k_\mathrm{B}T\,({2}R_\mathrm{s})\,B+\Bigl(\frac{\sigma_2}{A}\Bigr)^2+\frac{\Delta^2}{12},
+\label{eq:noise}
+\end{equation}
+with Boltzmann's constant $k_\mathrm{B}$, body temperature $T$, the series resistance $R_\mathrm{s}=\SI{180}{\kilo\ohm}$, the bandwidth $B$ and the converter step $\Delta$ of equation~\eqref{eq:step}. The term $\Delta^2/12$ is the variance of a rounding error that is equally likely anywhere within one step. The two amplifier values are the peak-to-peak numbers of the datasheet, divided by 6.6 to turn them into a spread.
+
+\begin{table}[ht]\centering\small
+\caption{Noise added by the electronics, calculated at the electrodes. Noise of the skin contact, muscles and movement is not included and will be larger.}\label{tab:noise}
+\begin{tabular}{@{}lr@{}}
+\toprule
+\textbf{Source} & \textbf{Spread (\si{\micro\volt})} \\
+\midrule
+First amplifier of the chip & \val{front.noise_uv.chip|f2} \\
+Two series resistors & \val{front.noise_uv.resistors|f2} \\
+Second stage & \val{front.noise_uv.second stage|f2} \\
+Rounding by the 10-bit converter & \val{front.noise_uv.converter|f2} \\
+\midrule
+Together & \val{front.noise_uv.total|f2} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The total of \val{front.noise_uv.total|f1}~\si{\micro\volt} is about a three-hundredth of a normal beat (Table~\ref{tab:noise}). The converter and the chip contribute about equally, so a better converter alone would not help much. The second stage hardly matters, because the signal is already 100 times larger when it gets there. This is the reason for putting most of the gain first.
+
+\subsection{Mains hum}\label{ci:hum}
+Hum reaches the signal by two routes. Both electrodes rise and fall together with the body. The chip is meant to ignore what its inputs share, but it does so imperfectly. If the body carries a hum of $V_\mathrm{cm}$, the false signal is about
+\begin{equation}
+v_\mathrm{chip}=\frac{V_\mathrm{cm}}{10^{\mathrm{CMRR}/20}},\qquad
+v_\mathrm{contact}=V_\mathrm{cm}\cdot2\pi f\,\Delta R\,C_\mathrm{in} .
+\label{eq:cm}
+\end{equation}
+The first comes from the chip's limited common-mode rejection (CMRR, at least \SI{80}{\decibel}). The second arises because one electrode always makes worse contact than the other: the difference $\Delta R$ works against the small input capacitance $C_\mathrm{in}$ and turns shared hum into a difference. For a body hum of \SI{100}{\milli\volt} and a contact difference of \SI{20}{\kilo\ohm}, the two are \val{front.common_mode_uv.chip|f1} and \val{front.common_mode_uv.mismatch|f1}~\si{\micro\volt}. Good skin contact is thus worth as much as a good chip.
+
+The third electrode attacks the cause. The chip measures the shared voltage of the body, reverses it and drives it back through RL. If the driving amplifier has a gain of $K$ at the mains frequency, a current $i_\mathrm{d}$ that leaks from the mains into the body raises it only by
+\begin{equation}
+V_\mathrm{cm}\approx\frac{i_\mathrm{d}\,R_\mathrm{RL}}{1+K},\qquad K\approx\frac{1}{2\pi f\,(\SI{150}{\kilo\ohm})(\SI{1}{\nano\farad})}\approx21\ \text{at}\ \SI{50}{\hertz},
+\label{eq:rld}
+\end{equation}
+where $\SI{150}{\kilo\ohm}$ is a resistor inside the chip and $R_\mathrm{RL}$ the resistance on the way to the body. This is a rough estimate, which leaves out the limits of the driving amplifier.
+
+\paragraph{A digital filter for the rest.} The circuit alone still passes \val{circuit.designs.ours.at_50_hz_relative_to_10_hz|pct0}~\% of the hum that it receives, compared with what it passes at \SI{10}{\hertz}. The remaining hum is removed on the laptop with a notch filter, which cuts out one narrow band. With $\omega={2}\pi\cdot50/360$ and a width of \SI{5}{\hertz} it reads
+\begin{equation}
+N(z)=\beta\,\frac{1-2\cos\omega\,z^{-1}+z^{-2}}{1-2\beta\cos\omega\,z^{-1}+({2}\beta-1)z^{-2}},\qquad
+\beta=\frac{1}{1+\tan(\pi\cdot5/360)} .
+\label{eq:notch}
+\end{equation}
+Each new output $y_n$ then needs only the last three inputs and the last two outputs,
+\begin{equation}
+y_n=\beta\,(x_n-2\cos\omega\,x_{n-1}+x_{n-2})+{2}\beta\cos\omega\,y_{n-1}-({2}\beta-1)\,y_{n-2} .
+\label{eq:difference}
+\end{equation}
+
+\code{Python}{notch}{The notch filter, equation~\eqref{eq:notch}, returned as the two lists of factors (\texttt{front\_end.py}).}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{ecg_notch.pdf}
+\caption{Left: gain with and without the notch filter. Right: three seconds of recording 223 before the circuit, after it with hum added, and after the notch filter. Simulated.}
+\label{fig:notch}
+\end{figure}
+
+\subsection{From voltage to numbers}\label{ci:converter}
+The amplified signal is centred on the middle voltage. The converter turns a voltage $v$ into a whole number, and the laptop turns it back into millivolts at the electrodes:
+\begin{equation}
+n=\min\Bigl(\Bigl\lfloor\frac{v}{V_\mathrm{ref}}\,2^{b}\Bigr\rfloor,\;2^{b}-1\Bigr),\qquad
+\hat v=\frac{1000}{AG}\left(\frac{n+\tfrac12}{2^{b}}\,V_\mathrm{ref}-\frac{V_\mathrm{ref}}{2}\right) .
+\label{eq:convert}
+\end{equation}
+Figure~\ref{fig:ecgchain} follows three seconds of a recording through all steps.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{ecg_chain.pdf}
+\caption{One recording on its way through the design (validation recording 223; offset, slow drift and hum were added). Simulated.}
+\label{fig:ecgchain}
+\end{figure}
+
+The readings must come at an even pace, because the network judges how early a beat is. A timer of the Nano therefore starts every conversion; the program does not. It counts at \SI{2}{\mega\hertz} and starts again after 5556 counts, which gives
+\begin{equation}
+f_\mathrm{s}=\frac{\SI{16}{\mega\hertz}}{8\cdot5556}=\SI{359.97}{\hertz} ,
+\label{eq:rate}
+\end{equation}
+less than one part in ten thousand from the 360 readings per second of the training data. Frequencies above half this rate would fold back into the signal. At \SI{180}{\hertz} the circuit has already weakened them by about \SI{26}{\decibel} compared with \SI{10}{\hertz}.
+
+\subsection{Programs for the two boards}\label{ci:firmware}
+Drafts of both programs are in the folder \texttt{firmware}. They were compiled and run on a computer against a small imitation of the boards, and their output was compared with a separate implementation in Python. \emph{They have never run on a real board.}
+
+The Nano has two duties that must not disturb each other: taking a reading every \SI{2.8}{\milli\second} and sending packets. Code~\ref{lst:isr} shows the solution. The timer starts a conversion, and the converter calls a short routine when it is done. That routine files the reading in one of two stores. When one store is full they change places, and the main loop (Code~\ref{lst:loop}) sends the full one while the other fills. The two inputs for loose electrodes are read with every reading.
+
+\code{C++}{isr}{Taking readings on the Nano (\texttt{nano\_ecg.ino}). \texttt{ISR} marks a routine that the hardware calls.}
+\code{C++}{loop}{Sending the full store. Interrupts are paused only while 36 numbers are copied.}
+
+\subsection{A link that admits what it lost}\label{ci:link}
+The ESP32 passes the readings to the laptop by Wi-Fi, which may lose or repeat a message. The worst response would be to join the remaining pieces: two beats would move closer together, and the network might see an early beat that never happened. Each packet therefore carries a number, flags for loose electrodes and a checksum (Figure~\ref{fig:packet}).
+
+\begin{figure}[ht]\centering
+\drawing{packet}
+\caption{One packet of 79 bytes.}
+\label{fig:packet}
+\end{figure}
+
+The checksum is the remainder of a division. The bytes are read as one long binary polynomial $M(x)$, and the 16 bits that are sent along are the remainder of $M(x)\,x^{16}$ after division by
+\begin{equation}
+g(x)=x^{16}+x^{12}+x^{5}+1 ,
+\label{eq:crc}
+\end{equation}
+with a fixed starting value. The receiver repeats the division (Code~\ref{lst:crc}). A packet damaged at random passes with a chance of only $2^{-16}$, about one in 65,000.
+
+\code{C++}{crc}{The checksum in the shared file \texttt{packet.h}. The number \texttt{0x1021} is $g(x)$ without its first term.}
+
+The link is lightly loaded. Ten packets a second make \val{front.link.bytes_per_second|int} bytes per second, about 7~\% of what the cable between the boards can carry. The signal reaches the laptop at least a tenth of a second late, because a packet waits until it is full.
+
+On the laptop, a missing packet keeps its place in time. The last value is held, and the gap is marked as unusable (Code~\ref{lst:assemble}).
+
+\code{Python}{assemble}{Putting packets back in order (\texttt{stream.py}).}
+
+\subsection{Facts before statistics: when the light must be on}\label{ci:forced}
+The network looks at \SI{3}{\second} around each beat. If any reading in this window was lost, or was taken with a loose electrode, the light is on, whatever the network says. No threshold is learned (Code~\ref{lst:forced}).
+
+\code{Python}{forced}{The rule for lost readings and loose electrodes. A window of 540 readings is 1.5 seconds.}
+
+This strictness has a price. If a share $p$ of the packets is lost at random and a window touches $m$ packets, the light is forced on for
+\begin{equation}
+P=1-(1-p)^m
+\label{eq:forced}
+\end{equation}
+of the beats. With $p=0.01$ and $m=31$ this is already about 27~\%. In a simulated hour, \val{front.link.lost|int} of \val{front.link.packets|int} packets were lost. All other readings were put back in the right place, and the light was forced on for \val{front.link.beats_with_forced_light|pct0}~\% of the beats. A usable device would need a link that repeats lost packets, or a rule that forgives very short gaps. We did not tune this. The rule belongs to the design; the demo app, which has no live input, does not use it.
+
+\subsection{Does the network still work behind this circuit?}\label{ci:ai}
+Until now it was unknown how the ECG networks of round one would do on a signal from this circuit. We simulated it with the \val{front.ai.beats|int} beats of the \val{front.ai.patients|int} validation patients. Each recording received noise, \SI{0.1}{\milli\volt} of hum, the circuit and a converter. The five networks and their lights stayed exactly as they were. Test patients were not used. The validation patients had helped to choose settings, so the numbers show changes, not how well the system would do on new people.
+
+\begin{table}[ht]\centering\small
+\caption{The ECG networks behind the simulated circuit, in \%, averaged over five networks. N, S, V: share of the beats of each class that was recognised. Same: share of answers equal to those on the original recording. Light: share of beats with the light on (recipe B). Unusual: share whose quality is among the worst 5~\% of clean inputs.}\label{tab:circuitai}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\textbf{Signal} & \textbf{Right} & \textbf{N} & \textbf{S} & \textbf{V} & \textbf{Same} & \textbf{Light} & \textbf{Unusual} \\
+\midrule
+Original recording & \val{front.ai.setups.none.accuracy|pct1} & \val{front.ai.setups.none.accuracy_by_class.0|pct1} & \val{front.ai.setups.none.accuracy_by_class.1|pct1} & \val{front.ai.setups.none.accuracy_by_class.2|pct1} & \val{front.ai.setups.none.same_answer|pct1} & \val{front.ai.setups.none.light_on|pct1} & \val{front.ai.setups.none.poor_quality|pct0} \\
+Hum added, no circuit & \val{front.ai.setups.none, hum.accuracy|pct1} & \val{front.ai.setups.none, hum.accuracy_by_class.0|pct1} & \val{front.ai.setups.none, hum.accuracy_by_class.1|pct1} & \val{front.ai.setups.none, hum.accuracy_by_class.2|pct1} & \val{front.ai.setups.none, hum.same_answer|pct1} & \val{front.ai.setups.none, hum.light_on|pct1} & \val{front.ai.setups.none, hum.poor_quality|pct0} \\
+Datasheet gain 1100, Nano & \val{front.ai.setups.datasheet.accuracy|pct1} & \val{front.ai.setups.datasheet.accuracy_by_class.0|pct1} & \val{front.ai.setups.datasheet.accuracy_by_class.1|pct1} & \val{front.ai.setups.datasheet.accuracy_by_class.2|pct1} & \val{front.ai.setups.datasheet.same_answer|pct1} & \val{front.ai.setups.datasheet.light_on|pct1} & \val{front.ai.setups.datasheet.poor_quality|pct0} \\
+Our gain 400, ESP32 & \val{front.ai.setups.esp32.accuracy|pct1} & \val{front.ai.setups.esp32.accuracy_by_class.0|pct1} & \val{front.ai.setups.esp32.accuracy_by_class.1|pct1} & \val{front.ai.setups.esp32.accuracy_by_class.2|pct1} & \val{front.ai.setups.esp32.same_answer|pct1} & \val{front.ai.setups.esp32.light_on|pct1} & \val{front.ai.setups.esp32.poor_quality|pct0} \\
+Our gain 400, Nano & \val{front.ai.setups.ours.accuracy|pct1} & \val{front.ai.setups.ours.accuracy_by_class.0|pct1} & \val{front.ai.setups.ours.accuracy_by_class.1|pct1} & \val{front.ai.setups.ours.accuracy_by_class.2|pct1} & \val{front.ai.setups.ours.same_answer|pct1} & \val{front.ai.setups.ours.light_on|pct1} & \val{front.ai.setups.ours.poor_quality|pct0} \\
+\quad with notch filter & \val{front.ai.setups.ours, notch.accuracy|pct1} & \val{front.ai.setups.ours, notch.accuracy_by_class.0|pct1} & \val{front.ai.setups.ours, notch.accuracy_by_class.1|pct1} & \val{front.ai.setups.ours, notch.accuracy_by_class.2|pct1} & \val{front.ai.setups.ours, notch.same_answer|pct1} & \val{front.ai.setups.ours, notch.light_on|pct1} & \val{front.ai.setups.ours, notch.poor_quality|pct0} \\
+\quad with notch filter, delays undone & \val{front.ai.setups.ours, notch, in step.accuracy|pct1} & \val{front.ai.setups.ours, notch, in step.accuracy_by_class.0|pct1} & \val{front.ai.setups.ours, notch, in step.accuracy_by_class.1|pct1} & \val{front.ai.setups.ours, notch, in step.accuracy_by_class.2|pct1} & \val{front.ai.setups.ours, notch, in step.same_answer|pct1} & \val{front.ai.setups.ours, notch, in step.light_on|pct1} & \val{front.ai.setups.ours, notch, in step.poor_quality|pct0} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{ecg_ai.pdf}
+\caption{Three columns of Table~\ref{tab:circuitai} as a picture. The overall share of right answers hides that V beats suffer.}
+\label{fig:ecgai}
+\end{figure}
+
+\paragraph{The average looks fine and hides a fault.} The share of right answers hardly moved. But most beats are normal, so the average says little about the rare ones. Of the V beats, which start in the heart's lower chambers and matter most to a doctor, the networks recognised \val{front.ai.setups.none.accuracy_by_class.2|pct0}~\% on the original recordings and only \val{front.ai.setups.ours.accuracy_by_class.2|pct0}~\% behind our circuit. Clipping is not the reason: the loss is the same with the datasheet's gain, which clips, and with ours, which does so far less.
+
+\paragraph{The reason: slow and fast parts arrive at different times.} Every filter delays what it passes, and not all frequencies equally. If $\varphi(f)$ is the phase of $H$, the delay is
+\begin{equation}
+t_\mathrm{d}(f)=-\frac{1}{2\pi}\,\frac{\mathrm{d}\varphi}{\mathrm{d}f} .
+\label{eq:delay}
+\end{equation}
+Behind this circuit it is about \SI{6}{\milli\second} at \SI{10}{\hertz}, but about \SI{100}{\milli\second} at \SI{1}{\hertz} (Figure~\ref{fig:instep}). The slow part of a wide V beat is shifted against its fast part, and the beat changes its shape. The training recordings were filtered forwards and backwards, which cancels all delays, so the networks had never seen this shape.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{beat_in_step.pdf}
+\caption{Left: delay of the circuit at each frequency. Right: a V beat of recording 223 as the network's filter hands it on, before the circuit, after it, and with the delays undone. Simulated.}
+\label{fig:instep}
+\end{figure}
+
+\paragraph{The repair.} The delay is known from the design, so the laptop can take it back. Each frequency is multiplied by a number of size one that turns its phase back and leaves its strength alone,
+\begin{equation}
+\hat X(f)=X(f)\,\frac{\overline{H(f)N(f)}}{\lvert H(f)N(f)\rvert} .
+\label{eq:instep}
+\end{equation}
+With this step the networks recognised \val{front.ai.setups.ours, notch, in step.accuracy_by_class.2|pct0}~\% of the V beats, as many as on the original recordings, and gave the same answer as before for \val{front.ai.setups.ours, notch, in step.same_answer|pct1}~\% of all beats. That confirms the explanation. The repair was found by looking at these same five patients, and it used the exact design values, which a real board will miss by some per cent. It also needs a stretch of stored signal, so it adds a further delay.
+
+\paragraph{The quality check has to learn its own normal.} Behind every version of the circuit, the quality check called most or all beats unusual, even where the networks were right as often as before. It had learned what is normal from recordings made with other equipment. Hum, a missing band around \SI{50}{\hertz} or a different share of fast noise is enough to look strange. This rarely switches on the light by itself, because recipe B needs a more extreme value for that, but added hum without any circuit raised the share of lit beats from \val{front.ai.setups.none.light_on|pct0} to \val{front.ai.setups.none, hum.light_on|pct0}~\% without harming the answers. It is the main lesson of this paper once more, on a small scale: \emph{unusual} is not the same as \emph{wrong}. Before a quality check is used behind new hardware, its normal range would have to be learned from clean signals of that hardware.
+
+\subsection{Safety limits of the design}\label{ci:safety}
+These are limits of a design, not instructions. The largest steady current between two electrodes follows from Ohm's law. In the worst case the chip puts the whole supply voltage across the two smallest resistors:
+\begin{equation}
+I_\mathrm{max}=\frac{V_\mathrm{supply}}{R_\mathrm{LA}+R_\mathrm{RA}}=\frac{\SI{3.3}{\volt}}{\SI{360}{\kilo\ohm}}=\val{circuit.fault_current_ua|f1}~\si{\micro\ampere},
+\label{eq:current}
+\end{equation}
+or \val{circuit.fault_current_5v_ua|f1}~\si{\micro\ampere} if a fault brought \SI{5}{\volt} there. The design note compares these with limits of 10 and \SI{50}{\micro\ampere} for direct current, in normal use and with one fault, which it takes from IEC~60601-1~\citep{IEC60601}. Meeting two numbers does not make a circuit safe or certified. It has had no test against that standard and no review by a qualified person.
+
+The design demands battery power and no USB cable on either board while electrodes are attached, so that no wire joins the person to the mains. It excludes anyone with a pacemaker or another implant. The packets are not encrypted, so it must not carry a real patient's signal.
+
+\subsection{What a first board would have to show}\label{ci:bench}
+The simulation is useful only if it can be proved wrong. Table~\ref{tab:bench} turns it into a list of checks for the bench, all of them without a person. The ranges come from the imagined boards of Section~\ref{ci:tolerance}. A board outside them has a wrong part, or the model is wrong; either would be worth knowing.
+
+\begin{table}[ht]\centering\small
+\caption{Checks for a first board, with a signal generator in place of a person. None has been done.}\label{tab:bench}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.40\textwidth}>{\raggedright\arraybackslash}p{0.54\textwidth}@{}}
+\toprule
+\textbf{Check} & \textbf{Expected from the simulation} \\
+\midrule
+Gain at \SI{10}{\hertz} & \val{front.tolerance.gain_10_hz.low|f0} to \val{front.tolerance.gain_10_hz.high|f0} \\
+Lower corner & \val{front.tolerance.low_corner_hz.low|f2} to \val{front.tolerance.low_corner_hz.high|f2}~Hz \\
+Upper corner & \val{front.tolerance.high_corner_hz.low|f0} to \val{front.tolerance.high_corner_hz.high|f0}~Hz \\
+Noise with the inputs joined & about \val{front.noise_uv.total|f1}~\si{\micro\volt} at the input, less than one step of the converter \\
+Largest signal before cutting off & \val{circuit.designs.ours.converters.nano.high_mv|f1}~mV in both directions \\
+Readings per second & 359.97, if the Nano's clock is exact \\
+Each lead pulled off in turn & Its flag appears in the next packets, and the light goes on \\
+Wi-Fi switched off for ten seconds & A marked gap of ten seconds; later beats keep their times \\
+Recorded beats played back & The same number of beats found as in the simulation \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What the simulation cannot tell}\label{ci:unknown}
+The model treats the amplifiers as perfect apart from their gain and noise. It leaves out what happens when they reach their limits, errors in the evenness of the converter, the drift of parts with heat, electrode movement, and radio noise from the ESP32 next to a sensitive input. Hum was added at one guessed size. The data link was tested with losses at random, while real Wi-Fi loses many packets in a row. A ready-made AD8232 module may have other parts than the datasheet's circuit, so its gain and corners would have to be measured first. The circuit measures one lead between chosen points; a signal from other places on the body looks different, and the networks have only learned lead MLII. All of this can be answered only by building the board, which is the next step for the hardware.

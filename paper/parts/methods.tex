@@ -44,14 +44,42 @@ For X-ray, CT and ultrasound we trained ResNet-18 networks~\citep{He2016}, start
 
 For ECG we trained a small one-dimensional convolutional network. Its input is a window of \SI{3}{\second} around the beat, after a 0.5 to \SI{40}{\hertz} filter, at 180 samples per second. It has one plain convolution, four residual blocks and a final layer that keeps coarse timing, because S beats differ from normal beats mainly by coming early. Rare classes received a higher weight.
 
+\begin{figure}[ht]\centering
+\drawing{networks}
+\caption{The two kinds of network. Each block holds two convolutions and a shortcut around them. The ResNet-18 has about 11.2 million weights, the ECG network about 0.24 million.}
+\label{fig:networks}
+\end{figure}
+
+For an input with the right class $y$, training lowers the weighted cross-entropy
+\begin{equation}
+L=-\,w_y\log\frac{e^{z_y}}{\sum_k e^{z_k}},\qquad w_y\propto\frac{1}{\sqrt{n_y}}\ \text{(ECG)},\quad w_y=1\ \text{(images)},
+\label{eq:loss}
+\end{equation}
+where $n_y$ is the number of training examples of that class.
+
 For each input we trained five AIs that differ only in the random seed. The last pass was always kept, so no ``best'' pass was picked. As a simple comparison we fitted logistic regression to histograms of edge directions, or to the ECG window itself, using at most \val{training.ct.classical.train_size|int} training inputs.
 
 \subsection{Damage}\label{sec:damage}
 Every test input was used clean and at five levels of every damage type (Figure~\ref{fig:gallery}).
 
-\paragraph{Images.} We used the types and strengths of MedMNIST-C~\citep{DiSalvo2024}, which follows ImageNet-C~\citep{Hendrycks2019}: 13 types for X-ray and CT and seven for ultrasound. They cover noise, blur, brightness, contrast, tone, low resolution and compression. We rewrote the functions for current software. Where damage has no random part, our version differs from the original by at most one grey level out of 255.
+\paragraph{Images.} We used the types and strengths of MedMNIST-C~\citep{DiSalvo2024}, which follows ImageNet-C~\citep{Hendrycks2019}: 13 types for X-ray and CT and seven for ultrasound. They cover noise, blur, brightness, contrast, tone, low resolution and compression. We rewrote the functions for current software. Where damage has no random part, our version differs from the original by at most one grey level out of 255. With grey levels $x$ between 0 and 1 and a strength $a$ that grows with the level, the four kinds of pixel noise and the three changes of tone are
+\begin{equation}
+\begin{aligned}
+\text{Gaussian: } & x+a\,\eta, & \text{speckle: } & x+a\,x\,\eta, & \text{shot: } & \mathrm{Poisson}(a\,x)/a, \\
+\text{brightness: } & a\,x, & \text{contrast: } & \bar x+a\,(x-\bar x), & \text{gamma: } & x^{a},
+\end{aligned}
+\label{eq:damage}
+\end{equation}
+with $\eta$ drawn from a normal distribution of spread one and the mean grey level $\bar x$; impulse noise sets a share $a$ of the pixels to black or white. For shot noise a smaller $a$ means fewer photons and more grain. Results are cut to the range from 0 to 1.
 
-\paragraph{ECG.} Recorded baseline drift, muscle noise and electrode motion were added at signal-to-noise ratios of 24, 18, 12, 6 and \SI{0}{\decibel}, following the rule of PhysioNet's \texttt{nst} program. Each patient received a different stretch of the noise recording. We added three computed types: \SI{50}{\hertz} mains hum at the same ratios; gaps, in which the signal stands still for one-second pieces covering 5 to 50~\% of the recording; and a coarse converter with 8 to 4 bits. Damaged signals were stored in the same steps of \SI{5}{\micro\volt} as the originals. Without this, the quality check could have recognised damage by its number format.
+\paragraph{ECG.} Recorded baseline drift, muscle noise and electrode motion were added at signal-to-noise ratios of 24, 18, 12, 6 and \SI{0}{\decibel}, following the rule of PhysioNet's \texttt{nst} program. The signal's power is taken from the typical height $h$ of the beats as $h^2/8$, and the noise $v$ is scaled so that the wanted ratio in decibels is met:
+\begin{equation}
+x'=x+g\,v,\qquad g=\sqrt{\frac{h^2/8}{P_v\,10^{\mathrm{SNR}/10}}},
+\label{eq:snr}
+\end{equation}
+where $P_v$ is the power of the noise (Code~\ref{lst:scale_noise}). Each patient received a different stretch of the noise recording. We added three computed types: \SI{50}{\hertz} mains hum at the same ratios; gaps, in which the signal stands still for one-second pieces covering 5 to 50~\% of the recording; and a coarse converter with 8 to 4 bits. Damaged signals were stored in the same steps of \SI{5}{\micro\volt} as the originals. Without this, the quality check could have recognised damage by its number format.
+
+\code{Python}{scale_noise}{Scaling recorded noise, equation~\eqref{eq:snr} (\texttt{ecg.py}).}
 
 \begin{figure}[t]\centering
 \includegraphics[width=\textwidth]{gallery.pdf}
@@ -66,6 +94,21 @@ Four measures describe each input. None of them uses the AI's answer.
 \item \textbf{ECG,} over \SI{10}{\second} before filtering: drift (share of power below \SI{1}{\hertz}), high-frequency noise (share above \SI{40}{\hertz}), spikiness (kurtosis) and flatness (share of samples equal to the one before, over the \SI{3}{\second} the AI sees). They follow earlier work on ECG quality~\citep{Li2008,Clifford2012,Behar2013}.
 \end{itemize}
 
+For an image $x$, lightly smoothed to $\tilde x$, the first two measures are
+\begin{equation}
+\text{sharpness}=\log\frac{\overline{\lVert\nabla\tilde x\rVert^2}}{\mathrm{Var}(\tilde x)},\qquad
+\text{noise}=\sqrt{\frac{\pi}{2}}\;\frac{1}{6}\;\overline{\lvert x*M\rvert},\qquad
+M=\begin{pmatrix}1&-2&1\\-2&4&-2\\1&-2&1\end{pmatrix}.
+\label{eq:imagequality}
+\end{equation}
+The mask $M$ gives zero on even areas and straight slopes, so what remains is mostly noise. For the ECG, with $P_{[a,b]}$ the power between two frequencies in hertz,
+\begin{equation}
+\text{drift}=\frac{P_{[0,1]}}{P_{[0,40]}},\qquad
+\text{high frequency}=\frac{P_{[40,180]}}{P_{[5,180]}},\qquad
+\text{spikiness}=\frac{\overline{(x-\bar x)^4}}{\bigl(\overline{(x-\bar x)^2}\bigr)^2}.
+\label{eq:ecgquality}
+\end{equation}
+
 Let $q_j$ be measure $j$ of an input, and let $m_j$, $l_j$ and $h_j$ be the median and the 5th and 95th percentiles of this measure over clean inputs. The distance is
 \begin{equation}
 d_j=\begin{cases}(q_j-m_j)/(h_j-m_j) & q_j\ge m_j\\ (m_j-q_j)/(m_j-l_j) & q_j<m_j\end{cases}
@@ -73,6 +116,8 @@ d_j=\begin{cases}(q_j-m_j)/(h_j-m_j) & q_j\ge m_j\\ (m_j-q_j)/(m_j-l_j) & q_j<m_
 \label{eq:quality}
 \end{equation}
 The quality score $Q$ is therefore set by the most unusual measure. The clean inputs are training and validation inputs together: up to 5,000 images, or 300 beats from each of 21 patients.
+
+\code{Python}{quality}{The quality score, equation~\eqref{eq:quality} (\texttt{scores.py}). It learns from clean inputs only.}
 
 \subsection{Warning scores}\label{sec:scores}
 A higher score means that the AI's answer looks more trustworthy.
@@ -89,6 +134,12 @@ In both recipes, ties are broken by confidence. No setting was tuned on damaged 
 
 \paragraph{References.} Two further scores are not fair competitors; they show how much there is to gain. The \emph{perfect damage detector} knows which inputs were damaged. The \emph{trained reference} is logistic regression on confidence and the distances $d_j$, trained on damaged validation inputs, always without the damage type it is judged on. It is compared with the same model without the distances.
 
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{through_the_light.pdf}
+\caption{One healthy chest X-ray (validation data~\citep{Kermany2018}) on its way through the light, with growing Gaussian noise. Top: the input, the answer and the light with recipe B. Middle: confidence. Bottom: distance of each quality measure from normal, cut off at 12; beyond the dashed line a value is unusual. The network turns to the wrong answer with the weakest noise and soon becomes sure of it. Here the noise measure catches what confidence misses.}
+\label{fig:through}
+\end{figure}
+
 \subsection{Main measure}\label{sec:augrc}
 Suppose the light sends the least trusted share of inputs to a doctor, and the rest are accepted. The \emph{generalised risk} is the share of all inputs that are both accepted and wrong. The area under the generalised risk--coverage curve (AUGRC)~\citep{Traub2024} averages it over every possible share, from accepting nothing to accepting everything. Lower is better. AUGRC depends on the accuracy of the AI and on how well the score puts mistakes first. We compare scores for the same AI, so accuracy cancels out.
 
@@ -100,7 +151,11 @@ For the light itself, one limit must be fixed in advance. We set it so that 10~\
 \subsection{Statistics}\label{sec:stats}
 The main comparison is AUGRC of recipe A or B minus AUGRC of calibrated confidence, averaged over the five AIs. That gives two comparisons for each of four inputs.
 
-Error bars come from two methods, and we use the wider one. The first is a bootstrap~\citep{Efron1993} with 2,000 draws of whole patients (ultrasound, ECG) or images (X-ray, CT). The second leaves out one patient or image at a time and uses a $t$ distribution. With few patients the bootstrap alone gives intervals that are too narrow~\citep{Cameron2008}. Both describe new patients for the same five networks, not new training runs. Section~\ref{sec:luck} adds an error bar for both, which was not part of the fixed rules. The intervals have a level of 99.375~\%, which is 95~\% corrected for eight comparisons.
+Error bars come from two methods, and we use the wider one. The first is a bootstrap~\citep{Efron1993} with 2,000 draws of whole patients (ultrasound, ECG) or images (X-ray, CT). The second leaves out one patient or image at a time and uses a $t$ distribution. If $\delta$ is the change in AUGRC, $\delta_{(g)}$ the change without patient $g$, and $G$ the number of patients, it reads
+\begin{equation}
+\delta\pm t_{G-1}\,\sqrt{\frac{G-1}{G}\sum_{g=1}^{G}\bigl(\delta_{(g)}-\bar\delta_{(\cdot)}\bigr)^2} .
+\label{eq:jackknife}
+\end{equation} With few patients the bootstrap alone gives intervals that are too narrow~\citep{Cameron2008}. Both describe new patients for the same five networks, not new training runs. Section~\ref{sec:luck} adds an error bar for both, which was not part of the fixed rules. The intervals have a level of 99.375~\%, which is 95~\% corrected for eight comparisons.
 
 A change below 10~\% of the AUGRC of confidence was declared too small to matter. The verdict is ``no useful difference'' if the whole interval lies inside this margin. Otherwise it is ``helps'' if the interval lies below zero, ``harms'' if it lies above zero, and ``unclear'' in all other cases. Everything else in this paper is reported without a verdict. Intervals of secondary results have a level of 95~\% and are not corrected.
 

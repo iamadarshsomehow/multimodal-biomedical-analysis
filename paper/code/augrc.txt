@@ -1,0 +1,2 @@
+def augrc(score, wrong, weight=None):
+    return float(np.trapezoid(*_accept_curve(score, wrong, weight)[::-1]))

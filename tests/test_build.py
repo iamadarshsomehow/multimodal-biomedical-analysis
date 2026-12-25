@@ -17,12 +17,12 @@ def analysis_finds(tmp_path, monkeypatch):
     (tmp_path / "results/predictions.json").write_text("{}")
     results = tmp_path / "results/results.json"
     results.write_bytes(STORED)
-    for name in ("training_luck", "results_2", "round2_check"):
+    for name in ("training_luck", "results_2", "round2_check", "ecg_front_end", "ecg_circuit"):
         (tmp_path / f"results/{name}.json").write_bytes(b"{}")
     monkeypatch.setattr(build, "ROOT", tmp_path)
     monkeypatch.setattr(build, "RESULTS", results)
-    for step in ("write_tables", "write_readme", "papers"):
-        monkeypatch.setattr(build, step, lambda _: None)
+    for step in ("write_tables", "write_readme", "papers", "write_snippets"):
+        monkeypatch.setattr(build, step, lambda *_: None)
 
     def finds(content):
         def script(*jobs):

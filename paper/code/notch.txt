@@ -1,0 +1,4 @@
+def notch_design(hum=50, width=5, rate=360):
+    w, edge = 2 * np.pi * hum / rate, np.tan(np.pi * width / rate)
+    b = 1 / (1 + edge)
+    return b * np.array([1, -2 * np.cos(w), 1]), np.array([1, -2 * b * np.cos(w), 2 * b - 1])

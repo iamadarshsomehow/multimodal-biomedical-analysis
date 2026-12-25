@@ -66,7 +66,9 @@
   "2": "formula",
   "10th": "familiarity neighbour (rules)",
   "5th": "percentile (rules)",
-  "95th": "percentile (rules)"
+  "95th": "percentile (rules)",
+  "11.2": "million weights, counted (models.build)",
+  "0.24": "million weights, counted (models.ECGNet)"
  },
  "results": {
   "91": "accuracy in Steinmetz et al.",
@@ -190,11 +192,6 @@
   "100": "networks in round two (docs/calls.json)",
   "5": "test number"
  },
- "closing": {
-  "250": "rupees, sum of the author's estimates",
-  "200": "rupees for the AI, author's estimate",
-  "50": "rupees for power and data, author's estimate"
- },
  "workflow": {
   "5.6": "model version",
   "22": "helpers with Opus 5.6 (session records)",
@@ -213,12 +210,13 @@
   "46": "helper agents (session records)",
   "24": "helpers with Sonnet 5.6 (session records)",
   "100": "networks in round two (docs/calls.json)",
-  "10": "step number"
+  "10": "step number",
+  "11": "step number"
  },
  "concepts": {
   "4": "made-up softmax and quality examples",
-  "0": "layout/toy example",
-  "1": "toy example; T=1",
+  "0": "layout/toy example/formulas",
+  "1": "toy example; formulas",
   "2": "T=2 in temperature example",
   "3": "toy example",
   "5": "toy example",
@@ -275,7 +273,8 @@
   "20": "percent flagged in toy example",
   "20,000": "familiarity examples (rules)",
   "10th": "familiarity neighbour (rules)",
-  "2,000": "bootstrap draws (rules)"
+  "2,000": "bootstrap draws (rules)",
+  "15": "bins (scores.ece)"
  },
  "glossary": {
   "5": "gate of 5 %, damage levels (rules)",
@@ -294,9 +293,9 @@
   "10": "light.settings share=0.10",
   "1,000": "app_data.py reference values",
   "12": "PTB-XL leads (protocol_2.md)",
-  "26": "count of tests/test_*.py files",
-  "185": "count of lines beginning def test_ in tests/test_*.py",
-  "2": "round two"
+  "2": "round two",
+  "28": "test files (counted)",
+  "205": "test functions (counted)"
  },
  "round2": {
   "2": "round two; formula",
@@ -334,56 +333,6 @@
   "200": "few-inputs trial",
   "2026": "date",
   "20": "share checked again (protocol_2.md)"
- },
- "circuit": {
-  "2": "table column span",
-  "66": "datasheet figure (docs/ecg_circuit.md)",
-  "100": "front_end.AMPLIFIER_GAIN; resistor",
-  "180": "front_end.SERIES",
-  "360": "front_end.SERIES; sample rate",
-  "10": "10 Mohm; 10 bits; 10 Hz; 10 uA",
-  "0.42": "results/ecg_circuit.json ours low_corner_hz",
-  "44": "ours high_corner_hz",
-  "3": "3 dB",
-  "0.48": "hand calculation (docs/ecg_circuit.md)",
-  "41": "hand calculation",
-  "1100": "datasheet gain",
-  "300": "front_end.LOW",
-  "4": "second stage gain",
-  "400": "our gain",
-  "119": "record",
-  "223": "record",
-  "0.1": "ecg_circuit.py HUM_MV",
-  "50": "mains frequency; fault limit",
-  "3.3": "supply",
-  "12": "ESP32 bits",
-  "0.15": "front_end.CONVERTERS",
-  "2.45": "front_end.CONVERTERS",
-  "2.9": "step_uv",
-  "0.7": "step_uv",
-  "8.1": "step_uv",
-  "2.0": "step_uv; high_mv",
-  "1.5": "limits; clipped share",
-  "1.36": "low_mv",
-  "0.73": "high_mv",
-  "4.1": "limits",
-  "3.75": "low_mv",
-  "3.6": "clipped",
-  "5.7": "clipped",
-  "0": "clipped; 0 V",
-  "2.1": "clipped",
-  "4.9": "clipped",
-  "0.2": "clipped",
-  "5": "recorder step; 5 V",
-  "1987": "beats",
-  "2595": "beats found",
-  "2605": "beats",
-  "60": "at_50_hz_relative_to_10_hz",
-  "0.5": "classifier filter",
-  "40": "classifier filter",
-  "9.2": "fault_current_ua",
-  "13.9": "fault_current_5v_ua",
-  "60601-1": "standard number"
  },
  "damage": {
   "224": "image size (data.py)",
@@ -459,7 +408,8 @@
   },
   "0": {
    "text": "level 0 is clean, experiment.py"
-  }
+  },
+  "119": "record in the picture (scripts/pictures.py)"
  },
  "abstract": {
   "100": "networks in round two (docs/calls.json)",
@@ -479,5 +429,80 @@
  },
  "intro": {
   "100": "networks in round two (docs/calls.json)"
+ },
+ "people": {
+  "250": "rupees, sum of the author's estimates",
+  "200": "rupees for the AI, author's estimate",
+  "50": "rupees for power and data, author's estimate"
+ },
+ "about": {
+  "2026": "year (commit history)"
+ },
+ "manuscript": {
+  "1": "depth of the contents list"
+ },
+ "ecgcircuit": {
+  "0": "formula",
+  "1": "formula; 1 mV beat; 1 nF (datasheet Figure 66); 1 Hz",
+  "2": "formula; 2 MHz timer; table",
+  "3": "formula; 3 dB; 3 s window",
+  "4": "gain of the second stage (front_end.LOW)",
+  "1}{1": "formula",
+  "1}{2": "formula",
+  "2}{12": "formula",
+  "2}}{1": "formula",
+  "2}}{2": "formula",
+  "0.01": "tolerance (front_end.tolerance); example of lost packets",
+  "0.10": "tolerance (front_end.tolerance)",
+  "0.1": "mV (ecg_circuit.HUM_MV); settling limit",
+  "0.15": "V (front_end.CONVERTERS)",
+  "2.45": "V (front_end.CONVERTERS)",
+  "0.25": "q with the datasheet's capacitors and gain 4, from equation lpcorner",
+  "0.33": "uF (front_end.HIGH)",
+  "1.4": "Mohm (front_end.HIGH)",
+  "1.1": "Mohm (front_end.LOW)",
+  "2.2": "nF (front_end.LOW)",
+  "5.6": "nF (front_end.LOW)",
+  "300": "kohm (front_end.LOW); mV offset (ecg_front_end.settling)",
+  "0.48": "Hz, datasheet rule by hand (docs/ecg_circuit.md)",
+  "0.5": "Hz (ecg.filter_ecg)",
+  "40": "Hz (ecg.filter_ecg)",
+  "1.5": "s, half a window",
+  "1.65": "V, half the supply",
+  "3.3": "V (front_end.SUPPLY)",
+  "100": "front_end.AMPLIFIER_GAIN; Hz-free counts; mV body hum; 95 of 100; delay in ms at 1 Hz",
+  "1100": "datasheet gain",
+  "400": "our gain (front_end.GAIN)",
+  "11": "datasheet gain of the second stage",
+  "6": "stable below gain 1 + 2 C2/C1 = 6.09; delay in ms at 10 Hz",
+  "119": "record",
+  "223": "record",
+  "12": "bits; 1/12 of a square step",
+  "16": "MHz; CRC bits",
+  "8": "timer divider",
+  "5556": "timer counts (nano_ecg.ino)",
+  "359.97": "16 MHz / (8 x 5556)",
+  "36": "readings per packet (stream.READINGS)",
+  "360": "readings per second (ecg.FS); kohm",
+  "540": "readings (stream.light_forced)",
+  "79": "bytes (stream.SIZE)",
+  "2.8": "ms between readings, 1/360 s",
+  "7": "% of 115,200 bit/s used by 790 bytes/s at 10 bits each",
+  "65,000": "2^16 rounded",
+  "31": "packets touched by a 3 s window",
+  "27": "% = 1 - 0.99^31",
+  "20": "kohm (ecg_front_end.py)",
+  "50": "Hz mains; uA limit (IEC 60601-1 via docs/ecg_circuit.md)",
+  "60": "boards drawn (ecg_front_end.py)",
+  "6.6": "front_end.PEAKS",
+  "66": "datasheet figure",
+  "80": "dB (datasheet Table 1)",
+  "150": "kohm inside the chip (datasheet)",
+  "180": "kohm (front_end.SERIES); Hz, half the rate",
+  "21": "1/(2 pi 50 Hz 150 kohm 1 nF)",
+  "26": "dB at 180 Hz (front_end.response)",
+  "60601": "standard number",
+  "60601-1": "standard number",
+  "0x1021": "packet.h, checksum"
  }
 }

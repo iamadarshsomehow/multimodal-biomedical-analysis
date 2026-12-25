@@ -4,7 +4,9 @@ in results.json, formats it, and stops the build if the name does not exist.
 Formats: pct1 (share as percent, 1 decimal), k2 (times 1000, 2 decimals), f2 (as is, 2 decimals), int, word.
 A leading + writes the sign of positive numbers too.
 """
+import ast
 import re
+import textwrap
 
 _NAME = re.compile(r"\\val\{([^}]+)\}")
 _COMMENT = re.compile(r"(?<!\\)%.*")
@@ -52,6 +54,7 @@ _SKIP = [
     r"-?[\d.]+(?:\\textwidth|mm\b|cm\b|em\b|pt\b)",  # lengths
     r"\bat\s*\([^)]*\)",  # positions in drawings
     r"!\d+",  # colour shades
+    r"_(?:\d(?!\d)|\{\d\})",  # names such as C_1
     r"\\begin\{(?:tabular|tabularx|longtable|minipage|figure|table|thebibliography)\*?\}(?:\[[^\]]*\])?(?:\{[^{}]*\})*",
 ]
 
@@ -69,3 +72,26 @@ def stray_numbers(tex, allowed):
     for text in sorted(allowed, key=len, reverse=True):
         tex = re.sub(r"(?<![\w.])" + re.escape(text) + r"(?![\w]|\.\d)", " ", tex)
     return re.findall(r"(?<![A-Za-z\d.])\d[\d,.{}]*\d|(?<![A-Za-z\d.])\d", tex)
+
+
+def snippet(source, what):
+    """A piece of real code for the paper. what is the name of a Python function or class ("Class.method" for a method),
+    shown without its description, or a pair of texts: from the first line that starts with one to the next that starts with the other."""
+    lines = source.splitlines()
+    if isinstance(what, str):
+        nodes = [ast.parse(source)]
+        for name in what.split("."):
+            nodes = [n for n in nodes[0].body if getattr(n, "name", None) == name]
+            if not nodes:
+                raise KeyError(what)
+        node = nodes[0]
+        first = node.body[0]
+        text = range(first.lineno, first.end_lineno + 1) if ast.get_docstring(node) is not None else ()
+        lines = [lines[i - 1] for i in range(node.lineno, node.end_lineno + 1) if i not in text]
+    else:
+        start = next((i for i, x in enumerate(lines) if x.startswith(what[0])), None)
+        end = None if start is None else next((i for i, x in enumerate(lines) if i >= start and x.startswith(what[1])), None)
+        if end is None:
+            raise KeyError(str(what))
+        lines = lines[start : end + 1]
+    return textwrap.dedent("\n".join(lines)) + "\n"

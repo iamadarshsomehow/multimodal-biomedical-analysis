@@ -70,7 +70,27 @@ On the original recordings the same detector finds 1987 and 2595 beats, so our d
 
 ![Gain of both designs, and a real recording with and without clipping](../paper/figures/ecg_circuit.png)
 
-The simulation leaves out part tolerances, chip noise, converter non-linearity and electrode movement.
+## Second simulation: part errors, noise, data link and the AI
+
+Written by `python scripts/ecg_front_end.py FOLDER` into `results/ecg_front_end.json`. The long manuscript explains it with all formulas.
+
+| Question | Answer |
+|---|---|
+| 2,000 imagined boards (1 % resistors, 10 % capacitors), 95 % range | gain 389 to 416, lower corner 0.39 to 0.47 Hz, upper corner 35 to 54 Hz |
+| Noise added by the electronics | 3.2 µV at the electrodes; chip and converter contribute about equally |
+| 100 mV of hum on the body, contacts differing by 20 kΩ | about 10 µV through the chip and 9 µV through the contacts |
+| Data link, one simulated hour with 1 % of packets lost | every other reading in its place; light forced on for 25 % of beats |
+| V beats recognised by the AI (five validation patients) | 92 % on the recording, 83 % behind the circuit, 93 % once the filter delays are undone |
+| Beats called unusual by the quality check behind the circuit | 63 to 100 %, although the answers were as good as before |
+
+1. **The filter delays slow parts of a beat more than fast ones.** That changes the shape of V beats and costs recognition. `undo_delay` in
+   `front_end.py` takes the delay back. It was found on these same five patients.
+2. **The quality check must learn "normal" from this circuit's own clean signals** before it is used behind it.
+3. **Capacitors of 5 % or better** are worth it in the second stage; its upper corner reacts strongly to them.
+
+The draft programs are in `firmware/`. They were compiled and run on a computer against imitation boards, never on a real board.
+
+The simulation still leaves out converter non-linearity, electrode movement, radio noise and amplifiers at their limits.
 
 ## Wiring
 
@@ -131,5 +151,4 @@ laptop must show a gap as missing signal, not join the pieces.
 
 ## Not known until it is built
 
-Real noise and hum, part tolerances, the module's true component values, how the AI does on this circuit's
-signal, and how often the loose-electrode signal gives false alarms.
+Real noise and hum, the module's true component values, how the AI does on a real signal from this circuit, and how often the loose-electrode signal gives false alarms.

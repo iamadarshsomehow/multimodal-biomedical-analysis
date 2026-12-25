@@ -24,6 +24,12 @@ Each input has a table with one row per level. A row pools all damage types of t
 \end{tabular}
 \end{table}
 
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{every_xray.pdf}
+\caption{Every kind of damage at level 4, on one training X-ray~\citep{Kermany2018}.}
+\label{fig:everyxray}
+\end{figure}
+
 \paragraph{Accuracy.} On the \val{xray.n_test|int} clean test images, a single network was right in \val{xray.levels.0.accuracy|pct1}~\% of cases. The share fell to \val{xray.levels.1.accuracy|pct1}~\% already at level~1 and to \val{xray.levels.5.accuracy|pct1}~\% at level~5 (Table~\ref{in:tab:xray}). The two classes did not start equal. On clean images the networks found \val{xray.accuracy.clean_by_class.1|pct1}~\% of the pneumonia cases but only \val{xray.accuracy.clean_by_class.0|pct1}~\% of the normal ones. The results file splits accuracy by class for clean images only. It does give balanced accuracy, the mean of the two class accuracies, for damaged images too: it fell from \val{xray.accuracy.clean_balanced|pct1} to \val{xray.accuracy.damaged_balanced|pct1}~\%, a larger drop than in plain accuracy. The errors added by damage are therefore unevenly spread over the two classes.
 
 The odds of a mistake were \val{xray.accuracy.mistake_odds_ratio|f2} times as high on damaged images as on clean ones. The damage types differ widely in how much they contribute. At level~5 the four noise types leave the accuracy at about \val{xray.kinds.gaussian_noise.5.accuracy|pct0}~\%, which is the share of pneumonia images in the test set. JPEG compression (\val{xray.kinds.jpeg.5.accuracy|pct0}~\%), pixelation (\val{xray.kinds.pixelate.5.accuracy|pct0}~\%) and darkening (\val{xray.kinds.brightness_down.5.accuracy|pct0}~\%) come close to this. At the other end, a higher contrast left \val{xray.kinds.contrast_up.5.accuracy|pct0}~\% right at its strongest setting, a gamma above one \val{xray.kinds.gamma_up.5.accuracy|pct0}~\% and brightening \val{xray.kinds.brightness_up.5.accuracy|pct0}~\%. The weakest blur even gave \val{xray.kinds.gaussian_blur.1.accuracy|pct1}~\%, above the clean value. The noise types also differ from the rest in their timing: they take their toll at level~1 and have little left to take afterwards, whereas most other types lose accuracy more gradually.
@@ -100,6 +106,12 @@ Within single settings, recipe B was better than confidence in only one of the \
 \end{tabular}
 \end{table}
 
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{every_ultrasound.pdf}
+\caption{Every kind of damage at level 4, on one training image~\citep{GomezFlores2024}.}
+\label{fig:everyultrasound}
+\end{figure}
+
 \paragraph{Accuracy.} The ultrasound networks were right in \val{ultrasound.levels.0.accuracy|pct1}~\% of the \val{ultrasound.n_test|int} clean test images and in \val{ultrasound.levels.5.accuracy|pct1}~\% at level~5 (Table~\ref{in:tab:us}). Benign lumps were recognised in \val{ultrasound.accuracy.clean_by_class.0|pct1}~\% of clean cases and malignant ones in \val{ultrasound.accuracy.clean_by_class.1|pct1}~\%. Balanced accuracy fell from \val{ultrasound.accuracy.clean_balanced|pct1} to \val{ultrasound.accuracy.damaged_balanced|pct1}~\% under damage.
 
 One damage type stands apart. Pixelation took accuracy to \val{ultrasound.kinds.pixelate.1.accuracy|pct0}~\% at level~1 and to \val{ultrasound.kinds.pixelate.5.accuracy|pct1}~\% at level~5. Since 315 of the test images are benign, calling every image benign would have done better than this. After pixelation, the lowest values at level~5 came from JPEG compression (\val{ultrasound.kinds.jpeg.5.accuracy|pct0}~\%), motion blur (\val{ultrasound.kinds.motion_blur.5.accuracy|pct0}~\%) and reduced contrast (\val{ultrasound.kinds.contrast_down.5.accuracy|pct0}~\%). Brightening (\val{ultrasound.kinds.brightness_up.5.accuracy|pct0}~\%) and speckle (\val{ultrasound.kinds.speckle_noise.5.accuracy|pct0}~\%) cost the least. The speckle result matters, because speckle is the noise that ultrasound naturally has, and the networks had learned from images that all carry some of it. We cannot tell from this test whether that is why added speckle did so little.
@@ -138,6 +150,12 @@ One damage type stands apart. Pixelation took accuracy to \val{ultrasound.kinds.
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{every_ecg.pdf}
+\caption{Every kind of damage at level 4, on five seconds of training record 119~\citep{MITDB}. The second beat is a V beat.}
+\label{fig:everyecg}
+\end{figure}
 
 \paragraph{Accuracy.} On the \val{ecg.n_test|int} clean test beats the networks were right in \val{ecg.levels.0.accuracy|pct1}~\% of cases, and at level~5 in \val{ecg.levels.5.accuracy|pct1}~\% (Table~\ref{in:tab:ecg}). Levels~1 and~2 cost almost nothing. Under damage, balanced accuracy over the three classes fell from \val{ecg.accuracy.clean_balanced|pct1} to \val{ecg.accuracy.damaged_balanced|pct1}~\%. At level~5, electrode motion left \val{ecg.kinds.electrode_motion.5.accuracy|pct0}~\% right, signal gaps \val{ecg.kinds.dropout.5.accuracy|pct0}~\%, the coarse converter \val{ecg.kinds.coarse_adc.5.accuracy|pct0}~\% and muscle noise \val{ecg.kinds.muscle.5.accuracy|pct0}~\%. Baseline drift (\val{ecg.kinds.baseline_wander.5.accuracy|pct1}~\%) and mains hum (\val{ecg.kinds.mains_hum.5.accuracy|pct1}~\%) cost nothing: both figures were even slightly higher than on clean beats. The input filter is built to weaken both, but we did not test how much of the result it explains.
 
