@@ -1,4 +1,4 @@
-\begin{thebibliography}{24}
+\begin{thebibliography}{28}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -153,6 +153,45 @@ Chuan Guo, Geoff Pleiss, Yu~Sun, and Kilian~Q. Weinberger.
 \newblock In \emph{Proceedings of the 34th International Conference on Machine
   Learning}, volume~70 of \emph{PMLR}, pages 1321--1330, 2017.
 \newblock URL \url{https://proceedings.mlr.press/v70/guo17a.html}.
+
+\bibitem[Nagy et~al.(2022)Nagy, Janisch, Hr{\v{z}}i{\'c}, Sorantin, and
+  Tschauner]{Nagy2022}
+Eszter Nagy, Michael Janisch, Franko Hr{\v{z}}i{\'c}, Erich Sorantin, and
+  Sebastian Tschauner.
+\newblock {A pediatric wrist trauma X-ray dataset (GRAZPEDWRI-DX) for machine
+  learning}.
+\newblock \emph{Scientific Data}, 9:\penalty0 222, 2022.
+\newblock \doi{10.1038/s41597-022-01328-z}.
+
+\bibitem[Wasserthal et~al.(2023)Wasserthal, Breit, Meyer, Pradella, Hinck,
+  Sauter, Heye, Boll, Cyriac, Yang, Bach, and Segeroth]{Wasserthal2023}
+Jakob Wasserthal, Hanns-Christian Breit, Manfred~T. Meyer, Maurice Pradella,
+  Daniel Hinck, Alexander~W. Sauter, Tobias Heye, Daniel~T. Boll, Joshy Cyriac,
+  Shan Yang, Michael Bach, and Martin Segeroth.
+\newblock {TotalSegmentator: Robust Segmentation of 104 Anatomic Structures in
+  CT Images}.
+\newblock \emph{Radiology: Artificial Intelligence}, 5\penalty0 (5):\penalty0
+  e230024, 2023.
+\newblock \doi{10.1148/ryai.230024}.
+
+\bibitem[Burgos-Artizzu et~al.(2020)Burgos-Artizzu, Coronado-Guti{\'e}rrez,
+  Valenzuela-Alcaraz, Bonet-Carne, Eixarch, Crispi, and
+  Gratac{\'o}s]{BurgosArtizzu2020}
+Xavier~P. Burgos-Artizzu, David Coronado-Guti{\'e}rrez, Brenda
+  Valenzuela-Alcaraz, Elisenda Bonet-Carne, Elisenda Eixarch, Fatima Crispi,
+  and Eduard Gratac{\'o}s.
+\newblock {Evaluation of deep convolutional neural networks for automatic
+  classification of common maternal fetal ultrasound planes}.
+\newblock \emph{Scientific Reports}, 10:\penalty0 10200, 2020.
+\newblock \doi{10.1038/s41598-020-67076-5}.
+
+\bibitem[Wagner et~al.(2020)Wagner, Strodthoff, Bousseljot, Kreiseler, Lunze,
+  Samek, and Schaeffter]{Wagner2020}
+Patrick Wagner, Nils Strodthoff, Ralf-Dieter Bousseljot, Dieter Kreiseler,
+  Fatima~I. Lunze, Wojciech Samek, and Tobias Schaeffter.
+\newblock {PTB-XL, a large publicly available electrocardiography dataset}.
+\newblock \emph{Scientific Data}, 7:\penalty0 154, 2020.
+\newblock \doi{10.1038/s41597-020-0495-6}.
 
 \bibitem[Traub et~al.(2024)Traub, Bungert, L{\"u}th, Baumgartner, Maier-Hein,
   Maier-Hein, and J{\"a}ger]{Traub2024}

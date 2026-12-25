@@ -1,7 +1,7 @@
 \subsection{Other ways to read the result}\label{sec:otherreadings}
 Our description of the result is not the only one that fits. We list the strongest objections we know, with what our data say about each.
 
-\paragraph{The check is only a noise detector for networks that never saw noise.} This is the simplest reading of the X-ray and CT results, and our data support it more than they contradict it. The gains vanish when noise is taken out of the mix (Table~\ref{tab:families}). If training with noise removes the silent failures, the check may lose its use on images. The remedy would then be better training and not a better light. Round two tests exactly this (Appendix~\ref{app:round2}).
+\paragraph{The check is only a noise detector for networks that never saw noise.} This is the simplest reading of the X-ray and CT results of round one, and our data support it. The gains vanish when noise is taken out of the mix (Table~\ref{tab:families}). In round two, networks that had practised on noise gained nothing from the check and were harmed by it (Section~\ref{sec:second}). The reading is even too kind to the check: networks that never saw noise did not gain either on the new data. The remedy is better training and not a better light.
 
 \paragraph{The verdict depends on our list of damage.} In the main mix every damage type has the same weight. Four of 13 types are noise. A list with more kinds of noise would probably have made the check look better. A list without noise would have turned the gains on X-ray and CT into small losses (Table~\ref{tab:families}). The mix is a choice and not a fact about hospitals. This is why we show each damage type alone (Figure~\ref{fig:onekind}) and other shares of damaged inputs (Figure~\ref{fig:mix}).
 
@@ -11,7 +11,7 @@ Our description of the result is not the only one that fits. We list the stronge
 
 \paragraph{The networks are not the best possible.} A stronger network makes fewer mistakes and may fail in other ways. The committee of five shows how much this can matter: with plain confidence it had a lower AUGRC than a single network on every input. The effort for a quality check could also go into better networks.
 
-\paragraph{Luck.} Five networks per input show that luck in training is not small (Table~\ref{tab:luck}). The direction was the same for all five networks on X-ray, ultrasound and ECG, but the size was not.
+\paragraph{Luck.} Five networks per input show that luck in training is not small (Table~\ref{tab:luck}), which is why round two trained 10 to 15 per group. The direction was the same for all five networks on X-ray, ultrasound and ECG, but the size was not.
 
 \subsection{What the measure does not see}\label{sec:measurelimits}
 AUGRC treats every mistake alike. In medicine they are not alike. A missed pneumonia and a false alarm for pneumonia have different consequences, and a mistake about an organ's name has none in our test. A light tuned for a real task would have to weigh them, and doctors would have to set the weights.
@@ -21,7 +21,7 @@ AUGRC also averages over every possible limit, from a light that never comes on 
 Last, the measure ends where the person begins. It assumes that a flagged input is handed over and leaves open what happens then. A doctor may agree with the light too quickly or ignore it, and a study found that a silent AI can itself lead to missed findings~\citep{Jabbour2025}. We make no statement about how people would use such a light.
 
 \subsection{A trial that a developer can run}\label{sec:trial}
-The most practical lesson is a procedure and not a formula. Whoever wants to add a quality check to a classifier can test it with the data already at hand. The steps below follow what we did and what we would now do differently. We have not yet shown that such a trial predicts the result on new data; that is the main question of round two.
+The most practical lesson is a procedure and not a formula. Whoever wants to add a quality check to a classifier can test it with the data already at hand. The steps below follow what we did and what we would now do differently. Round two tested the core of it on new data. The trial foresaw the direction of nearly every clear effect, but following its advice was no better than never using the check (Section~\ref{sec:second}). So the trial is worth running only for someone who already has a reason to want a check.
 \begin{enumerate}
 \item \textbf{Write the rules first.} Fix the scores, the main measure, the smallest change that matters and the words for each outcome before looking at any test result.
 \item \textbf{Collect the damage that really occurs.} Ask the people who take the images or record the signals what goes wrong, and imitate it at several strengths. Include damage that looks bad and is harmless, because this is where a check does harm.
@@ -29,9 +29,15 @@ The most practical lesson is a procedure and not a formula. Whoever wants to add
 \item \textbf{Look at accuracy first.} Plot the accuracy lost against the share of inputs that the check would flag, as in Figure~\ref{fig:why}. Points at the top left are future false alarms.
 \item \textbf{Compare the light with and without the check} at an equal share of flagged inputs, and with AUGRC. Look at each damage type alone as well as at the mix.
 \item \textbf{Add simple rivals.} Familiarity needs no knowledge of the damage, and it did as well as our check or better on X-ray and CT. A committee needs only more computing.
-\item \textbf{Repeat with newly trained networks.} Five were too few for a firm answer.
+\item \textbf{Repeat with newly trained networks.} Five were too few for a firm answer; with 10 to 15, the answer was clear.
 \item \textbf{Leave the check out if it does not help.} It can still be useful as a separate message to the person at the machine.
 \end{enumerate}
 
 \subsection{What would change our mind}\label{sec:changemind}
-A study should say what would prove it wrong. Three findings would do so. If networks trained with noise still gained clearly from the check on fresh data, the objection that it only patches a weak network would fail. If the check helped on ECG recordings that are poor by nature, our negative ECG result would be a product of artificial damage. And if a trial on a developer's own damaged inputs did not predict the result on the test set, our practical advice would be wrong. The second study is built so that each of these can happen (Appendix~\ref{app:round2}).
+A study should say what would prove it wrong. Before round two we named three findings that would do so. Here they are, with what happened.
+\begin{enumerate}
+\item \emph{Networks trained with noise still gain clearly from the check on fresh data.} They did not; the check harmed them. The objection that the check only patches a weak network stands.
+\item \emph{The check helps on ECG recordings that are poor by nature.} It made no useful difference. Our negative ECG result is thus not only a product of artificial damage.
+\item \emph{A trial on a developer's own damaged inputs does not predict the result on the test set.} The answer is mixed. The trial foresaw nearly every clear direction, but its advice did not pay on average. We have weakened our practical advice for this reason.
+\end{enumerate}
+Round two also showed something that we had not listed: the gains of round one did not come back even for networks trained in the same way. A clear gain on several new tasks, or on scans that are poor by nature, would change our mind again.

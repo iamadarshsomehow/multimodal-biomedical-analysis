@@ -1,0 +1,42 @@
+{
+ "xray": {
+  "clean": {
+   "change": 0.137,
+   "sure_mistakes_damaged": 0.17468598245243636
+  },
+  "noise": {
+   "change": 0.7014,
+   "sure_mistakes_damaged": 0.15153463611203238
+  }
+ },
+ "ct": {
+  "clean": {
+   "change": 0.1043,
+   "sure_mistakes_damaged": 0.0967180385216204
+  },
+  "noise": {
+   "change": 3.3623,
+   "sure_mistakes_damaged": 0.12516440625153483
+  }
+ },
+ "ultrasound": {
+  "clean": {
+   "change": 0.3283,
+   "sure_mistakes_damaged": 0.3097585864941744
+  },
+  "noise": {
+   "change": 0.4201,
+   "sure_mistakes_damaged": 0.328041570868508
+  }
+ },
+ "ecg": {
+  "clean": {
+   "change": 0.0889,
+   "sure_mistakes_damaged": 0.2202229156170988
+  },
+  "noise": {
+   "change": 0.1412,
+   "sure_mistakes_damaged": 0.14567476421624706
+  }
+ }
+}

@@ -36,3 +36,14 @@ def test_settings_table_shows_the_settings_of_the_code():
     assert by_name["Gaussian noise"] == ["0.04, 0.05, 0.06, 0.07, 0.08", "0.04, 0.08, 0.12, 0.16, 0.2", "not used"]
     assert by_name["Motion blur"] == ["not used", "not used", "5/5, 9/7, 9/10, 13/10, 17/12"]
     assert len(rows) == 14
+
+
+def test_round_two_gives_a_verdict_only_to_the_planned_tests():
+    change = {"relative": 0.14, "relative_low": 0.06, "relative_high": 0.22, "confidence": 0.026, "verdict": "harms"}
+    box = {"accuracy": {"clean": 0.93, "damaged": 0.8}, "main": change, "groups": {"all other damage": change}, "kinds": {"jpeg": {"trial": 0.0, "measured": -0.6931471805599453}}}
+    two = {"inputs": {n: {"clean": box, "noise": box} for n in tables.INPUTS}}
+    last = {(row[0], row[1]): row[-1] for row in tables.round2(two)[1]}
+    assert last["X-ray", "clean"] == "1: harms" and last["CT", "with noise"] == "4: harms"
+    assert last["Ultrasound", "clean"] == last["ECG", "with noise"] == "not a test"
+    assert tables.round2_groups(two)[1][0] == ["X-ray", "clean", "not used", "not used", "not used", "+14 (+6 to +22)"]
+    assert tables.round2_kinds(two)[1] == [["JPEG"] + ["+0 / -50"] * 8]

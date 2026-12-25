@@ -47,6 +47,13 @@ figures or app.
 | ECG | [MIT-BIH Arrhythmia](https://physionet.org/content/mitdb/) and [Noise Stress Test](https://physionet.org/content/nstdb/) databases | ODC-By 1.0 |
 | ECG, extra training | [SVDB](https://physionet.org/content/svdb/) and [INCART](https://physionet.org/content/incartdb/) | ODC-By 1.0 |
 | Lungs | Montgomery County chest X-rays, courtesy of the US National Library of Medicine | Research use; the images must not be passed on, so none are in this repository |
+| X-ray, round two | [GRAZPEDWRI-DX](https://doi.org/10.6084/m9.figshare.14825193) (Nagy et al. 2022) | The record at figshare names no licence (checked on 25 December 2026). We pass on no images |
+| CT, round two | [TotalSegmentator v2.0.1](https://zenodo.org/records/10047292) | CC BY 4.0; we pass on no images |
+| Ultrasound, round two | [FETAL_PLANES_DB](https://zenodo.org/records/3904280) | CC BY 4.0; we pass on no images |
+| ECG, round two | [PTB-XL v1.0.3](https://physionet.org/content/ptb-xl/1.0.3/) | CC BY 4.0; we pass on no recordings |
+
+The checks for copies and shared patients above concern round one. In round two, the published patient or scan numbers keep every
+patient or scan in one part.
 
 ## Damage compared with the original MedMNIST-C code
 

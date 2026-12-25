@@ -226,7 +226,7 @@ def results():
                      "Same share, with quality": f"{r[k]['scores']['gated']['caught_when_flagging']['20']:.0%}", "Same share, confidence only": f"{r[k]['scores']['calibrated']['caught_when_flagging']['20']:.0%}", "Quality check": m["verdict"]})
     st.dataframe(rows, hide_index=True, width="stretch")
     st.caption("Mistakes caught: on a mix of half clean and half damaged inputs. Same share: mistakes caught when the light may flag exactly 20 % of the inputs, which is the fair comparison. "
-               "The last column holds for the five AIs tested. On X-ray and CT the gain came only from pixel noise, and newly trained AIs could behave differently.")
+               "The last column holds for the five AIs tested. On X-ray and CT the gain came only from pixel noise. A second round with new data and 100 newly trained AIs did not repeat it: there the check harmed on X-ray and CT. So do not take the light in this app as proof that a quality check helps.")
     picture = ROOT / "paper/figures/main_result.png"
     if picture.exists():
         st.image(str(picture), width=760)

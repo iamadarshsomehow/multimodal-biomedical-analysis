@@ -5,7 +5,7 @@ This section describes the whole process, including the use of AI. It was writte
 
 \paragraph{The AI.} The main assistant was Claude Opus 5.6 (Anthropic), used in the Claude Code desktop app on Adarsh's Windows laptop. It could read and write the project files, run programs and search the web. It started 46 helper agents for separate jobs: 22 with Opus 5.6 and 24 with the smaller Sonnet 5.6. The helpers searched for papers and datasets, checked the plan and the code, attacked the finished work, repaired parts of it and drafted some of the longer chapters of the manuscript. Some of them were stopped by usage limits before they could report.
 
-\paragraph{The computers.} The networks were trained and tested on a Tesla T4 graphics processor in the free version of Google Colab, controlled from the laptop. Training the classifiers took about 47 minutes in total. The analysis, the figures, the papers and the demo app ran on the laptop with Python 3.13. The code is kept in a private GitHub repository, which runs the tests automatically after most uploads.
+\paragraph{The computers.} The networks of round one were trained and tested on a Tesla T4 graphics processor in the free version of Google Colab, controlled from the laptop. Training the classifiers took about 47 minutes in total. For round two Colab had no free processor, so the same code ran in private notebooks on Kaggle, also free and also on T4 processors. Training its 100 networks took about two hours of processor time. The analysis, the figures, the papers and the demo app ran on the laptop with Python 3.13. The code is kept in a private GitHub repository, which runs the tests automatically after most uploads.
 
 \begin{table}[ht]\centering\small
 \caption{The process step by step.}
@@ -23,11 +23,12 @@ This section describes the whole process, including the use of AI. It was writte
 7. Writing & Wrote the drafts, the figures and the app & Set the form: a repository, a short paper and a long manuscript \\
 8. Review & Five helpers attacked the papers, the app and the code and returned a ranked list of faults & Ordered this review, then chose to fix the faults and to prepare a second round with noise in training \\
 9. Correction & Corrected claims, tests and app; added the error bars for the luck of training & Approved the plan of round two and its time stamp; asked for this section and for a longer manuscript \\
+10. Round two & Trained 100 networks overnight, time-stamped the trial's advice, opened the new test data once, checked the result with a second program and rewrote the conclusions & Asked for the larger second round, found the free processor time on Kaggle and connected the account \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{What went wrong.} The first drafts claimed too much. The review showed that the shares of caught mistakes were compared unfairly, that a claim about better recipes was false, that two sources were described wrongly, and that the luck of training was missing from the error bars. These points are corrected here. Round two could not be trained yet, because no free graphics processor was available.
+\paragraph{What went wrong.} The first drafts claimed too much. The review showed that the shares of caught mistakes were compared unfairly, that a claim about better recipes was false, that two sources were described wrongly, and that the luck of training was missing from the error bars. These points are corrected here. Round two then showed that the main positive result of round one did not hold on new data. One item of its plan, a second look at the old test sets, was left out for lack of time.
 
 \paragraph{Responsibility.} The AI wrote almost all of the code and the first drafts of the text and figures, and it suggested how to read the results. It can make mistakes that sound convincing. The authors must therefore check and approve the final text, and they take full responsibility for it~\citep{ICMJE2026}. The AI is not an author.
 

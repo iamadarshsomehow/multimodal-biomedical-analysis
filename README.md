@@ -12,25 +12,32 @@ when its input is of poor quality.
 > **Not for clinical use.** This is research and teaching software, not a medical device. Never use it to diagnose or
 > treat anyone, and never enter a real patient's data.
 
-**Read:** [short paper](paper/short.pdf) (7 pages) · [long manuscript](paper/manuscript.pdf) (56 pages) · [rules fixed before the test](docs/protocol.md) · [model card](docs/model_card.md) · [data report](docs/data_report.md)
+**Read:** [short paper](paper/short.pdf) (8 pages) · [long manuscript](paper/manuscript.pdf) (62 pages) · rules fixed before each test: [round one](docs/protocol.md), [round two](docs/protocol_2.md) · [model card](docs/model_card.md) · [data report](docs/data_report.md)
 
 ## The result
 
-| Input | Did the quality check help the five AIs we tested? |
-|---|---|
-| X-ray | **Yes**, but only against pixel noise |
-| CT | **Yes**, but only against pixel noise |
-| Ultrasound | **No** useful difference, or harm, depending on the recipe |
-| ECG | **No**, it made the light worse |
+**A quality check should not be added to a medical AI by default.** It looked good in our first round and failed when we repeated the test on new data.
 
-![Change in the risk of a missed mistake for each input](paper/figures/main_result.png)
+| Input | Round one: five AIs, none trained with noise | Round two: new data, 100 new AIs |
+|---|---|---|
+| X-ray | Helped, but only against pixel noise | **Harmed**, most of all for AIs trained with noise |
+| CT | Helped, but only against pixel noise | **Harmed**, most of all for AIs trained with noise |
+| Ultrasound | No useful difference, or harm | Risk went up (not a planned test) |
+| ECG | Harmed | **No useful difference** on recordings with natural noise |
 
-- **It is no safety feature to add blindly.** Test it for each AI and each kind of input.
-- **Not certain for a new AI.** With only five training runs, no result is certain for a newly trained AI.
-- **Our AIs never practised on noise.** The gains might vanish for AIs that did. Round two tests this.
+![Recipe B in both rounds](paper/figures/two_rounds.png)
+
+- **Why the gain vanished:** the check helps only when an AI is wrong *and* sure of itself. The new AIs became unsure when a
+  picture was too poor, so the check mostly added false alarms.
+- **What worked better:** letting the AI practise on noisy inputs. It lowered the risk of a missed mistake with almost no loss of
+  accuracy on clean inputs. This was not one of the planned tests.
+- **A small trial** on your own damaged inputs foresaw nearly every clear effect. But following its advice was no better than never
+  using the check.
 
 <details>
-<summary><b>All numbers</b>, with an explanation of the columns</summary>
+<summary><b>All numbers of round one</b>, with an explanation of the columns</summary>
+
+![Main result of round one](paper/figures/main_result.png)
 
 We compare two ways to add the quality check with a light that uses only how sure the AI is:
 
@@ -90,8 +97,8 @@ flowchart LR
   L -- on --> D[Answer is withheld, a doctor reads the input]
 ```
 
-1. We trained five AIs for each input on public data.
-2. We damaged the test inputs on purpose, in up to 13 ways and at five strengths.
+1. We trained AIs for each input on public data: five in round one, 20 to 30 in round two, half of these with noise.
+2. We damaged the test inputs on purpose, in up to 13 ways and at three to five strengths.
 3. We counted which light catches more of the AI's mistakes. The rules were fixed before the test data were opened, and the
    result is reported whichever way it falls.
 
@@ -104,8 +111,9 @@ Examples from the training data of [Kermany et al.](https://doi.org/10.1016/j.ce
 
 | Part | State |
 |---|---|
-| Round one: test, papers and demo app | Done, as drafts |
-| Round two: AIs trained with noise, four new datasets | [Rules](docs/protocol_2.md) fixed and time-stamped before the data were downloaded. No results yet |
+| Both rounds, papers and demo app | Done, as drafts |
+| Rules of round two | [Time-stamped](docs/protocol_2.md) before the data were downloaded; the trial's [advice](docs/calls.json) before any test input was scored |
+| Reading and approval by both authors | Still open |
 | ECG hardware | [Designed and simulated](docs/ecg_circuit.md), not built |
 | Test with doctors | Not done |
 
@@ -114,7 +122,8 @@ Examples from the training data of [Kermany et al.](https://doi.org/10.1016/j.ce
 | You want to | Does it work today? |
 |---|---|
 | Read the papers, rules and results | Yes |
-| Rebuild every number, table and figure from the saved predictions | Yes, on a laptop (level 1 below) |
+| Rebuild every number, table and figure of round one from the saved predictions | Yes, on a laptop (level 1 below) |
+| Rebuild round two's analysis | Not from this repository alone. Its network outputs (144 MB) are not included; its [results](results/results_2.json) are |
 | Use the demo app | Only if you have our trained models. They cannot be downloaded at present |
 | Repeat everything from the public data | Not in one go. Some steps are missing (level 2 below) |
 

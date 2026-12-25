@@ -26,10 +26,11 @@ The fixed rules are in [protocol.md](protocol.md). What happened on each day is 
 
 ## Round two
 - [x] Rules written, committed and time-stamped before any new data were downloaded: [protocol_2.md](protocol_2.md)
-- [ ] Prepare the four new datasets
-- [ ] Train the clean and the noise versions
-- [ ] Run the trial on validation data; commit and time-stamp its advice (`docs/calls.json`)
-- [ ] Open the new test inputs, run the six tests and add the results to the papers
+- [x] Prepare the four new datasets
+- [x] Train the clean and the noise versions
+- [x] Run the trial on validation data; commit and time-stamp its advice (`docs/calls.json`)
+- [x] Open the new test inputs, run the six tests and add the results to the papers
+- [ ] The noise version on the old test sets (a second look, no verdict): left out for lack of time
 
 ## Must appear in the papers
 - Credit Steinmetz et al. 2026 first. Credit Sathvik et al. 2026, who already tested confidence with signal quality on ECG

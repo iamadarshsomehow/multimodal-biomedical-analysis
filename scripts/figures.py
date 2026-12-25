@@ -53,6 +53,34 @@ def main_result():
     look.save(fig, OUT, "main_result")
 
 
+def two_rounds():
+    """Recipe B in both rounds. Error bars count new patients and new training runs in every row (95 %)."""
+    one, two = (json.loads((ROOT / f"results/{f}.json").read_text(encoding="utf-8")) for f in ("training_luck", "results_2"))
+    sets = (("round one, trained without noise", GREY, 0.24, lambda n: one[n]["95"]), ("round two, trained without noise", BLUE, 0, lambda n: two["inputs"][n]["clean"]["main_95"]),
+            ("round two, trained with noise", ORANGE, -0.24, lambda n: two["inputs"][n]["noise"]["main_95"]))
+    fig, ax = plt.subplots(figsize=(WIDTH, 3.1), layout="constrained")
+    ax.axvspan(-10, 10, color="#efefef", lw=0)
+    ax.axvline(0, color=AXIS, lw=1)
+    rows, edge = list(USED)[::-1], 150
+    for label, colour, shift, get in sets:
+        ax.plot([], [], "o-", color=colour, ms=6, label=label)
+        for i, n in enumerate(rows):
+            m = get(n)
+            low, mid, high = (100 * m[c] for c in ("relative_low", "relative", "relative_high"))
+            if mid > edge:  # far outside the picture: say so instead of stretching the axis
+                ax.annotate(f"{mid:+.0f} % ({low:+.0f} to {high:+.0f}) \u2192", (edge - 2, i + shift), ha="right", va="center", fontsize=7.5, color=INK)
+                continue
+            ax.plot([low, high], [i + shift] * 2, color=colour, lw=2)
+            ax.plot(mid, i + shift, "o", color=colour, ms=6.5, mec="white", mew=1.1)
+    ax.set(yticks=range(len(rows)), yticklabels=[NAMES[n] for n in rows], ylim=(-0.5, len(rows) - 0.5), xlim=(-70, edge), xlabel="Change in the risk of a missed mistake with recipe B (%)")
+    ax.tick_params(axis="y", labelcolor=INK, length=0)
+    ax.grid(axis="y", visible=False)
+    ax.legend(ncols=3, loc="lower left", bbox_to_anchor=(-0.02, 1.0), borderaxespad=0.2, columnspacing=1.2, handlelength=1.6)
+    ax.annotate("\u2190 quality check helps", (0, -0.23), xycoords="axes fraction", fontsize=7.5, color=SOFT)
+    ax.annotate("quality check harms \u2192", (1, -0.23), xycoords="axes fraction", fontsize=7.5, color=SOFT, ha="right")
+    look.save(fig, OUT, "two_rounds")
+
+
 def levels():
     fig, axes = panels(2, 3.4, sharex=True, sharey="row")
     show = {"calibrated": ("confidence alone", GREY), "gated": ("recipe B", BLUE), "quality": ("quality alone", YELLOW)}
@@ -239,7 +267,7 @@ def gallery(folder):
 GALLERY_ULTRASOUND = 144
 
 if __name__ == "__main__":
-    for draw in (main_result, levels, damage_map, one_kind, why, mix, all_scores, calibration):
+    for draw in (main_result, two_rounds, levels, damage_map, one_kind, why, mix, all_scores, calibration):
         draw()
     if "lungs" in R:
         lungs()

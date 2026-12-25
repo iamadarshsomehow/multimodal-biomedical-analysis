@@ -1,5 +1,5 @@
 % =======================================================================================
-\section{Results}\label{sec:results}
+\section{Results of round one}\label{sec:results}
 % =======================================================================================
 \subsection{How good are the AIs?}
 Table~\ref{tab:accuracy} shows the accuracy on the test inputs. All AIs beat the simple method on clean inputs, and all lose accuracy under damage.
@@ -54,7 +54,7 @@ The fair comparison lets every score flag the same share (last column, and Table
 The limit was meant to flag 10~\% of clean inputs. With confidence alone it flagged \val{xray.scores.calibrated.alarm.flagged_clean|pct0}~\% of clean X-ray test images, \val{ct.scores.calibrated.alarm.flagged_clean|pct0}~\% of CT images, \val{ultrasound.scores.calibrated.alarm.flagged_clean|pct0}~\% of ultrasound images and \val{ecg.scores.calibrated.alarm.flagged_clean|pct0}~\% of heartbeats. A limit set on one set of clean data did not carry over exactly to the next.
 
 \subsection{The luck of training}\label{sec:luck}
-Our fixed error bars describe new patients for the same five networks. But the five networks differ only in their random seed, and their gains differed a lot (Table~\ref{tab:luck}). After the test we therefore added a second error bar that counts this luck too: the variance over patients plus the leave-one-out variance over the five training runs, with four degrees of freedom. At the strict level, all four results are then unclear. At 95~\%, the check still helps on X-ray and harms on ECG, CT touches zero, and ultrasound shows no useful difference. Five training runs are too few to promise that a newly trained network would behave the same way.
+Our fixed error bars describe new patients for the same five networks. But the five networks differ only in their random seed, and their gains differed a lot (Table~\ref{tab:luck}). After the test we therefore added a second error bar that counts this luck too: the variance over patients plus the leave-one-out variance over the five training runs, with four degrees of freedom. At the strict level, all four results are then unclear. At 95~\%, the check still helps on X-ray and harms on ECG, CT touches zero, and ultrasound shows no useful difference. Five training runs are too few to promise that a newly trained network would behave the same way, and in round two new networks indeed behaved differently (Section~\ref{sec:second}).
 
 \begin{table}[t]\centering\small
 \caption{Recipe B: change in AUGRC (\%) with error bars for new patients only (our fixed rule), and for new patients and new training runs (added after the test).}
@@ -62,7 +62,7 @@ Our fixed error bars describe new patients for the same five networks. But the f
 \end{table}
 
 \subsection{Why it helps in one place and harms in another}\label{sec:why}
-In our reading, a quality check helps if the inputs that \emph{look} bad are also the ones on which the AI \emph{is} bad, and if the AI does not already know it. This reading and the comparisons in this section came after the test set was opened. They describe our results and still have to be tested on new data.
+In our reading, a quality check helps if the inputs that \emph{look} bad are also the ones on which the AI \emph{is} bad, and if the AI does not already know it. This reading and the comparisons in this section came after the test set was opened. They describe the results of round one; Section~\ref{sec:second} reports what happened on new data.
 
 \paragraph{Only pixel noise paid off.} Figure~\ref{fig:onekind} mixes clean inputs with one damage type at a time. On X-ray and CT, the quality check gained noticeably only on the four noise types. Table~\ref{tab:families} repeats the main comparison with noise alone and with everything else. With noise, recipe B changed AUGRC by \val{xray.families.noise.gated.relative|+pct0}~\% on X-ray and \val{ct.families.noise.gated.relative|+pct0}~\% on CT. With all other damage together it changed AUGRC by \val{xray.families.other.gated.relative|+pct0}~\% and \val{ct.families.other.gated.relative|+pct0}~\%, a small loss. The verdict ``helps'' in Table~\ref{tab:main} thus rests on noise being four of the 13 damage types in our mix. On ultrasound, speckle had the opposite effect: it cost the AI little, and the check raised AUGRC by \val{ultrasound.families.noise.gated.relative|pct0}~\%. So the result depends on what the damage does to the AI, not on its name.
 

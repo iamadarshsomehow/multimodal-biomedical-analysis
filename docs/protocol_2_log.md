@@ -31,3 +31,15 @@ open and are fixed here, before any picture or signal was opened:
 - **Machine** (evening, before any network was trained): Colab had no free graphics processor, so preparation, training and
   scoring run on Kaggle, also on T4 processors. Code, settings and random seeds stay the same. The two datasets of a job
   run side by side, each on its own processor. The test files stay on Kaggle and stay closed until the calls are fixed.
+
+## After the test
+
+Added on 25 December 2026. `docs/calls.json` holds the checksum of this log as it was before the test, so an exact check needs
+the version in commit 4fca488.
+
+- **The order was kept.** The calls were committed and time-stamped at 22:19 on 24 December; the one-time test job was
+  sent at 22:20. All networks, test files and rules matched their checksums.
+- **Entry check:** all eight cases passed the first part. Noise training failed the second part on ECG only.
+- **Left out for lack of time:** the noise version on the old test sets (a second look without a verdict). This departs from the rules.
+- **Added after the test:** `scripts/check_round2.py`, a second program that repeats the main changes and counts the mistakes
+  made with a confidence of at least 90 %. Also added: the comparison of plain confidence with and without noise training.

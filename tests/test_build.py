@@ -17,7 +17,8 @@ def analysis_finds(tmp_path, monkeypatch):
     (tmp_path / "results/predictions.json").write_text("{}")
     results = tmp_path / "results/results.json"
     results.write_bytes(STORED)
-    (tmp_path / "results/training_luck.json").write_bytes(b"{}")
+    for name in ("training_luck", "results_2", "round2_check"):
+        (tmp_path / f"results/{name}.json").write_bytes(b"{}")
     monkeypatch.setattr(build, "ROOT", tmp_path)
     monkeypatch.setattr(build, "RESULTS", results)
     for step in ("write_tables", "write_readme", "papers"):

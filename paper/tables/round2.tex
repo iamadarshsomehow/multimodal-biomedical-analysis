@@ -1,0 +1,17 @@
+\begin{tabular}{lrrrrrrr}
+\toprule
+\textbf{Input} & \textbf{Training} & \begin{tabular}[b]{@{}r@{}}\textbf{Clean}\\\textbf{(\%)}\end{tabular} & \begin{tabular}[b]{@{}r@{}}\textbf{Damaged}\\\textbf{(\%)}\end{tabular} & \begin{tabular}[b]{@{}r@{}}\textbf{AUGRC,}\\\textbf{confidence}\end{tabular} & \begin{tabular}[b]{@{}r@{}}\textbf{Change with}\\\textbf{recipe B (\%)}\end{tabular} & \begin{tabular}[b]{@{}r@{}}\textbf{99.17 \%}\\\textbf{interval}\end{tabular} & \begin{tabular}[b]{@{}r@{}}\textbf{Test and}\\\textbf{verdict}\end{tabular} \\
+\midrule
+X-ray & clean & 93.2 & 80.1 & 26.07 & $+$14 & $+$6 to $+$22 & 1: harms \\
+ & with noise & 93.0 & 89.5 & 13.97 & $+$70 & $+$57 to $+$83 & 3: harms \\
+\addlinespace
+CT & clean & 99.0 & 88.0 & 3.54 & $+$10 & $+$0 to $+$20 & 2: harms \\
+ & with noise & 99.0 & 98.2 & 0.29 & $+$336 & $+$66 to $+$606 & 4: harms \\
+\addlinespace
+Ultrasound & clean & 94.0 & 79.9 & 24.63 & $+$33 & $+$28 to $+$38 & not a test \\
+ & with noise & 93.9 & 87.7 & 15.53 & $+$42 & $+$34 to $+$50 & not a test \\
+\addlinespace
+ECG & clean & 84.3 & 75.8 & 60.61 & $+$9 & $+$6 to $+$12 & not a test \\
+ & with noise & 84.5 & 77.2 & 54.44 & $+$14 & $+$12 to $+$16 & not a test \\
+\bottomrule
+\end{tabular}

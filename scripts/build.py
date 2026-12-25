@@ -60,6 +60,7 @@ def analysis_again():
 def write_tables(r):
     audit = {n: load(ROOT / f"results/audit/{n}.json") for n in ("xray", "ct", "ultrasound", "ecg", "lungs")}
     made = {n: getattr(tables, n)(r) for n in ("main", "alarm", "luck", "accuracy", "scores", "same_share", "ledger", "outside", "sure", "families", "detector", "lungs")}
+    made |= {n: getattr(tables, n)(r["two"]) for n in ("round2", "round2_groups", "round2_kinds")}
     made |= {"data": tables.data(audit), "settings": tables.settings()} | {f"damage_{n}": tables.by_damage(r, n) for n in tables.used(r)}
     out = PAPER / "tables"
     out.mkdir(exist_ok=True)
@@ -128,7 +129,7 @@ def main(options):
         elif analysis_again() != [RESULTS.read_bytes(), (ROOT / "results/training_luck.json").read_bytes()]:
             sys.exit("the new analysis does not match results/results.json or training_luck.json, which were left as they are")
         script(["data_report.py"])
-    r = load(RESULTS) | {"luck": load(ROOT / "results/training_luck.json")}
+    r = load(RESULTS) | {"luck": load(ROOT / "results/training_luck.json"), "two": load(ROOT / "results/results_2.json"), "two_check": load(ROOT / "results/round2_check.json")}
     made = write_tables(r)
     write_readme(made)
     script(["figures.py"], ["model_card.py"])

@@ -153,6 +153,38 @@ def data(audit):
     return head, [[label] + [f"{total(n, p):,}" for p in ("train", "valid", "test")] + [groups.get(n, "unknown" if n != "lungs" else f"{total(n, 'test')} patients")] for n, label in names.items()]
 
 
+VERSION = {"clean": "clean", "noise": "with noise"}
+TEST = {("xray", "clean"): 1, ("ct", "clean"): 2, ("xray", "noise"): 3, ("ct", "noise"): 4}  # round two; the other rows carry no verdict
+
+
+def boxes(two):
+    return [(n, v, two["inputs"][n][v]) for n in INPUTS for v in VERSION]
+
+
+def round2(two):
+    """Round two: the main change for every input and version. Only the planned tests get a verdict."""
+    head = ["Input", "Training", "Clean\n(%)", "Damaged\n(%)", "AUGRC,\nconfidence", "Change with\nrecipe B (%)", "99.17 %\ninterval", "Test and\nverdict"]
+    rows = []
+    for n, v, b in boxes(two):
+        m = b["main"]
+        rows.append([INPUTS[n], VERSION[v], pct(b["accuracy"]["clean"]), pct(b["accuracy"]["damaged"]), k(m["confidence"], 2), pct(m["relative"], 0, True), span(m["relative_low"], m["relative_high"], pct, digits=0, sign=True),
+                     f"{TEST[n, v]}: {m['verdict']}" if (n, v) in TEST else "not a test"])
+    return head, rows
+
+
+def round2_groups(two):
+    head = ["Input", "Training", "Noise used\nin training", "Related noise", "Impulse noise", "All other damage"]
+    cell = lambda m: f"{pct(m['relative'], 0, True)} ({span(m['relative_low'], m['relative_high'], pct, digits=0, sign=True)})" if m else "not used"
+    return head, [[INPUTS[n], VERSION[v]] + [cell(b["groups"].get(g)) for g in ("noise used in training", "related noise", "impulse noise", "all other damage")] for n, v, b in boxes(two)]
+
+
+def round2_kinds(two):
+    """For every damage type: the change in the trial on validation inputs, and the change measured on test inputs."""
+    found = {(n, v): b["kinds"] for n, v, b in boxes(two)}
+    cell = lambda c: f"{pct(2.718281828459045 ** c['trial'] - 1, 0, True)} / {pct(2.718281828459045 ** c['measured'] - 1, 0, True)}" if c else ""
+    return ["Damage"] + [f"{INPUTS[n]}|{VERSION[v]}" for n, v in found], [[KIND[c]] + [cell(b.get(c)) for b in found.values()] for c in KIND if any(c in b for b in found.values())]
+
+
 def latex(table, columns=None):
     """A booktabs table. The first column repeats only when it changes. In a heading, "a|b" puts b under the shared
     heading a, and a line break wraps it."""

@@ -13,7 +13,15 @@
  "short": {
   "18": "part of a dataset name",
   "20": "flagged share fixed in tables.alarm",
-  "70": "LiTS scans behind the CT test part (MedMNIST v2 paper)"
+  "70": "LiTS scans behind the CT test part (MedMNIST v2 paper)",
+  "100": "networks in round two (docs/calls.json)",
+  "2": "round two",
+  "99.17": "level for six tests (protocol_2.md)",
+  "12": "PTB-XL leads (protocol_2.md)",
+  "15": "training runs (protocol_2.md)",
+  "1": "test number",
+  "4": "test number",
+  "6": "test number"
  },
  "methods": {
   "224": "image size",
@@ -178,7 +186,9 @@
  },
  "discussion": {
   "15": "training runs (protocol_2.md)",
-  "1,000": "marked test records, about (data preparation of round two: 1,041)"
+  "1,000": "marked test records, about (data preparation of round two: 1,041)",
+  "100": "networks in round two (docs/calls.json)",
+  "5": "test number"
  },
  "closing": {
   "250": "rupees, sum of the author's estimates",
@@ -201,7 +211,9 @@
   "8": "step number",
   "9": "step number",
   "46": "helper agents (session records)",
-  "24": "helpers with Sonnet 5.6 (session records)"
+  "24": "helpers with Sonnet 5.6 (session records)",
+  "100": "networks in round two (docs/calls.json)",
+  "10": "step number"
  },
  "concepts": {
   "4": "made-up softmax and quality examples",
@@ -283,7 +295,7 @@
   "1,000": "app_data.py reference values",
   "12": "PTB-XL leads (protocol_2.md)",
   "26": "count of tests/test_*.py files",
-  "184": "count of lines beginning def test_ in tests/test_*.py",
+  "185": "count of lines beginning def test_ in tests/test_*.py",
   "2": "round two"
  },
  "round2": {
@@ -311,7 +323,7 @@
   "0.20": "strongest image noise",
   "0.5": "strongest ECG noise",
   "100": "100 networks (scripts/calls.py)",
-  "24": "24 dB",
+  "24": "24 dB; date",
   "48": "4 measures x 12 leads",
   "5,000": "reference inputs",
   "6a": "test name",
@@ -319,7 +331,9 @@
   "99.17": "level for six tests",
   "95": "level",
   "17": "expected bar X-ray (protocol_2.md)",
-  "200": "few-inputs trial"
+  "200": "few-inputs trial",
+  "2026": "date",
+  "20": "share checked again (protocol_2.md)"
  },
  "circuit": {
   "2": "table column span",
@@ -388,7 +402,9 @@
   "0.04": "10 mV / 2^8 = 0.039 mV",
   "2.7": "0.04 * sqrt(0.299^2+0.587^2+0.114^2), grey conversion"
  },
- "moredisc": {},
+ "moredisc": {
+  "15": "training runs (protocol_2.md)"
+ },
  "inputs": {
   "10~\\%": {
    "text": "docs/protocol.md: alarm limit flags 10 % of clean inputs; mixes with 10 % damaged inputs"
@@ -444,5 +460,24 @@
   "0": {
    "text": "level 0 is clean, experiment.py"
   }
+ },
+ "abstract": {
+  "100": "networks in round two (docs/calls.json)",
+  "2": "round two",
+  "99.17": "level for six tests (protocol_2.md)"
+ },
+ "second": {
+  "100": "networks in round two (docs/calls.json)",
+  "2": "round two",
+  "99.17": "level for six tests (protocol_2.md)",
+  "12": "PTB-XL leads (protocol_2.md)",
+  "1": "test number",
+  "4": "test number",
+  "6": "test number",
+  "6a": "test name",
+  "6b": "test name"
+ },
+ "intro": {
+  "100": "networks in round two (docs/calls.json)"
  }
 }
