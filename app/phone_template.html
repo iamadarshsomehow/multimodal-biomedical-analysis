@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Warning light for medical AI</title>
+<style>
+:root{--page:#e9eeed;--card:#fff;--ink:#11201f;--soft:#51625f;--line:#cfd9d7;--act:#0b5c63;--act-ink:#fff;--lamp:#f2741b;--lamp-bg:#fff0e3;--lamp-ink:#8a3a00;--ok:#1a7f49;--ok-bg:#e5f4ea;--odd:#9a6a00;--odd-bg:#fdf4da;--film:#0b1112}
+@media (prefers-color-scheme:dark){:root{--page:#0f1716;--card:#18221f;--ink:#e9f0ee;--soft:#a3b3af;--line:#2f3d39;--act:#6fc3c4;--act-ink:#06201f;--lamp-bg:#3b2110;--lamp-ink:#ffbe8c;--ok:#6fd39a;--ok-bg:#143021;--odd:#efc65a;--odd-bg:#33290d}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.nojs body{padding-bottom:24px}
+main,header{max-width:560px;margin:0 auto;padding:0 16px}
+h1,h2,h3,h4{line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:1.5rem;letter-spacing:-.015em}
+h2{font-size:1.45rem;letter-spacing:-.015em;margin:22px 0 8px}
+h3{font-size:1.06rem;margin:26px 0 6px}
+p{margin:0 0 12px}
+small,.soft{color:var(--soft);font-size:.89rem}
+.banner{background:#8a1c1c;color:#fff;font-weight:600;font-size:.86rem;text-align:center;padding:7px 12px}
+header{padding-top:16px}
+header p{color:var(--soft);margin:4px 0 0}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.js section[hidden]{display:none}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--line);border-radius:12px;padding:4px;margin:0}
+.seg button{border:0;background:none;border-radius:9px;min-height:44px;font-weight:600;padding:0 4px}
+.seg button[aria-pressed=true]{background:var(--act);color:var(--act-ink)}
+fieldset{border:0;padding:0;margin:14px 0 0;min-width:0}
+legend,label.t{display:block;font-weight:600;font-size:.92rem;margin-bottom:6px;padding:0}
+select,input[type=text],input[type=number],textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:9px 12px}
+/* the reading box: film on a dark panel, with a real lamp under it */
+.box{background:var(--film);border-radius:18px;margin:14px 0 0;padding:10px 10px 0;box-shadow:0 0 0 0 transparent;transition:box-shadow .35s}
+.box.on{box-shadow:0 0 0 3px var(--lamp),0 0 34px -4px var(--lamp)}
+.film{display:block;width:100%;aspect-ratio:1;max-height:52vh;object-fit:contain;border-radius:10px}
+svg.film{aspect-ratio:16/10;background:#10191a}
+.lampbar{display:flex;gap:12px;align-items:center;color:#eef4f3;padding:12px 6px 14px}
+.lamp{flex:none;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#56615f,#232c2b 70%);border:2px solid #3b4745}
+.on .lamp{background:radial-gradient(circle at 35% 30%,#ffe2b8,#ff8a2b 45%,#d45400);border-color:#ffb371;box-shadow:0 0 18px 4px #ff7a1a}
+.lampbar b{display:block;font-size:1.05rem;line-height:1.25}
+.lampbar span{font-size:.9rem;color:#b9c7c4}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:12px -2px 0;scrollbar-width:none}
+.thumbs button{flex:none;width:46px;height:46px;padding:0;border-radius:10px;border:2px solid var(--line);background:var(--card);font-weight:700;overflow:hidden}
+.thumbs button[aria-pressed=true]{border-color:var(--act);box-shadow:0 0 0 2px var(--act)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.main{width:100%;min-height:50px;border:0;border-radius:12px;background:var(--act);color:var(--act-ink);font-weight:700;margin-top:14px}
+.quiet{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 14px;font-weight:600}
+.card{border-radius:14px;padding:13px 15px;margin:12px 0;background:var(--card)}
+.card p:last-child{margin:0}
+.card.fool{background:var(--lamp-bg);color:var(--lamp-ink)}.card.good{background:var(--ok-bg);color:var(--ok)}.card.odd{background:var(--odd-bg);color:var(--odd)}
+.card b.big{display:block;font-size:1.12rem;margin-bottom:2px}
+.why{padding-left:20px;margin:6px 0 0}.why li{margin:3px 0}
+.score{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-variant-numeric:tabular-nums}
+.track{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}.track i{display:block;height:100%;background:var(--lamp);width:0;transition:width .4s}
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));z-index:5}
+.nojs nav,.nojs #play,.nojs #report{display:none}
+nav button{border:0;background:none;min-height:54px;border-radius:12px;font-size:.8rem;font-weight:600;color:var(--soft)}
+nav svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{color:var(--act);background:color-mix(in srgb,var(--act) 12%,transparent)}
+.pair{margin:12px 0}.pair h4{font-size:.95rem;margin-bottom:2px}
+.row{display:grid;grid-template-columns:58px 1fr 54px;align-items:center;gap:8px;font-size:.86rem}
+.row span{color:var(--soft)}.row em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.row i{position:relative;height:16px;background:linear-gradient(90deg,transparent calc(42.1% - 1px),var(--soft) calc(42.1% - 1px),var(--soft) 42.1%,transparent 42.1%)}
+.row b{position:absolute;top:2px;bottom:2px;border-radius:2px}.better{background:#2a8f86}.worse{background:var(--lamp)}
+.key{display:flex;gap:16px;font-size:.86rem;color:var(--soft)}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+ol.chain{list-style:none;padding:0;margin:10px 0}ol.chain li{position:relative;padding:0 0 14px 30px}
+ol.chain li:before{content:"";position:absolute;left:5px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--act)}
+ol.chain li:not(:last-child):after{content:"";position:absolute;left:10px;top:20px;bottom:-4px;width:2px;background:var(--line)}
+ol.chain li:last-child:before{background:var(--lamp);box-shadow:0 0 0 4px var(--lamp-bg)}
+ol.chain b{display:block}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.three div{background:var(--card);border-radius:12px;padding:12px 8px;text-align:center;font-size:.84rem;color:var(--soft);line-height:1.3}
+.three b{display:block;font-size:1.5rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.beat{width:100%;display:block;background:var(--card);border-radius:14px;padding:10px}
+.beat polyline{fill:none;stroke-width:2.4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.paper{background:#fff;color:#1c2430;border-radius:14px;padding:18px 16px;margin:16px 0;box-shadow:0 1px 4px #0002}
+.paper h3{border-bottom:1px solid #d5dce4;padding-bottom:4px;margin-top:18px}.paper h3:first-of-type{margin-top:8px}
+.paper .stamp{display:inline-block;font-weight:700;border:2px solid #b3261e;color:#b3261e;border-radius:6px;padding:2px 10px;transform:rotate(-1.5deg)}
+.paper .stamp.done{border-color:#1a7f49;color:#1a7f49}
+.paper img,.paper svg{width:100%;max-width:240px;border-radius:8px;display:block;margin:10px 0;aspect-ratio:auto}
+.paper svg{max-width:none}
+.paper dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}.paper dt{color:#5a6675}.paper dd{margin:0}
+.radio{display:flex;gap:10px;align-items:center;min-height:44px}.radio input{width:20px;height:20px;accent-color:var(--act)}
+.err{color:#c4320a;font-weight:600;min-height:1.5em;margin:8px 0 0}
+footer{color:var(--soft);font-size:.82rem;margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script>document.documentElement.className="js"</script>
+</head>
+<body>
+<div class="banner">{{BANNER}}</div>
+<noscript><style>nav,#play,#report{display:none}</style><div style="background:#fdf4da;color:#5c4000;padding:12px 16px">This preview cannot run the game. Open the file in a browser, for example with “Open with” and then Chrome. You can read the findings below.</div></noscript>
+<main>
+
+<section id="play">
+<h2>Can you fool the AI?</h2>
+<p class="soft">Damage the picture. Try to make the AI wrong <b>while the light stays off</b>.</p>
+<div class="seg" id="inputs" role="group" aria-label="Input"></div>
+<div class="thumbs" id="examples" role="group" aria-label="Example"></div>
+<div class="box" id="box"><div id="film"></div>
+<div class="lampbar" aria-live="polite"><div class="lamp" aria-hidden="true"></div><div><b id="says"></b><span id="light"></span></div></div></div>
+<fieldset><legend>How bad is the damage?</legend><div class="seg" id="levels"></div></fieldset>
+<div style="margin-top:14px"><label class="t" for="kind">Kind of damage</label><select id="kind"></select></div>
+<button class="main" id="reveal">Was the AI right?</button>
+<div id="truth" aria-live="polite"></div>
+<div class="card"><div class="score"><b>Hidden mistakes found</b><span id="found"></span></div><div class="track"><i id="bar"></i></div>
+<p class="soft" style="margin-top:8px" id="hint"></p></div>
+<details class="card"><summary><b>Why is the light on or off?</b></summary><ul class="why" id="why"></ul></details>
+</section>
+
+<section id="report">
+<h2>Draft report</h2>
+<p class="soft">The AI only drafts. When the light is on it stays silent. Nothing is final until a doctor decides. This report is about the case you chose under Play.</p>
+<div class="paper" id="paper"></div>
+<h3>Doctor’s decision</h3>
+<p class="soft">Made-up names only. Nothing you type leaves this phone.</p>
+<label class="t" for="who">Doctor’s name</label><input type="text" id="who" autocomplete="off">
+<fieldset id="decide"><legend>Decision</legend></fieldset>
+<label class="t" for="words" style="margin-top:8px">Doctor’s own words</label><textarea id="words" rows="3"></textarea>
+<p class="err" id="err" role="alert"></p>
+<button class="main" id="sign" style="margin-top:4px">Approve the report</button>
+</section>
+
+<section id="findings">
+<h2>What we found</h2>
+<p>An AI can be wrong and still sound sure. Our idea: switch on a warning light when the AI is unsure <b>or</b> when the picture is poor. We tested it twice, with rules fixed before each test.</p>
+<div class="card fool"><b class="big">The idea did not hold up.</b>It looked good in round one. On new data, with 100 newly trained AIs, it made the light worse on X-ray and CT.</div>
+<h3>Change in the risk of a missed mistake</h3>
+<div class="key"><span><i class="better"></i>better</span><span><i class="worse"></i>worse</span></div>
+{{BARS}}
+<p class="soft">With the quality check, compared with the AI’s own sureness alone. AIs trained without noise. For X-ray and CT, round two was the planned test. In a separate test on ECG recordings with natural noise, the check made no useful difference.</p>
+<h3>Why the gain vanished</h3>
+<p>The check helps only when an AI is wrong <i>and</i> sure of itself. In round one, {{SILENT_ONE}} % of the mistakes on damaged X-rays were made while sure. In round two it was {{SILENT_TWO}} %: those AIs mostly noticed for themselves, and the check added false alarms.</p>
+<h3>What worked better</h3>
+<p>Letting the AI practise on noisy pictures. The risk of a missed mistake fell by:</p>
+<div class="three" style="grid-template-columns:repeat(4,1fr)"><div><b>{{LESS_XRAY}}%</b>X-ray</div><div><b>{{LESS_CT}}%</b>CT</div><div><b>{{LESS_ULTRASOUND}}%</b>Ultra&shy;sound</div><div><b>{{LESS_ECG}}%</b>ECG</div></div>
+<p class="soft">This comparison was not one of the planned tests, and it favours practice on noise, because the test damage was partly of the same kind.</p>
+<div class="card good"><b class="big">The lesson</b>Knowing that a picture is damaged is not the same as knowing that the answer is wrong.</div>
+</section>
+
+<section id="circuit">
+<h2>The ECG circuit</h2>
+<p>A design for a small device that records an ECG and tells the light what it knows. <b>It is designed and simulated. It has not been built or connected to anyone.</b></p>
+<ol class="chain">
+<li><b>Three electrodes</b>Resistors limit any current through the body.</li>
+<li><b>AD8232 amplifier</b>Makes a heartbeat of one thousandth of a volt 400 times larger and removes the steady part.</li>
+<li><b>Arduino Nano</b>Takes 360 readings a second and packs them with a number and a checksum.</li>
+<li><b>ESP32</b>Sends the packets by Wi-Fi.</li>
+<li><b>Laptop</b>Removes mains hum, finds the beats and asks the AI.</li>
+<li><b>Warning light</b>On at once if an electrode is loose or a packet was lost.</li>
+</ol>
+<h3>What the simulation taught us</h3>
+<p>The circuit delays the slow parts of a beat more than the fast ones. That bends the shape of dangerous V beats, and the AI missed more of them. The delay is known, so the laptop can take it back.</p>
+<svg class="beat" viewBox="0 0 320 150" role="img" aria-label="A V beat before the circuit, after it and repaired"><polyline points="{{BEAT_0}}" stroke="#9aa8a5" style="stroke-width:5"/><polyline points="{{BEAT_1}}" stroke="#f2741b"/><polyline points="{{BEAT_2}}" stroke="#2a8f86" stroke-dasharray="6 4"/></svg>
+<div class="key" style="flex-wrap:wrap;margin-top:8px"><span><i style="background:#9aa8a5"></i>recording</span><span><i style="background:#f2741b"></i>after the circuit</span><span><i style="background:#2a8f86"></i>repaired</span></div>
+<div class="three"><div><b>{{V_BEFORE}}%</b>of V beats recognised before</div><div><b>{{V_AFTER}}%</b>behind the circuit</div><div><b>{{V_FIXED}}%</b>after the repair</div></div>
+<p class="soft">Simulated with five patients of a public database. The repair was found and tried on the same five. We also simulated {{BOARDS}} imagined boards with imperfect parts, and calculated that the electronics add only about {{NOISE_UV}} millionths of a volt of noise.</p>
+</section>
+
+<footer>
+<p>{{NOTICE}}</p>
+<p>This page works without internet and sends nothing. The answers were worked out beforehand by one of our trained AIs per input, for examples from validation data, not from the test. Pictures are slightly compressed for the phone; the AI saw the originals. CT is missing because we do not pass on CT images.</p>
+<p>Examples, resized and with damage added by us: X-rays from Kermany et al. 2018 via MedMNIST (CC BY 4.0), ultrasound from BUS-BRA (CC BY 4.0), ECG from the MIT-BIH Arrhythmia and Noise Stress Test Databases on PhysioNet (ODC-By).</p>
+</footer>
+</main>
+<nav aria-label="Pages">
+<button data-go="play"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="6"/><path d="M9 20h6M10 16v4M14 16v4M12 1v1M3 10h1M20 10h1M5 4l1 1M19 4l-1 1"/></svg>Play</button>
+<button data-go="report"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg>Report</button>
+<button data-go="findings"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></svg>Findings</button>
+<button data-go="circuit"><svg viewBox="0 0 24 24"><path d="M2 12h5l2-6 4 13 3-9 1.500 2H22"/></svg>Circuit</button>
+</nav>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},D=JSON.parse($("data").textContent);
+var TITLE={xray:"X-ray",ultrasound:"Ultrasound",ecg:"ECG"},LONG={xray:"Chest X-ray",ultrasound:"Breast ultrasound",ecg:"ECG, single lead"};
+var CLASS={xray:["normal","pneumonia"],ultrasound:["benign","malignant"],ecg:["normal beat","early beat from above the ventricles (S)","early beat from the ventricles (V)"]};
+var KIND={gaussian_noise:"Grainy noise",speckle_noise:"Speckle",shot_noise:"Low X-ray dose",impulse_noise:"Black and white dots",gaussian_blur:"Blur",motion_blur:"Probe or patient moved",brightness_up:"Too bright",brightness_down:"Too dark",contrast_up:"Too much contrast",contrast_down:"Washed out",gamma_up:"Tone shift, darker",gamma_down:"Tone shift, lighter",pixelate:"Low resolution",jpeg:"Squeezed file (JPEG)",baseline_wander:"Breathing drift",muscle:"Muscle tremor",electrode_motion:"Loose electrode",mains_hum:"Mains hum",dropout:"Signal gaps",coarse_adc:"Cheap converter"};
+var S={name:"xray",ex:0,kind:{},level:0},found={},signed=null,shownTruth=false;
+function key(ex,kind,level){return ex+"|"+(level?kind:"")+"|"+level}
+function now(){return D[S.name].cases[key(S.ex,S.kind[S.name],S.level)]}
+function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function hidden(n){var c=D[n].cases,t=D[n].truth,k=0;for(var i in c)if(!c[i].on&&c[i].a!==t[+i.split("|")[0]])k++;return k}
+var total={};Object.keys(TITLE).forEach(function(n){total[n]=hidden(n);S.kind[n]=D[n].kinds[0];found[n]={}});
+S.kind.xray="gaussian_noise";S.kind.ultrasound="speckle_noise";S.kind.ecg="muscle";
+function film(c,alt){
+ if(S.name!=="ecg"){var im=new Image();im.className="film";im.alt=alt;im.src="data:image/webp;base64,"+c.p;return im}
+ var clean=D.ecg.cases[key(S.ex,"",0)].p,lo=Math.min.apply(0,clean),hi=Math.max.apply(0,clean),m=(hi-lo)*.35;lo-=m;hi+=m;
+ var NS="http://www.w3.org/2000/svg",s=document.createElementNS(NS,"svg"),W=320,H=200,n=c.p.length;
+ s.setAttribute("viewBox","0 0 "+W+" "+H);s.setAttribute("class","film");s.setAttribute("role","img");s.setAttribute("aria-label",alt);
+ function add(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);s.appendChild(e)}
+ for(var g=1;g<6;g++)add("path",{d:"M"+g*W/6+" 0V"+H,stroke:"#223031"});
+ add("rect",{x:W/2-16,y:0,width:32,height:H,fill:"#ffb84d",opacity:.2});
+ add("polyline",{points:c.p.map(function(v,i){return (i*W/(n-1)).toFixed(1)+","+Math.max(-9,Math.min(H+9,H-(v-lo)/(hi-lo)*H)).toFixed(1)}).join(" "),fill:"none",stroke:"#8fe3c8","stroke-width":1.5,"stroke-linejoin":"round"});
+ return s}
+function alt(){return LONG[S.name]+", example "+(S.ex+1)+(S.level?", "+KIND[S.kind[S.name]]+", level "+S.level:", undamaged")}
+function group(box,items,on,pick){box.textContent="";items.forEach(function(it){var b=el("button",it.t);b.type="button";b.setAttribute("aria-pressed",it.v===on);if(it.l)b.setAttribute("aria-label",it.l);if(it.i){b.textContent="";b.appendChild(it.i)}b.onclick=function(){pick(it.v);var a=box.querySelector("[aria-pressed=true]");a&&a.focus({preventScroll:true})};box.appendChild(b)})}
+function draw(){
+ var c=now(),d=D[S.name];shownTruth=false;signed=null;
+ group($("inputs"),Object.keys(TITLE).map(function(n){return{t:TITLE[n],v:n}}),S.name,function(v){S.name=v;S.ex=0;S.level=0;draw()});
+ group($("examples"),d.truth.map(function(_,i){var im=null;if(S.name!=="ecg"){im=new Image();im.alt="";im.src="data:image/webp;base64,"+d.cases[key(i,"",0)].p}return{t:String(i+1),v:i,i:im,l:"Example "+(i+1)}}),S.ex,function(v){var x=$("examples").scrollLeft;S.ex=v;draw();$("examples").scrollLeft=x});
+ group($("levels"),[0,1,2,3,4,5].map(function(v){return{t:v?String(v):"None",v:v}}),S.level,function(v){S.level=v;draw()});
+ var k=$("kind");k.textContent="";d.kinds.forEach(function(x){var o=el("option",KIND[x]);o.value=x;o.selected=x===S.kind[S.name];k.appendChild(o)});
+ $("film").textContent="";$("film").appendChild(film(c,alt()));
+ $("box").className=c.on?"box on":"box";
+ $("says").textContent="AI: "+CLASS[S.name][c.a]+", "+c.c+" sure";
+ $("light").textContent=c.on?"Warning light ON: do not trust this answer":c.n.length?"Light off, but the input is a little unusual":"Light off";
+ var w=$("why");w.textContent="";c.s.concat(c.n.slice(0,2)).forEach(function(i){w.appendChild(el("li",D.words[i]))});
+ $("truth").textContent="";$("reveal").hidden=false;tally();paper()}
+function tally(){var f=Object.keys(found[S.name]).length,t=total[S.name];$("found").textContent=f+" of "+t+" in "+TITLE[S.name];$("bar").style.width=100*f/t+"%";
+ $("hint").textContent=f===t?"You found them all. That is every way this AI can fool the light here.":S.name==="xray"?"Hard mode: only "+t+" of "+Object.keys(D.xray.cases).length+" X-ray cases slip past the light. Ultrasound and ECG hide more.":"The AI is wrong and the light is off in "+t+" of "+Object.keys(D[S.name].cases).length+" cases."}
+$("kind").onchange=function(){S.kind[S.name]=this.value;if(!S.level)S.level=3;draw()};
+$("reveal").onclick=function(){
+ var c=now(),t=D[S.name].truth[S.ex],wrong=c.a!==t,id=key(S.ex,S.kind[S.name],S.level);
+ var r=wrong?(c.on?["good","Caught.","The AI is wrong, and the light warned you."]:["fool","You fooled it!","The AI is wrong and the light stayed off."]):(c.on?["odd","False alarm.","The AI is right, but the light came on."]:["good","All good.","The AI is right and the light is off."]);
+ if(wrong&&!c.on)found[S.name][id]=1;
+ var b=el("div",null,"card "+r[0]);b.appendChild(el("b",r[1],"big"));b.appendChild(el("div",r[2]+" Right answer: "+CLASS[S.name][t]+"."));
+ $("truth").textContent="";$("truth").appendChild(b);this.hidden=true;tally()};
+function paper(){
+ var c=now(),p=$("paper");p.textContent="";
+ function h(t){p.appendChild(el("h3",t))}
+ p.appendChild(el("div",signed?"Reviewed by "+signed.who:"DRAFT, not reviewed","stamp"+(signed?" done":"")));
+ h(LONG[S.name]+", example "+(S.ex+1));p.appendChild(film(c,alt()));
+ var dl=el("dl");[["Damage added",S.level?KIND[S.kind[S.name]]+", level "+S.level:"none"]].concat(c.f.map(function(i){var x=D.words[i].split("\t");return[x[0],x[1]+(x[2]?(x[2].indexOf("of ")===0?" ":". ")+x[2]:"")]})).forEach(function(r){dl.appendChild(el("dt",r[0]));dl.appendChild(el("dd",r[1]))});p.appendChild(dl);
+ h("Quality of the input");if(!c.n.length)p.appendChild(el("p","Quality looks like the clean examples the AI learned from."));c.n.forEach(function(i){p.appendChild(el("p",D.words[i]))});
+ h("Warning light: "+(c.on?"ON":"off"));c.s.forEach(function(i){p.appendChild(el("p",D.words[i]))});
+ h("AI opinion");p.appendChild(el("p",c.on?D.withheld:"The AI suggests: "+CLASS[S.name][c.a]+", with a stated confidence of "+c.c+". It can be wrong."));
+ h("Doctor’s reading");p.appendChild(el("p",signed?signed.text:"Waiting for a doctor."));if(signed&&signed.words)p.appendChild(el("p",signed.words));
+ if(!signed){var f=$("decide");f.querySelectorAll("label").forEach(function(x){x.remove()});
+  (c.on?[["own","I give my own reading"]]:[["agree","I agree with the AI"],["disagree","I disagree with the AI"],["own","I give my own reading"]]).forEach(function(o){var l=el("label",null,"radio"),i=el("input");i.type="radio";i.name="dec";i.value=o[0];l.appendChild(i);l.appendChild(el("span",o[1]));f.appendChild(l)});$("words").value="";$("err").textContent=""}}
+$("sign").onclick=function(){
+ var who=$("who").value.trim(),d=document.querySelector("[name=dec]:checked"),w=$("words").value.trim();
+ var e=!who?"The doctor’s name is missing.":!d?"Choose a decision first.":d.value!=="agree"&&!w?"Write the doctor’s own reading.":"";
+ $("err").textContent=e;if(e)return;
+ signed={who:who+", "+new Date().toLocaleString([],{dateStyle:"medium",timeStyle:"short"}),words:w,text:{agree:"The doctor agrees with the AI.",disagree:"The doctor disagrees with the AI.",own:"The doctor gives an own reading."}[d.value]};
+ paper();$("paper").scrollIntoView({block:"start"})};
+function go(id){["play","report","findings","circuit"].forEach(function(x){$(x).hidden=x!==id});document.querySelectorAll("nav button").forEach(function(b){b.dataset.go===id?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});scrollTo(0,0)}
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){go(b.dataset.go)}});
+draw();go("play");
+})();
+</script>
+</body>
+</html>

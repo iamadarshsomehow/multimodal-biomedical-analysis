@@ -1,22 +1,29 @@
-# A warning light for medical AI
+<div align="center">
+
+<img src="docs/images/hero.png" alt="A warning light for medical AI. Two phone screens: an X-ray with added noise, where the AI is wrong and the light is on, and a chart of the findings." width="100%">
 
 [![check](https://github.com/iamadarshsomehow/multimodal-biomedical-analysis/actions/workflows/check.yml/badge.svg)](https://github.com/iamadarshsomehow/multimodal-biomedical-analysis/actions/workflows/check.yml)
-![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
-![Status: draft](https://img.shields.io/badge/status-draft%2C%20not%20peer%20reviewed-orange)
+![Python 3.13](https://img.shields.io/badge/python-3.13-0b5c63)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-0b5c63)](LICENSE)
+![Status: draft](https://img.shields.io/badge/status-draft%2C%20not%20peer%20reviewed-f2741b)
 
-**When should you not believe a medical AI?** An AI can be wrong and still sound sure, for example when its picture is
-noisy. We tested a simple idea on X-ray, CT, ultrasound and ECG: switch on a warning light when the AI is unsure **or**
-when its input is of poor quality.
+**[Short paper](paper/short.pdf)** (8 pages) &nbsp;·&nbsp; **[Long manuscript](paper/manuscript.pdf)** (82 pages) &nbsp;·&nbsp; **[Phone demo](app/warning-light-demo.html)** (one file) &nbsp;·&nbsp; **[ECG circuit](docs/ecg_circuit.md)**
 
+</div>
+
+An AI can be wrong and still sound sure, for example when its picture is noisy. We tested a simple idea on X-ray, CT,
+ultrasound and ECG: switch on a warning light when the AI is unsure **or** when its input is of poor quality.
+
+**The idea looked good, and then failed when we tested it again on new data.** This repository holds both rounds, everything we
+learned from them, and a circuit design that brings the light to a small ECG device.
+
+> [!WARNING]
 > **Not for clinical use.** This is research and teaching software, not a medical device. Never use it to diagnose or
 > treat anyone, and never enter a real patient's data.
 
-**Read:** [short paper](paper/short.pdf) (8 pages) · [long manuscript](paper/manuscript.pdf) (81 pages) · rules fixed before each test: [round one](docs/protocol.md), [round two](docs/protocol_2.md) · [model card](docs/model_card.md) · [data report](docs/data_report.md)
+## What we found
 
-## The result
-
-**A quality check should not be added to a medical AI by default.** It looked good in our first round and failed when we repeated the test on new data.
+![Change in risk with the quality check in both rounds](paper/figures/two_rounds.png)
 
 | Input | Round one: five AIs, none trained with noise | Round two: new data, 100 new AIs |
 |---|---|---|
@@ -25,17 +32,81 @@ when its input is of poor quality.
 | Ultrasound | No useful difference, or harm | Risk went up (not a planned test) |
 | ECG | Harmed | **No useful difference** on recordings with natural noise |
 
-![Recipe B in both rounds](paper/figures/two_rounds.png)
+1. **Do not add a quality check by default.** It helps only when an AI is wrong *and* sure of itself. The new AIs became unsure
+   when a picture was too poor, so the check mostly added false alarms.
+2. **Practice on noisy inputs worked better.** It lowered the risk of a missed mistake with almost no loss of accuracy on clean
+   inputs. This was not one of the planned tests.
+3. **A small trial** on your own damaged inputs foresaw nearly every clear effect. But following its advice was no better than
+   never using the check.
 
-- **Why the gain vanished:** the check helps only when an AI is wrong *and* sure of itself. The new AIs became unsure when a
-  picture was too poor, so the check mostly added false alarms.
-- **What worked better:** letting the AI practise on noisy inputs. It lowered the risk of a missed mistake with almost no loss of
-  accuracy on clean inputs. This was not one of the planned tests.
-- **A small trial** on your own damaged inputs foresaw nearly every clear effect. But following its advice was no better than never
-  using the check.
+## Try it on your phone
+
+**Can you fool the AI?** Damage an X-ray, an ultrasound picture or an ECG, and find the cases where the AI is wrong while the light
+stays off.
+
+![Four screens of the phone demo: the game, a fooled AI, the draft report and the findings](docs/images/phone.png)
+
+The demo is one file of 5 MB: [`app/warning-light-demo.html`](app/warning-light-demo.html). Download it and open it in Chrome or
+Safari. It needs no installation and no internet, and it sends nothing. Every answer in it was worked out beforehand by our trained AIs.
+CT is missing because we do not pass on CT images.
 
 <details>
-<summary><b>All numbers of round one</b>, with an explanation of the columns</summary>
+<summary>The full demo app for a computer</summary>
+
+It runs the AIs live and adds a page with simple image tools:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app/app.py
+```
+
+The app needs our trained models in `models/`. They are too large for GitHub (452 MB), and **there is no public download yet**.
+With the prepared data from level 2 below, `python scripts/app_data.py FOLDER` makes the CT examples.
+`python scripts/phone_app.py` makes the phone version again.
+
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+  I[Clean or damaged input] --> A[AI: answer and confidence]
+  I --> Q[Input quality, without the answer]
+  A --> W[Warning score]
+  Q --> W
+  W --> L{Light}
+  L -- off --> S[Answer is shown]
+  L -- on --> D[Answer is withheld, a doctor reads the input]
+```
+
+We trained AIs for each input on public data: five in round one, 20 to 30 in round two, half of these with noise. We damaged
+the test inputs on purpose, in up to 13 ways and at three to five strengths, and counted which light catches more of the AI's
+mistakes. The rules were fixed before the test data were opened ([round one](docs/protocol.md), [round two](docs/protocol_2.md)),
+and the result is reported whichever way it falls.
+
+![X-ray, ultrasound and ECG examples with growing damage](paper/figures/gallery.png)
+
+<sub>Examples from the training data of [Kermany et al.](https://doi.org/10.1016/j.cell.2018.02.010),
+[BUS-BRA](https://doi.org/10.1002/mp.16812) and the [MIT-BIH Arrhythmia Database](https://doi.org/10.13026/C2F305).</sub>
+
+## The ECG circuit
+
+A design for a small device that records an ECG and tells the light what it knows: is an electrode loose, was data lost, is the
+mains humming? It comes with [draft programs](firmware/) for both boards. **It is designed and simulated, not built.**
+
+![The simulated signal at five steps, from the electrodes to the input of the AI](paper/figures/ecg_chain.png)
+
+The simulation showed a trap. The circuit delays the slow parts of a heartbeat, which bends its shape, and our AI recognised fewer
+of the dangerous V beats. The delay is known, so the laptop can take it back. We found and tried this repair on the same five
+patients, so it still needs a test on others:
+
+![A V beat before the circuit, after it, and with the delays undone](paper/figures/beat_in_step.png)
+
+Read the [design notes](docs/ecg_circuit.md), or the circuit section of the [manuscript](paper/manuscript.pdf).
+
+## All numbers of round one
+
+<details>
+<summary>Tables, with an explanation of the columns</summary>
 
 ![Main result of round one](paper/figures/main_result.png)
 
@@ -84,50 +155,30 @@ exactly 20 % of the inputs.
 
 </details>
 
-## How it works
-
-```mermaid
-flowchart LR
-  I[Clean or damaged input] --> A[AI: answer and confidence]
-  I --> Q[Input quality, without the answer]
-  A --> W[Warning score]
-  Q --> W
-  W --> L{Light}
-  L -- off --> S[Answer is shown]
-  L -- on --> D[Answer is withheld, a doctor reads the input]
-```
-
-1. We trained AIs for each input on public data: five in round one, 20 to 30 in round two, half of these with noise.
-2. We damaged the test inputs on purpose, in up to 13 ways and at three to five strengths.
-3. We counted which light catches more of the AI's mistakes. The rules were fixed before the test data were opened, and the
-   result is reported whichever way it falls.
-
-![X-ray, ultrasound and ECG examples with growing damage](paper/figures/gallery.png)
-
-Examples from the training data of [Kermany et al.](https://doi.org/10.1016/j.cell.2018.02.010),
-[BUS-BRA](https://doi.org/10.1002/mp.16812) and the [MIT-BIH Arrhythmia Database](https://doi.org/10.13026/C2F305).
+Round two's numbers are in [results_2.json](results/results_2.json) and in the papers.
 
 ## Where the project stands
 
 | Part | State |
 |---|---|
-| Both rounds, papers and demo app | Done, as drafts |
+| Both rounds, papers and demo apps | Done, as drafts |
 | Rules of round two | [Time-stamped](docs/protocol_2.md) before the data were downloaded; the trial's [advice](docs/calls.json) before any test input was scored |
 | Reading and approval by both authors | Still open |
-| ECG hardware | [Designed and simulated](docs/ecg_circuit.md) from the electrodes to the light, with [draft programs](firmware/) for both boards; not built |
+| ECG hardware | Designed and simulated, not built |
 | Test with doctors | Not done |
 
-## What you can do with this repository
+## Run it yourself
 
 | You want to | Does it work today? |
 |---|---|
-| Read the papers, rules and results | Yes |
-| Rebuild every number, table and figure of round one from the saved predictions | Yes, on a laptop (level 1 below) |
-| Rebuild round two's analysis | Not from this repository alone. Its network outputs (144 MB) are not included; its [results](results/results_2.json) are |
-| Use the demo app | Only if you have our trained models. They cannot be downloaded at present |
-| Repeat everything from the public data | Not in one go. Some steps are missing (level 2 below) |
+| Read the papers, rules and results, or play the phone demo | Yes |
+| Rebuild every number, table and figure of round one from the saved predictions | Yes, on a laptop (level 1) |
+| Rebuild round two's analysis | Not from this repository alone. Its network outputs (144 MB) are not included; its results are |
+| Use the full demo app | Only if you have our trained models |
+| Repeat everything from the public data | Not in one go. Some steps are missing (level 2) |
 
-## Set up
+<details>
+<summary><b>Set-up and rebuild steps</b></summary>
 
 With Python 3.13 on Windows:
 
@@ -170,33 +221,22 @@ What is missing:
 - No script collects the training record (`results/training.json`) or the data checks (`results/audit/`).
 - The checksums in `docs/frozen.json` have to be entered by hand.
 
-## The demo app
-
-Damage an input and see whether the AI still gets it right, and whether the light warns you. A second page writes a
-draft report that a doctor must approve. If the light is on, the report withholds the AI's answer.
-
-```powershell
-.\.venv\Scripts\python.exe -m streamlit run app/app.py
-```
-
-The app needs our trained models in `models/`. They are too large for GitHub (452 MB), and **there is no public download yet**.
-CT examples are not in the repository either, because we do not pass on CT images. With the prepared data from
-level 2, `python scripts/app_data.py FOLDER` makes them.
+</details>
 
 ## What is where
 
 | Folder | Contents |
 |---|---|
-| `src/warnlight/` | The code: damage, quality measures, warning scores, statistics, ECG tools, report |
-| `scripts/` | One script per step; `build.py` runs the laptop part |
-| `firmware/` | Draft programs for the ECG boards; tested on a computer, never on a board |
-| `tests/` | Automatic checks on made-up data |
-| `app/` | Demo app |
-| `results/` | Predictions, training record, data checks and `results.json` |
-| `docs/` | Rules, data report, circuit, [plan](docs/plan.md) and work logs |
-| `paper/` | Short paper, long manuscript, figures and references |
+| [`src/warnlight/`](src/warnlight) | The code: damage, quality measures, warning scores, statistics, ECG tools, report |
+| [`scripts/`](scripts) | One script per step; `build.py` runs the laptop part |
+| [`firmware/`](firmware) | Draft programs for the ECG boards; tested on a computer, never on a board |
+| [`tests/`](tests) | Automatic checks |
+| [`app/`](app) | Phone demo and full demo app |
+| [`results/`](results) | Predictions, training record, data checks and results |
+| [`docs/`](docs) | Rules, [model card](docs/model_card.md), [data report](docs/data_report.md), circuit, [plan](docs/plan.md) and work logs |
+| [`paper/`](paper) | Short paper, long manuscript, figures and references |
 
-The results in the papers are looked up by name in `results.json`. The build stops at a number typed by hand, unless it is on
+The results in the papers are looked up by name in the results files. The build stops at a number typed by hand, unless it is on
 the list in `paper/allowed_numbers.json`.
 
 ## Licence and credit

@@ -85,6 +85,7 @@ Only these saved outputs travel to the laptop. The raw outputs are stored as who
 \texttt{model\_card.py} & Writes the model card from the results. \\
 \texttt{build.py} & Runs the laptop part with one command. \\
 \texttt{app\_data.py} & Packs examples and settings for the demo app. \\
+\texttt{phone\_app.py} & Works out every answer of the demo app beforehand and packs them into one web page for a phone. \\
 \texttt{ecg\_circuit.py} & Simulates the planned amplifier on two recordings. \\
 \texttt{ecg\_front\_end.py} & Simulates part errors, noise and the data link, and tests the networks behind the circuit. \\
 \texttt{pictures.py} & Draws the example pictures of this manuscript. \\
@@ -162,7 +163,7 @@ Other digits, such as settings, dates and figures quoted from other studies, are
 The script \texttt{build.py} has three modes. In full, it confirms that the saved predictions are the tested ones, repeats the analysis, rebuilds tables, figures and reports, and compiles both papers, stopping at an undefined reference or citation. With \texttt{--quick} it keeps the existing results. With \texttt{--check} it repeats the analysis in a temporary folder and stops unless both results files come out identical, byte for byte, to the stored ones; it never overwrites them. Without a \LaTeX{} installation the text is still checked but not compiled.
 
 \subsection{What the automatic tests guard}\label{sy:tests}
-The folder \texttt{tests} holds 28 files whose names begin with \texttt{test\_}, with 205 test functions, counted as lines that begin with \texttt{def test\_}. A function that is run for several cases counts once. The tests fall into these groups.
+The folder \texttt{tests} holds 29 files whose names begin with \texttt{test\_}, with 209 test functions, counted as lines that begin with \texttt{def test\_}. A function that is run for several cases counts once. The tests fall into these groups.
 
 \begin{itemize}
 \item \textbf{Arithmetic against hand-worked examples:} AUGRC, ranks, the two recipes, the Dice overlap, the filters, noise and gain of the simulated amplifier, and the values drawn in its schematic.
@@ -178,4 +179,4 @@ On GitHub the tests run automatically after most uploads, once all Python files 
 \subsection{Known gaps}\label{sy:gaps}
 The route from saved predictions to the paper is complete; the longer route from the public downloads is not. The README lists what is missing. The networks that were tested are copies with half the number of digits, and no script makes these copies. No script collects the training record or the data audit files. The checksums of newly trained networks have to be entered by hand, and training again does not give identical networks.
 
-The demo app needs the trained networks, which are too large for the repository and cannot be downloaded at present, and its CT examples must be made locally from the prepared data. Our own code is under the MIT licence; the datasets, and the code of others that we follow, keep their own terms. Beyond the README, the app and report have no medical file format, no live recording, no user accounts and no timing study, and no doctor has tried them. The planned ECG hardware exists only as a design and a simulation (Section~\ref{sec:circuit}).
+The demo app needs the trained networks, which are too large for the repository and cannot be downloaded at present, and its CT examples must be made locally from the prepared data. A smaller version for a phone is in the repository as one file, \texttt{app/warning-light-demo.html}. It works without the networks and without a connection, because all its answers were worked out beforehand. It has no CT. Our own code is under the MIT licence; the datasets, and the code of others that we follow, keep their own terms. Beyond the README, the app and report have no medical file format, no live recording, no user accounts and no timing study, and no doctor has tried them. The planned ECG hardware exists only as a design and a simulation (Section~\ref{sec:circuit}).
