@@ -7,7 +7,7 @@
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-0b5c63)](LICENSE)
 ![Status: draft](https://img.shields.io/badge/status-draft%2C%20not%20peer%20reviewed-f2741b)
 
-**[Short paper](paper/short.pdf)** (8 pages) &nbsp;·&nbsp; **[Long manuscript](paper/manuscript.pdf)** (82 pages) &nbsp;·&nbsp; **[Phone demo](app/warning-light-demo.html)** (one file) &nbsp;·&nbsp; **[ECG circuit](docs/ecg_circuit.md)**
+**[Short paper](paper/short.pdf)** (8 pages) &nbsp;·&nbsp; **[Long manuscript](paper/manuscript.pdf)** (81 pages) &nbsp;·&nbsp; **[Phone demo](app/warning-light-demo.html)** (one file) &nbsp;·&nbsp; **[ECG circuit](docs/ecg_circuit.md)**
 
 </div>
 
